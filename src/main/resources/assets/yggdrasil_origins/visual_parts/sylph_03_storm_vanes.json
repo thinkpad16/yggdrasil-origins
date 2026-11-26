@@ -1,0 +1,939 @@
+{
+  "format_version": 1,
+  "id": "sylph_03_storm_vanes",
+  "anchor": "body",
+  "hidden_by": "elytra",
+  "animation": "wing_flap",
+  "glow": true,
+  "full_bright": false,
+  "skin_colored": false,
+  "detail": false,
+  "double_density": false,
+  "tint_strength": 0.0,
+  "texture": "yggdrasil_origins:textures/visual_parts/sylph_03_storm_vanes.png",
+  "texture_width": 128,
+  "texture_height": 128,
+  "groups": [
+    {
+      "name": "vane_right",
+      "pivot": [
+        -2.2,
+        1.6,
+        2.0
+      ],
+      "rotation": [
+        -0.1047,
+        0.4189,
+        0.2443
+      ],
+      "cubes": [
+        {
+          "name": "vane_root",
+          "from": [
+            -0.6,
+            -1.1,
+            -0.4
+          ],
+          "to": [
+            0.6,
+            1.1,
+            0.4
+          ],
+          "pivot": [
+            0.0,
+            0.5,
+            0.05
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "inflate": 0.0,
+          "mirror": false,
+          "faces": {
+            "north": {
+              "uv": [
+                1.0,
+                1.0,
+                4.0,
+                6.0
+              ],
+              "rotation": 0
+            },
+            "east": {
+              "uv": [
+                9.0,
+                1.0,
+                11.0,
+                6.0
+              ],
+              "rotation": 0
+            },
+            "south": {
+              "uv": [
+                5.0,
+                1.0,
+                8.0,
+                6.0
+              ],
+              "rotation": 0
+            },
+            "west": {
+              "uv": [
+                12.0,
+                1.0,
+                14.0,
+                6.0
+              ],
+              "rotation": 0
+            },
+            "up": {
+              "uv": [
+                15.0,
+                1.0,
+                18.0,
+                3.0
+              ],
+              "rotation": 0
+            },
+            "down": {
+              "uv": [
+                19.0,
+                1.0,
+                22.0,
+                3.0
+              ],
+              "rotation": 0
+            }
+          }
+        },
+        {
+          "name": "vane_hi",
+          "from": [
+            -2.8,
+            -1.15,
+            -0.31
+          ],
+          "to": [
+            2.8,
+            1.15,
+            0.31
+          ],
+          "pivot": [
+            -2.6,
+            -0.35,
+            0.21
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "inflate": 0.0,
+          "mirror": false,
+          "faces": {
+            "north": {
+              "uv": [
+                23.0,
+                1.0,
+                35.0,
+                6.0
+              ],
+              "rotation": 0
+            },
+            "east": {
+              "uv": [
+                9.0,
+                1.0,
+                11.0,
+                6.0
+              ],
+              "rotation": 0
+            },
+            "south": {
+              "uv": [
+                36.0,
+                1.0,
+                48.0,
+                6.0
+              ],
+              "rotation": 0
+            },
+            "west": {
+              "uv": [
+                12.0,
+                1.0,
+                14.0,
+                6.0
+              ],
+              "rotation": 0
+            },
+            "up": {
+              "uv": [
+                49.0,
+                1.0,
+                61.0,
+                3.0
+              ],
+              "rotation": 0
+            },
+            "down": {
+              "uv": [
+                62.0,
+                1.0,
+                74.0,
+                3.0
+              ],
+              "rotation": 0
+            }
+          }
+        },
+        {
+          "name": "vane_low",
+          "from": [
+            -2.128,
+            -1.4,
+            -0.26
+          ],
+          "to": [
+            2.128,
+            1.4,
+            0.26
+          ],
+          "pivot": [
+            -2.128,
+            2.0,
+            0.24
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "inflate": 0.0,
+          "mirror": false,
+          "faces": {
+            "north": {
+              "uv": [
+                75.0,
+                1.0,
+                84.0,
+                7.0
+              ],
+              "rotation": 0
+            },
+            "east": {
+              "uv": [
+                95.0,
+                1.0,
+                97.0,
+                7.0
+              ],
+              "rotation": 0
+            },
+            "south": {
+              "uv": [
+                85.0,
+                1.0,
+                94.0,
+                7.0
+              ],
+              "rotation": 0
+            },
+            "west": {
+              "uv": [
+                98.0,
+                1.0,
+                100.0,
+                7.0
+              ],
+              "rotation": 0
+            },
+            "up": {
+              "uv": [
+                101.0,
+                1.0,
+                110.0,
+                3.0
+              ],
+              "rotation": 0
+            },
+            "down": {
+              "uv": [
+                111.0,
+                1.0,
+                120.0,
+                3.0
+              ],
+              "rotation": 0
+            }
+          }
+        }
+      ],
+      "children": [],
+      "anchor": "body",
+      "hidden_by": "elytra",
+      "animation": "wing_flap"
+    },
+    {
+      "name": "vane_left",
+      "pivot": [
+        2.2,
+        1.6,
+        2.0
+      ],
+      "rotation": [
+        -0.1047,
+        -0.4189,
+        -0.2443
+      ],
+      "cubes": [
+        {
+          "name": "vane_root",
+          "from": [
+            -0.6,
+            -1.1,
+            -0.4
+          ],
+          "to": [
+            0.6,
+            1.1,
+            0.4
+          ],
+          "pivot": [
+            0.0,
+            0.5,
+            0.05
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "inflate": 0.0,
+          "mirror": false,
+          "faces": {
+            "north": {
+              "uv": [
+                1.0,
+                1.0,
+                4.0,
+                6.0
+              ],
+              "rotation": 0
+            },
+            "east": {
+              "uv": [
+                9.0,
+                1.0,
+                11.0,
+                6.0
+              ],
+              "rotation": 0
+            },
+            "south": {
+              "uv": [
+                5.0,
+                1.0,
+                8.0,
+                6.0
+              ],
+              "rotation": 0
+            },
+            "west": {
+              "uv": [
+                12.0,
+                1.0,
+                14.0,
+                6.0
+              ],
+              "rotation": 0
+            },
+            "up": {
+              "uv": [
+                15.0,
+                1.0,
+                18.0,
+                3.0
+              ],
+              "rotation": 0
+            },
+            "down": {
+              "uv": [
+                19.0,
+                1.0,
+                22.0,
+                3.0
+              ],
+              "rotation": 0
+            }
+          }
+        },
+        {
+          "name": "vane_hi",
+          "from": [
+            -2.8,
+            -1.15,
+            -0.31
+          ],
+          "to": [
+            2.8,
+            1.15,
+            0.31
+          ],
+          "pivot": [
+            2.6,
+            -0.35,
+            0.21
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "inflate": 0.0,
+          "mirror": false,
+          "faces": {
+            "north": {
+              "uv": [
+                23.0,
+                1.0,
+                35.0,
+                6.0
+              ],
+              "rotation": 0
+            },
+            "east": {
+              "uv": [
+                9.0,
+                1.0,
+                11.0,
+                6.0
+              ],
+              "rotation": 0
+            },
+            "south": {
+              "uv": [
+                36.0,
+                1.0,
+                48.0,
+                6.0
+              ],
+              "rotation": 0
+            },
+            "west": {
+              "uv": [
+                12.0,
+                1.0,
+                14.0,
+                6.0
+              ],
+              "rotation": 0
+            },
+            "up": {
+              "uv": [
+                49.0,
+                1.0,
+                61.0,
+                3.0
+              ],
+              "rotation": 0
+            },
+            "down": {
+              "uv": [
+                62.0,
+                1.0,
+                74.0,
+                3.0
+              ],
+              "rotation": 0
+            }
+          }
+        },
+        {
+          "name": "vane_low",
+          "from": [
+            -2.128,
+            -1.4,
+            -0.26
+          ],
+          "to": [
+            2.128,
+            1.4,
+            0.26
+          ],
+          "pivot": [
+            2.128,
+            2.0,
+            0.24
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "inflate": 0.0,
+          "mirror": false,
+          "faces": {
+            "north": {
+              "uv": [
+                75.0,
+                1.0,
+                84.0,
+                7.0
+              ],
+              "rotation": 0
+            },
+            "east": {
+              "uv": [
+                95.0,
+                1.0,
+                97.0,
+                7.0
+              ],
+              "rotation": 0
+            },
+            "south": {
+              "uv": [
+                85.0,
+                1.0,
+                94.0,
+                7.0
+              ],
+              "rotation": 0
+            },
+            "west": {
+              "uv": [
+                98.0,
+                1.0,
+                100.0,
+                7.0
+              ],
+              "rotation": 0
+            },
+            "up": {
+              "uv": [
+                101.0,
+                1.0,
+                110.0,
+                3.0
+              ],
+              "rotation": 0
+            },
+            "down": {
+              "uv": [
+                111.0,
+                1.0,
+                120.0,
+                3.0
+              ],
+              "rotation": 0
+            }
+          }
+        }
+      ],
+      "children": [],
+      "anchor": "body",
+      "hidden_by": "elytra",
+      "animation": "wing_flap"
+    },
+    {
+      "name": "streamer_right",
+      "pivot": [
+        -2.8,
+        2.0,
+        2.1
+      ],
+      "rotation": [
+        0.2094,
+        0.0,
+        0.1745
+      ],
+      "cubes": [
+        {
+          "name": "rib_1",
+          "from": [
+            -0.6,
+            -3.7,
+            -0.375
+          ],
+          "to": [
+            0.6,
+            3.7,
+            0.375
+          ],
+          "pivot": [
+            -0.05,
+            3.3,
+            0.025
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "inflate": 0.0,
+          "mirror": false,
+          "faces": {
+            "north": {
+              "uv": [
+                121.0,
+                1.0,
+                124.0,
+                17.0
+              ],
+              "rotation": 0
+            },
+            "east": {
+              "uv": [
+                5.0,
+                18.0,
+                7.0,
+                34.0
+              ],
+              "rotation": 0
+            },
+            "south": {
+              "uv": [
+                1.0,
+                18.0,
+                4.0,
+                34.0
+              ],
+              "rotation": 0
+            },
+            "west": {
+              "uv": [
+                8.0,
+                18.0,
+                10.0,
+                34.0
+              ],
+              "rotation": 0
+            },
+            "up": {
+              "uv": [
+                11.0,
+                18.0,
+                14.0,
+                20.0
+              ],
+              "rotation": 0
+            },
+            "down": {
+              "uv": [
+                15.0,
+                18.0,
+                18.0,
+                20.0
+              ],
+              "rotation": 0
+            }
+          }
+        }
+      ],
+      "children": [
+        {
+          "name": "streamer_tip_right",
+          "pivot": [
+            -0.05,
+            6.8,
+            0.05
+          ],
+          "rotation": [
+            0.1745,
+            0.0,
+            0.1396
+          ],
+          "cubes": [
+            {
+              "name": "rib_2",
+              "from": [
+                -0.45,
+                -2.9,
+                -0.3
+              ],
+              "to": [
+                0.45,
+                2.9,
+                0.3
+              ],
+              "pivot": [
+                0.0,
+                2.7,
+                0.0
+              ],
+              "rotation": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "inflate": 0.0,
+              "mirror": false,
+              "faces": {
+                "north": {
+                  "uv": [
+                    19.0,
+                    18.0,
+                    21.0,
+                    31.0
+                  ],
+                  "rotation": 0
+                },
+                "east": {
+                  "uv": [
+                    25.0,
+                    18.0,
+                    27.0,
+                    31.0
+                  ],
+                  "rotation": 0
+                },
+                "south": {
+                  "uv": [
+                    22.0,
+                    18.0,
+                    24.0,
+                    31.0
+                  ],
+                  "rotation": 0
+                },
+                "west": {
+                  "uv": [
+                    28.0,
+                    18.0,
+                    30.0,
+                    31.0
+                  ],
+                  "rotation": 0
+                },
+                "up": {
+                  "uv": [
+                    31.0,
+                    18.0,
+                    33.0,
+                    20.0
+                  ],
+                  "rotation": 0
+                },
+                "down": {
+                  "uv": [
+                    34.0,
+                    18.0,
+                    36.0,
+                    20.0
+                  ],
+                  "rotation": 0
+                }
+              }
+            }
+          ],
+          "children": []
+        }
+      ],
+      "anchor": "body",
+      "hidden_by": "elytra",
+      "animation": "sway"
+    },
+    {
+      "name": "streamer_left",
+      "pivot": [
+        2.8,
+        2.0,
+        2.1
+      ],
+      "rotation": [
+        0.2094,
+        0.0,
+        -0.1745
+      ],
+      "cubes": [
+        {
+          "name": "rib_1",
+          "from": [
+            -0.6,
+            -3.7,
+            -0.375
+          ],
+          "to": [
+            0.6,
+            3.7,
+            0.375
+          ],
+          "pivot": [
+            0.05,
+            3.3,
+            0.025
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "inflate": 0.0,
+          "mirror": false,
+          "faces": {
+            "north": {
+              "uv": [
+                121.0,
+                1.0,
+                124.0,
+                17.0
+              ],
+              "rotation": 0
+            },
+            "east": {
+              "uv": [
+                5.0,
+                18.0,
+                7.0,
+                34.0
+              ],
+              "rotation": 0
+            },
+            "south": {
+              "uv": [
+                1.0,
+                18.0,
+                4.0,
+                34.0
+              ],
+              "rotation": 0
+            },
+            "west": {
+              "uv": [
+                8.0,
+                18.0,
+                10.0,
+                34.0
+              ],
+              "rotation": 0
+            },
+            "up": {
+              "uv": [
+                11.0,
+                18.0,
+                14.0,
+                20.0
+              ],
+              "rotation": 0
+            },
+            "down": {
+              "uv": [
+                15.0,
+                18.0,
+                18.0,
+                20.0
+              ],
+              "rotation": 0
+            }
+          }
+        }
+      ],
+      "children": [
+        {
+          "name": "streamer_tip_left",
+          "pivot": [
+            0.05,
+            6.8,
+            0.05
+          ],
+          "rotation": [
+            0.1745,
+            0.0,
+            -0.1396
+          ],
+          "cubes": [
+            {
+              "name": "rib_2",
+              "from": [
+                -0.45,
+                -2.9,
+                -0.3
+              ],
+              "to": [
+                0.45,
+                2.9,
+                0.3
+              ],
+              "pivot": [
+                0.0,
+                2.7,
+                0.0
+              ],
+              "rotation": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "inflate": 0.0,
+              "mirror": false,
+              "faces": {
+                "north": {
+                  "uv": [
+                    19.0,
+                    18.0,
+                    21.0,
+                    31.0
+                  ],
+                  "rotation": 0
+                },
+                "east": {
+                  "uv": [
+                    25.0,
+                    18.0,
+                    27.0,
+                    31.0
+                  ],
+                  "rotation": 0
+                },
+                "south": {
+                  "uv": [
+                    22.0,
+                    18.0,
+                    24.0,
+                    31.0
+                  ],
+                  "rotation": 0
+                },
+                "west": {
+                  "uv": [
+                    28.0,
+                    18.0,
+                    30.0,
+                    31.0
+                  ],
+                  "rotation": 0
+                },
+                "up": {
+                  "uv": [
+                    31.0,
+                    18.0,
+                    33.0,
+                    20.0
+                  ],
+                  "rotation": 0
+                },
+                "down": {
+                  "uv": [
+                    34.0,
+                    18.0,
+                    36.0,
+                    20.0
+                  ],
+                  "rotation": 0
+                }
+              }
+            }
+          ],
+          "children": []
+        }
+      ],
+      "anchor": "body",
+      "hidden_by": "elytra",
+      "animation": "sway"
+    }
+  ],
+  "glow_texture": "yggdrasil_origins:textures/visual_parts/sylph_03_storm_vanes_glow.png"
+}

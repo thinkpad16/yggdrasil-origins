@@ -50,10 +50,14 @@ public final class ClassScreenKey {
         if (client.player == null || client.screen != null) return;
         ClassSelectScreen screen = ClassSelectScreen.mine();
         if (screen == null) {
-            client.player.displayClientMessage(
-                Component.translatable("message.yggdrasil_origins.no_class")
-                    .withStyle(ChatFormatting.GRAY), true);
-            return;
+            // Even before picking an origin, let the player browse the encyclopedia if synced
+            screen = ClassSelectScreen.browse();
+            if (screen == null) {
+                client.player.displayClientMessage(
+                    Component.translatable("message.yggdrasil_origins.no_class")
+                        .withStyle(ChatFormatting.GRAY), true);
+                return;
+            }
         }
         client.setScreen(screen);
     }

@@ -1,0 +1,1038 @@
+{
+  "format_version": 1,
+  "id": "mara_03_willow_topknot",
+  "anchor": "body",
+  "hidden_by": "none",
+  "animation": "sway",
+  "glow": false,
+  "full_bright": false,
+  "skin_colored": false,
+  "detail": false,
+  "double_density": false,
+  "tint_strength": 0.0,
+  "texture": "yggdrasil_origins:textures/visual_parts/mara_03_willow_topknot.png",
+  "texture_width": 128,
+  "texture_height": 128,
+  "groups": [
+    {
+      "name": "topknot",
+      "pivot": [
+        0.0,
+        -7.8,
+        0.4
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "cubes": [
+        {
+          "name": "bun_base",
+          "from": [
+            -1.65,
+            -0.95,
+            -1.55
+          ],
+          "to": [
+            1.65,
+            0.95,
+            1.55
+          ],
+          "pivot": [
+            0.0,
+            -0.65,
+            0.1
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "inflate": 0.0,
+          "mirror": false,
+          "faces": {
+            "north": {
+              "uv": [
+                1.0,
+                1.0,
+                8.0,
+                5.0
+              ],
+              "rotation": 0
+            },
+            "east": {
+              "uv": [
+                17.0,
+                1.0,
+                24.0,
+                5.0
+              ],
+              "rotation": 0
+            },
+            "south": {
+              "uv": [
+                9.0,
+                1.0,
+                16.0,
+                5.0
+              ],
+              "rotation": 0
+            },
+            "west": {
+              "uv": [
+                25.0,
+                1.0,
+                32.0,
+                5.0
+              ],
+              "rotation": 0
+            },
+            "up": {
+              "uv": [
+                33.0,
+                1.0,
+                40.0,
+                8.0
+              ],
+              "rotation": 0
+            },
+            "down": {
+              "uv": [
+                41.0,
+                1.0,
+                48.0,
+                8.0
+              ],
+              "rotation": 0
+            }
+          }
+        },
+        {
+          "name": "pin",
+          "from": [
+            -3.1,
+            -0.275,
+            -0.285
+          ],
+          "to": [
+            3.1,
+            0.275,
+            0.285
+          ],
+          "pivot": [
+            0.0,
+            -0.775,
+            0.035
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "inflate": 0.0,
+          "mirror": false,
+          "faces": {
+            "north": {
+              "uv": [
+                49.0,
+                1.0,
+                63.0,
+                3.0
+              ],
+              "rotation": 0
+            },
+            "east": {
+              "uv": [
+                79.0,
+                1.0,
+                81.0,
+                3.0
+              ],
+              "rotation": 0
+            },
+            "south": {
+              "uv": [
+                64.0,
+                1.0,
+                78.0,
+                3.0
+              ],
+              "rotation": 0
+            },
+            "west": {
+              "uv": [
+                82.0,
+                1.0,
+                84.0,
+                3.0
+              ],
+              "rotation": 0
+            },
+            "up": {
+              "uv": [
+                85.0,
+                1.0,
+                99.0,
+                3.0
+              ],
+              "rotation": 0
+            },
+            "down": {
+              "uv": [
+                100.0,
+                1.0,
+                114.0,
+                3.0
+              ],
+              "rotation": 0
+            }
+          }
+        },
+        {
+          "name": "bun_top",
+          "from": [
+            -1.1,
+            -0.6,
+            -1.05
+          ],
+          "to": [
+            1.1,
+            0.6,
+            1.05
+          ],
+          "pivot": [
+            0.0,
+            -2.0,
+            0.1
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "inflate": 0.0,
+          "mirror": false,
+          "faces": {
+            "north": {
+              "uv": [
+                115.0,
+                1.0,
+                120.0,
+                4.0
+              ],
+              "rotation": 0
+            },
+            "east": {
+              "uv": [
+                1.0,
+                9.0,
+                6.0,
+                12.0
+              ],
+              "rotation": 0
+            },
+            "south": {
+              "uv": [
+                121.0,
+                1.0,
+                126.0,
+                4.0
+              ],
+              "rotation": 0
+            },
+            "west": {
+              "uv": [
+                7.0,
+                9.0,
+                12.0,
+                12.0
+              ],
+              "rotation": 0
+            },
+            "up": {
+              "uv": [
+                13.0,
+                9.0,
+                18.0,
+                14.0
+              ],
+              "rotation": 0
+            },
+            "down": {
+              "uv": [
+                19.0,
+                9.0,
+                24.0,
+                14.0
+              ],
+              "rotation": 0
+            }
+          }
+        }
+      ],
+      "children": [],
+      "anchor": "head",
+      "hidden_by": "helmet",
+      "animation": "none"
+    },
+    {
+      "name": "tendril_right",
+      "pivot": [
+        -2.8,
+        2.0,
+        2.0
+      ],
+      "rotation": [
+        0.1745,
+        0.0,
+        0.1745
+      ],
+      "cubes": [
+        {
+          "name": "seg_1",
+          "from": [
+            -0.625,
+            -3.0,
+            -0.6
+          ],
+          "to": [
+            0.625,
+            3.0,
+            0.6
+          ],
+          "pivot": [
+            -0.025,
+            2.6,
+            0.25
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "inflate": 0.0,
+          "mirror": false,
+          "faces": {
+            "north": {
+              "uv": [
+                25.0,
+                9.0,
+                28.0,
+                22.0
+              ],
+              "rotation": 0
+            },
+            "east": {
+              "uv": [
+                33.0,
+                9.0,
+                36.0,
+                22.0
+              ],
+              "rotation": 0
+            },
+            "south": {
+              "uv": [
+                29.0,
+                9.0,
+                32.0,
+                22.0
+              ],
+              "rotation": 0
+            },
+            "west": {
+              "uv": [
+                37.0,
+                9.0,
+                40.0,
+                22.0
+              ],
+              "rotation": 0
+            },
+            "up": {
+              "uv": [
+                41.0,
+                9.0,
+                44.0,
+                12.0
+              ],
+              "rotation": 0
+            },
+            "down": {
+              "uv": [
+                45.0,
+                9.0,
+                48.0,
+                12.0
+              ],
+              "rotation": 0
+            }
+          }
+        }
+      ],
+      "children": [
+        {
+          "name": "tendril_tip_right",
+          "pivot": [
+            0.0,
+            5.4,
+            0.25
+          ],
+          "rotation": [
+            0.1396,
+            0.0,
+            0.1047
+          ],
+          "cubes": [
+            {
+              "name": "seg_2",
+              "from": [
+                -0.45,
+                -2.5,
+                -0.45
+              ],
+              "to": [
+                0.45,
+                2.5,
+                0.45
+              ],
+              "pivot": [
+                0.0,
+                2.3,
+                0.0
+              ],
+              "rotation": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "inflate": 0.0,
+              "mirror": false,
+              "faces": {
+                "north": {
+                  "uv": [
+                    49.0,
+                    9.0,
+                    51.0,
+                    20.0
+                  ],
+                  "rotation": 0
+                },
+                "east": {
+                  "uv": [
+                    55.0,
+                    9.0,
+                    57.0,
+                    20.0
+                  ],
+                  "rotation": 0
+                },
+                "south": {
+                  "uv": [
+                    52.0,
+                    9.0,
+                    54.0,
+                    20.0
+                  ],
+                  "rotation": 0
+                },
+                "west": {
+                  "uv": [
+                    58.0,
+                    9.0,
+                    60.0,
+                    20.0
+                  ],
+                  "rotation": 0
+                },
+                "up": {
+                  "uv": [
+                    61.0,
+                    9.0,
+                    63.0,
+                    11.0
+                  ],
+                  "rotation": 0
+                },
+                "down": {
+                  "uv": [
+                    64.0,
+                    9.0,
+                    66.0,
+                    11.0
+                  ],
+                  "rotation": 0
+                }
+              }
+            }
+          ],
+          "children": []
+        }
+      ],
+      "anchor": "body",
+      "hidden_by": "none",
+      "animation": "sway"
+    },
+    {
+      "name": "tendril_left",
+      "pivot": [
+        2.8,
+        2.0,
+        2.0
+      ],
+      "rotation": [
+        0.1745,
+        0.0,
+        -0.1745
+      ],
+      "cubes": [
+        {
+          "name": "seg_1",
+          "from": [
+            -0.625,
+            -3.0,
+            -0.6
+          ],
+          "to": [
+            0.625,
+            3.0,
+            0.6
+          ],
+          "pivot": [
+            0.025,
+            2.6,
+            0.25
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "inflate": 0.0,
+          "mirror": false,
+          "faces": {
+            "north": {
+              "uv": [
+                25.0,
+                9.0,
+                28.0,
+                22.0
+              ],
+              "rotation": 0
+            },
+            "east": {
+              "uv": [
+                33.0,
+                9.0,
+                36.0,
+                22.0
+              ],
+              "rotation": 0
+            },
+            "south": {
+              "uv": [
+                29.0,
+                9.0,
+                32.0,
+                22.0
+              ],
+              "rotation": 0
+            },
+            "west": {
+              "uv": [
+                37.0,
+                9.0,
+                40.0,
+                22.0
+              ],
+              "rotation": 0
+            },
+            "up": {
+              "uv": [
+                41.0,
+                9.0,
+                44.0,
+                12.0
+              ],
+              "rotation": 0
+            },
+            "down": {
+              "uv": [
+                45.0,
+                9.0,
+                48.0,
+                12.0
+              ],
+              "rotation": 0
+            }
+          }
+        }
+      ],
+      "children": [
+        {
+          "name": "tendril_tip_left",
+          "pivot": [
+            0.0,
+            5.4,
+            0.25
+          ],
+          "rotation": [
+            0.1396,
+            0.0,
+            -0.1047
+          ],
+          "cubes": [
+            {
+              "name": "seg_2",
+              "from": [
+                -0.45,
+                -2.5,
+                -0.45
+              ],
+              "to": [
+                0.45,
+                2.5,
+                0.45
+              ],
+              "pivot": [
+                0.0,
+                2.3,
+                0.0
+              ],
+              "rotation": [
+                0.0,
+                0.0,
+                0.0
+              ],
+              "inflate": 0.0,
+              "mirror": false,
+              "faces": {
+                "north": {
+                  "uv": [
+                    49.0,
+                    9.0,
+                    51.0,
+                    20.0
+                  ],
+                  "rotation": 0
+                },
+                "east": {
+                  "uv": [
+                    55.0,
+                    9.0,
+                    57.0,
+                    20.0
+                  ],
+                  "rotation": 0
+                },
+                "south": {
+                  "uv": [
+                    52.0,
+                    9.0,
+                    54.0,
+                    20.0
+                  ],
+                  "rotation": 0
+                },
+                "west": {
+                  "uv": [
+                    58.0,
+                    9.0,
+                    60.0,
+                    20.0
+                  ],
+                  "rotation": 0
+                },
+                "up": {
+                  "uv": [
+                    61.0,
+                    9.0,
+                    63.0,
+                    11.0
+                  ],
+                  "rotation": 0
+                },
+                "down": {
+                  "uv": [
+                    64.0,
+                    9.0,
+                    66.0,
+                    11.0
+                  ],
+                  "rotation": 0
+                }
+              }
+            }
+          ],
+          "children": []
+        }
+      ],
+      "anchor": "body",
+      "hidden_by": "none",
+      "animation": "sway"
+    },
+    {
+      "name": "tendril_outer_right",
+      "pivot": [
+        -3.6,
+        3.4,
+        2.0
+      ],
+      "rotation": [
+        0.2094,
+        0.0,
+        0.2793
+      ],
+      "cubes": [
+        {
+          "name": "outer_1",
+          "from": [
+            -0.45,
+            -2.9,
+            -0.475
+          ],
+          "to": [
+            0.45,
+            2.9,
+            0.475
+          ],
+          "pivot": [
+            0.0,
+            2.5,
+            0.175
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "inflate": 0.0,
+          "mirror": false,
+          "faces": {
+            "north": {
+              "uv": [
+                67.0,
+                9.0,
+                69.0,
+                22.0
+              ],
+              "rotation": 0
+            },
+            "east": {
+              "uv": [
+                73.0,
+                9.0,
+                75.0,
+                22.0
+              ],
+              "rotation": 0
+            },
+            "south": {
+              "uv": [
+                70.0,
+                9.0,
+                72.0,
+                22.0
+              ],
+              "rotation": 0
+            },
+            "west": {
+              "uv": [
+                76.0,
+                9.0,
+                78.0,
+                22.0
+              ],
+              "rotation": 0
+            },
+            "up": {
+              "uv": [
+                61.0,
+                9.0,
+                63.0,
+                11.0
+              ],
+              "rotation": 0
+            },
+            "down": {
+              "uv": [
+                64.0,
+                9.0,
+                66.0,
+                11.0
+              ],
+              "rotation": 0
+            }
+          }
+        },
+        {
+          "name": "outer_2",
+          "from": [
+            -0.35,
+            -1.65,
+            -0.375
+          ],
+          "to": [
+            0.35,
+            1.65,
+            0.375
+          ],
+          "pivot": [
+            0.0,
+            6.75,
+            0.175
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "inflate": 0.0,
+          "mirror": false,
+          "faces": {
+            "north": {
+              "uv": [
+                79.0,
+                9.0,
+                81.0,
+                16.0
+              ],
+              "rotation": 0
+            },
+            "east": {
+              "uv": [
+                85.0,
+                9.0,
+                87.0,
+                16.0
+              ],
+              "rotation": 0
+            },
+            "south": {
+              "uv": [
+                82.0,
+                9.0,
+                84.0,
+                16.0
+              ],
+              "rotation": 0
+            },
+            "west": {
+              "uv": [
+                88.0,
+                9.0,
+                90.0,
+                16.0
+              ],
+              "rotation": 0
+            },
+            "up": {
+              "uv": [
+                61.0,
+                9.0,
+                63.0,
+                11.0
+              ],
+              "rotation": 0
+            },
+            "down": {
+              "uv": [
+                64.0,
+                9.0,
+                66.0,
+                11.0
+              ],
+              "rotation": 0
+            }
+          }
+        }
+      ],
+      "children": [],
+      "anchor": "body",
+      "hidden_by": "none",
+      "animation": "sway"
+    },
+    {
+      "name": "tendril_outer_left",
+      "pivot": [
+        3.6,
+        3.4,
+        2.0
+      ],
+      "rotation": [
+        0.2094,
+        0.0,
+        -0.2793
+      ],
+      "cubes": [
+        {
+          "name": "outer_1",
+          "from": [
+            -0.45,
+            -2.9,
+            -0.475
+          ],
+          "to": [
+            0.45,
+            2.9,
+            0.475
+          ],
+          "pivot": [
+            0.0,
+            2.5,
+            0.175
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "inflate": 0.0,
+          "mirror": false,
+          "faces": {
+            "north": {
+              "uv": [
+                67.0,
+                9.0,
+                69.0,
+                22.0
+              ],
+              "rotation": 0
+            },
+            "east": {
+              "uv": [
+                73.0,
+                9.0,
+                75.0,
+                22.0
+              ],
+              "rotation": 0
+            },
+            "south": {
+              "uv": [
+                70.0,
+                9.0,
+                72.0,
+                22.0
+              ],
+              "rotation": 0
+            },
+            "west": {
+              "uv": [
+                76.0,
+                9.0,
+                78.0,
+                22.0
+              ],
+              "rotation": 0
+            },
+            "up": {
+              "uv": [
+                61.0,
+                9.0,
+                63.0,
+                11.0
+              ],
+              "rotation": 0
+            },
+            "down": {
+              "uv": [
+                64.0,
+                9.0,
+                66.0,
+                11.0
+              ],
+              "rotation": 0
+            }
+          }
+        },
+        {
+          "name": "outer_2",
+          "from": [
+            -0.35,
+            -1.65,
+            -0.375
+          ],
+          "to": [
+            0.35,
+            1.65,
+            0.375
+          ],
+          "pivot": [
+            0.0,
+            6.75,
+            0.175
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "inflate": 0.0,
+          "mirror": false,
+          "faces": {
+            "north": {
+              "uv": [
+                79.0,
+                9.0,
+                81.0,
+                16.0
+              ],
+              "rotation": 0
+            },
+            "east": {
+              "uv": [
+                85.0,
+                9.0,
+                87.0,
+                16.0
+              ],
+              "rotation": 0
+            },
+            "south": {
+              "uv": [
+                82.0,
+                9.0,
+                84.0,
+                16.0
+              ],
+              "rotation": 0
+            },
+            "west": {
+              "uv": [
+                88.0,
+                9.0,
+                90.0,
+                16.0
+              ],
+              "rotation": 0
+            },
+            "up": {
+              "uv": [
+                61.0,
+                9.0,
+                63.0,
+                11.0
+              ],
+              "rotation": 0
+            },
+            "down": {
+              "uv": [
+                64.0,
+                9.0,
+                66.0,
+                11.0
+              ],
+              "rotation": 0
+            }
+          }
+        }
+      ],
+      "children": [],
+      "anchor": "body",
+      "hidden_by": "none",
+      "animation": "sway"
+    }
+  ]
+}

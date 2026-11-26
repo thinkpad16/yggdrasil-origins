@@ -1,0 +1,745 @@
+{
+  "format_version": 1,
+  "id": "blazing_04_cinder_wisps",
+  "anchor": "head",
+  "hidden_by": "helmet",
+  "animation": "flame",
+  "glow": true,
+  "full_bright": false,
+  "skin_colored": false,
+  "detail": false,
+  "double_density": false,
+  "tint_strength": 0.0,
+  "texture": "yggdrasil_origins:textures/visual_parts/blazing_04_cinder_wisps.png",
+  "texture_width": 128,
+  "texture_height": 128,
+  "groups": [
+    {
+      "name": "cinder_clasp_right",
+      "pivot": [
+        -3.8,
+        -7.4,
+        -1.6
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "cubes": [
+        {
+          "name": "mount",
+          "from": [
+            -0.99,
+            -0.66,
+            -0.8
+          ],
+          "to": [
+            0.99,
+            0.66,
+            0.8
+          ],
+          "pivot": [
+            0.21,
+            -0.56,
+            0.1
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "inflate": 0.0,
+          "mirror": false,
+          "faces": {
+            "north": {
+              "uv": [
+                1.0,
+                1.0,
+                5.0,
+                4.0
+              ],
+              "rotation": 0
+            },
+            "east": {
+              "uv": [
+                11.0,
+                1.0,
+                15.0,
+                4.0
+              ],
+              "rotation": 0
+            },
+            "south": {
+              "uv": [
+                6.0,
+                1.0,
+                10.0,
+                4.0
+              ],
+              "rotation": 0
+            },
+            "west": {
+              "uv": [
+                16.0,
+                1.0,
+                20.0,
+                4.0
+              ],
+              "rotation": 0
+            },
+            "up": {
+              "uv": [
+                21.0,
+                1.0,
+                25.0,
+                5.0
+              ],
+              "rotation": 0
+            },
+            "down": {
+              "uv": [
+                26.0,
+                1.0,
+                30.0,
+                5.0
+              ],
+              "rotation": 0
+            }
+          }
+        }
+      ],
+      "children": [],
+      "anchor": "head",
+      "hidden_by": "helmet",
+      "animation": "none"
+    },
+    {
+      "name": "cinder_clasp_left",
+      "pivot": [
+        3.8,
+        -7.4,
+        -1.6
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "cubes": [
+        {
+          "name": "mount",
+          "from": [
+            -0.99,
+            -0.66,
+            -0.8
+          ],
+          "to": [
+            0.99,
+            0.66,
+            0.8
+          ],
+          "pivot": [
+            -0.21,
+            -0.56,
+            0.1
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "inflate": 0.0,
+          "mirror": false,
+          "faces": {
+            "north": {
+              "uv": [
+                1.0,
+                1.0,
+                5.0,
+                4.0
+              ],
+              "rotation": 0
+            },
+            "east": {
+              "uv": [
+                11.0,
+                1.0,
+                15.0,
+                4.0
+              ],
+              "rotation": 0
+            },
+            "south": {
+              "uv": [
+                6.0,
+                1.0,
+                10.0,
+                4.0
+              ],
+              "rotation": 0
+            },
+            "west": {
+              "uv": [
+                16.0,
+                1.0,
+                20.0,
+                4.0
+              ],
+              "rotation": 0
+            },
+            "up": {
+              "uv": [
+                21.0,
+                1.0,
+                25.0,
+                5.0
+              ],
+              "rotation": 0
+            },
+            "down": {
+              "uv": [
+                26.0,
+                1.0,
+                30.0,
+                5.0
+              ],
+              "rotation": 0
+            }
+          }
+        }
+      ],
+      "children": [],
+      "anchor": "head",
+      "hidden_by": "helmet",
+      "animation": "none"
+    },
+    {
+      "name": "cinder_wisp_right",
+      "pivot": [
+        -3.2,
+        -7.7,
+        -1.5
+      ],
+      "rotation": [
+        -0.3491,
+        0.0,
+        -0.384
+      ],
+      "cubes": [
+        {
+          "name": "wisp_base",
+          "from": [
+            -0.6,
+            -1.0,
+            -0.6
+          ],
+          "to": [
+            0.6,
+            1.0,
+            0.6
+          ],
+          "pivot": [
+            -0.05,
+            -0.7,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "inflate": 0.0,
+          "mirror": false,
+          "faces": {
+            "north": {
+              "uv": [
+                31.0,
+                1.0,
+                34.0,
+                5.0
+              ],
+              "rotation": 0
+            },
+            "east": {
+              "uv": [
+                39.0,
+                1.0,
+                42.0,
+                5.0
+              ],
+              "rotation": 0
+            },
+            "south": {
+              "uv": [
+                35.0,
+                1.0,
+                38.0,
+                5.0
+              ],
+              "rotation": 0
+            },
+            "west": {
+              "uv": [
+                43.0,
+                1.0,
+                46.0,
+                5.0
+              ],
+              "rotation": 0
+            },
+            "up": {
+              "uv": [
+                47.0,
+                1.0,
+                50.0,
+                4.0
+              ],
+              "rotation": 0
+            },
+            "down": {
+              "uv": [
+                51.0,
+                1.0,
+                54.0,
+                4.0
+              ],
+              "rotation": 0
+            }
+          }
+        },
+        {
+          "name": "wisp_mid",
+          "from": [
+            -0.45,
+            -0.8,
+            -0.5
+          ],
+          "to": [
+            0.45,
+            0.8,
+            0.5
+          ],
+          "pivot": [
+            -0.15,
+            -2.2,
+            0.4
+          ],
+          "rotation": [
+            -0.2793,
+            0.0,
+            -0.1745
+          ],
+          "inflate": 0.0,
+          "mirror": false,
+          "faces": {
+            "north": {
+              "uv": [
+                55.0,
+                1.0,
+                57.0,
+                5.0
+              ],
+              "rotation": 0
+            },
+            "east": {
+              "uv": [
+                61.0,
+                1.0,
+                63.0,
+                5.0
+              ],
+              "rotation": 0
+            },
+            "south": {
+              "uv": [
+                58.0,
+                1.0,
+                60.0,
+                5.0
+              ],
+              "rotation": 0
+            },
+            "west": {
+              "uv": [
+                64.0,
+                1.0,
+                66.0,
+                5.0
+              ],
+              "rotation": 0
+            },
+            "up": {
+              "uv": [
+                67.0,
+                1.0,
+                69.0,
+                3.0
+              ],
+              "rotation": 0
+            },
+            "down": {
+              "uv": [
+                70.0,
+                1.0,
+                72.0,
+                3.0
+              ],
+              "rotation": 0
+            }
+          }
+        },
+        {
+          "name": "wisp_tip",
+          "from": [
+            -0.3,
+            -0.6,
+            -0.4
+          ],
+          "to": [
+            0.3,
+            0.6,
+            0.4
+          ],
+          "pivot": [
+            -0.15,
+            -3.3,
+            0.8
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "inflate": 0.0,
+          "mirror": false,
+          "faces": {
+            "north": {
+              "uv": [
+                73.0,
+                1.0,
+                75.0,
+                4.0
+              ],
+              "rotation": 0
+            },
+            "east": {
+              "uv": [
+                79.0,
+                1.0,
+                81.0,
+                4.0
+              ],
+              "rotation": 0
+            },
+            "south": {
+              "uv": [
+                76.0,
+                1.0,
+                78.0,
+                4.0
+              ],
+              "rotation": 0
+            },
+            "west": {
+              "uv": [
+                82.0,
+                1.0,
+                84.0,
+                4.0
+              ],
+              "rotation": 0
+            },
+            "up": {
+              "uv": [
+                85.0,
+                1.0,
+                87.0,
+                3.0
+              ],
+              "rotation": 0
+            },
+            "down": {
+              "uv": [
+                88.0,
+                1.0,
+                90.0,
+                3.0
+              ],
+              "rotation": 0
+            }
+          }
+        }
+      ],
+      "children": [],
+      "anchor": "head",
+      "hidden_by": "helmet",
+      "animation": "flame",
+      "full_bright": true
+    },
+    {
+      "name": "cinder_wisp_left",
+      "pivot": [
+        3.2,
+        -7.7,
+        -1.5
+      ],
+      "rotation": [
+        -0.3491,
+        0.0,
+        0.384
+      ],
+      "cubes": [
+        {
+          "name": "wisp_base",
+          "from": [
+            -0.6,
+            -1.0,
+            -0.6
+          ],
+          "to": [
+            0.6,
+            1.0,
+            0.6
+          ],
+          "pivot": [
+            0.05,
+            -0.7,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "inflate": 0.0,
+          "mirror": false,
+          "faces": {
+            "north": {
+              "uv": [
+                31.0,
+                1.0,
+                34.0,
+                5.0
+              ],
+              "rotation": 0
+            },
+            "east": {
+              "uv": [
+                39.0,
+                1.0,
+                42.0,
+                5.0
+              ],
+              "rotation": 0
+            },
+            "south": {
+              "uv": [
+                35.0,
+                1.0,
+                38.0,
+                5.0
+              ],
+              "rotation": 0
+            },
+            "west": {
+              "uv": [
+                43.0,
+                1.0,
+                46.0,
+                5.0
+              ],
+              "rotation": 0
+            },
+            "up": {
+              "uv": [
+                47.0,
+                1.0,
+                50.0,
+                4.0
+              ],
+              "rotation": 0
+            },
+            "down": {
+              "uv": [
+                51.0,
+                1.0,
+                54.0,
+                4.0
+              ],
+              "rotation": 0
+            }
+          }
+        },
+        {
+          "name": "wisp_mid",
+          "from": [
+            -0.45,
+            -0.8,
+            -0.5
+          ],
+          "to": [
+            0.45,
+            0.8,
+            0.5
+          ],
+          "pivot": [
+            0.15,
+            -2.2,
+            0.4
+          ],
+          "rotation": [
+            -0.2793,
+            0.0,
+            0.1745
+          ],
+          "inflate": 0.0,
+          "mirror": false,
+          "faces": {
+            "north": {
+              "uv": [
+                55.0,
+                1.0,
+                57.0,
+                5.0
+              ],
+              "rotation": 0
+            },
+            "east": {
+              "uv": [
+                61.0,
+                1.0,
+                63.0,
+                5.0
+              ],
+              "rotation": 0
+            },
+            "south": {
+              "uv": [
+                58.0,
+                1.0,
+                60.0,
+                5.0
+              ],
+              "rotation": 0
+            },
+            "west": {
+              "uv": [
+                64.0,
+                1.0,
+                66.0,
+                5.0
+              ],
+              "rotation": 0
+            },
+            "up": {
+              "uv": [
+                67.0,
+                1.0,
+                69.0,
+                3.0
+              ],
+              "rotation": 0
+            },
+            "down": {
+              "uv": [
+                70.0,
+                1.0,
+                72.0,
+                3.0
+              ],
+              "rotation": 0
+            }
+          }
+        },
+        {
+          "name": "wisp_tip",
+          "from": [
+            -0.3,
+            -0.6,
+            -0.4
+          ],
+          "to": [
+            0.3,
+            0.6,
+            0.4
+          ],
+          "pivot": [
+            0.15,
+            -3.3,
+            0.8
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "inflate": 0.0,
+          "mirror": false,
+          "faces": {
+            "north": {
+              "uv": [
+                73.0,
+                1.0,
+                75.0,
+                4.0
+              ],
+              "rotation": 0
+            },
+            "east": {
+              "uv": [
+                79.0,
+                1.0,
+                81.0,
+                4.0
+              ],
+              "rotation": 0
+            },
+            "south": {
+              "uv": [
+                76.0,
+                1.0,
+                78.0,
+                4.0
+              ],
+              "rotation": 0
+            },
+            "west": {
+              "uv": [
+                82.0,
+                1.0,
+                84.0,
+                4.0
+              ],
+              "rotation": 0
+            },
+            "up": {
+              "uv": [
+                85.0,
+                1.0,
+                87.0,
+                3.0
+              ],
+              "rotation": 0
+            },
+            "down": {
+              "uv": [
+                88.0,
+                1.0,
+                90.0,
+                3.0
+              ],
+              "rotation": 0
+            }
+          }
+        }
+      ],
+      "children": [],
+      "anchor": "head",
+      "hidden_by": "helmet",
+      "animation": "flame",
+      "full_bright": true
+    }
+  ],
+  "glow_texture": "yggdrasil_origins:textures/visual_parts/blazing_04_cinder_wisps_glow.png"
+}

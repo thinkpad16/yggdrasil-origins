@@ -56,7 +56,34 @@ public final class VisualToggle {
             dispatcher.register(ClientCommandManager.literal("ygghud")
                 .executes(context -> hud(!YggdrasilOrigins.config().enableHud))
                 .then(ClientCommandManager.literal("on").executes(context -> hud(true)))
-                .then(ClientCommandManager.literal("off").executes(context -> hud(false)))));
+                .then(ClientCommandManager.literal("off").executes(context -> hud(false)))
+                .then(ClientCommandManager.literal("marks")
+                    .executes(context -> marks(!YggdrasilOrigins.config().showActiveMarks))
+                    .then(ClientCommandManager.literal("on").executes(context -> marks(true)))
+                    .then(ClientCommandManager.literal("off").executes(context -> marks(false))))));
+
+        ClientCommandRegistrationCallback.EVENT.register((dispatcher, registry) ->
+            dispatcher.register(ClientCommandManager.literal("yggparticles")
+                .executes(context -> particles(!YggdrasilOrigins.config().enableParticles))
+                .then(ClientCommandManager.literal("on").executes(context -> particles(true)))
+                .then(ClientCommandManager.literal("off").executes(context -> particles(false)))));
+    }
+
+    /** Public quick toggles called from both commands and the "My Origin" UI toolbar. */
+    public static void toggleVisuals() {
+        toggle(Minecraft.getInstance(), !YggdrasilOrigins.config().showVisuals);
+    }
+
+    public static void toggleHud() {
+        hud(!YggdrasilOrigins.config().enableHud);
+    }
+
+    public static void toggleMarks() {
+        marks(!YggdrasilOrigins.config().showActiveMarks);
+    }
+
+    public static void toggleParticles() {
+        particles(!YggdrasilOrigins.config().enableParticles);
     }
 
     /** Ability bars: in the way when another mod draws its own in the same corner. */
@@ -69,6 +96,34 @@ public final class VisualToggle {
                 Component.translatable(on
                         ? "message.yggdrasil_origins.hud_on"
                         : "message.yggdrasil_origins.hud_off")
+                    .withStyle(on ? ChatFormatting.GREEN : ChatFormatting.GRAY), true);
+        }
+        return 1;
+    }
+
+    private static int marks(boolean on) {
+        YggdrasilOrigins.config().showActiveMarks = on;
+        YggdrasilOrigins.config().save();
+        Minecraft client = Minecraft.getInstance();
+        if (client.player != null) {
+            client.player.displayClientMessage(
+                Component.translatable(on
+                        ? "message.yggdrasil_origins.marks_on"
+                        : "message.yggdrasil_origins.marks_off")
+                    .withStyle(on ? ChatFormatting.GREEN : ChatFormatting.GRAY), true);
+        }
+        return 1;
+    }
+
+    private static int particles(boolean on) {
+        YggdrasilOrigins.config().enableParticles = on;
+        YggdrasilOrigins.config().save();
+        Minecraft client = Minecraft.getInstance();
+        if (client.player != null) {
+            client.player.displayClientMessage(
+                Component.translatable(on
+                        ? "message.yggdrasil_origins.particles_on"
+                        : "message.yggdrasil_origins.particles_off")
                     .withStyle(on ? ChatFormatting.GREEN : ChatFormatting.GRAY), true);
         }
         return 1;

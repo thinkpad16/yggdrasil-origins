@@ -8,32 +8,32 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Tooltip;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
+import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Mth;
 import org.origins_yggdrasil.yggdrasil_origins.client.ClientClasses;
 import org.origins_yggdrasil.yggdrasil_origins.client.ClientVisuals;
 import org.origins_yggdrasil.yggdrasil_origins.net.YggPackets;
+import org.origins_yggdrasil.yggdrasil_origins.visual.SkinCatalog;
 import org.origins_yggdrasil.yggdrasil_origins.visual.VisualPart;
 import org.origins_yggdrasil.yggdrasil_origins.visual.VisualProfile;
 import org.origins_yggdrasil.yggdrasil_origins.visual.VisualStyle;
 
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Parked. Nothing opens this screen, and {@link VisualStyle#EDITABLE} drops everything a
- * look holds wherever one is read - so even if it were opened by hand it could not change
- * how anyone looks. It is kept whole, and compiled, so that turning that one switch back on
- * is all it takes to have the full editor again.
- *
- * <p>The third step, after the origin and the path: the player trims what they are wearing.
+ * Character customisation wardrobe & live 3D studio.
  * <p>
- * Laid out like a character editor rather than a settings page - the elements on the left,
- * the figure in the middle, and the controls for one element on the right, split between a
- * shape tab and a colour tab so that neither of them ever needs scrolling.
+ * Left panel: Origin Skins — Standard (always unlocked for every player) plus the 5 bespoke
+ * Blockbench skins for the player's current origin. Locked skins show a lock badge and can be
+ * previewed live on the 3D character, while equipping/saving requires unlocking them via server
+ * command ({@code /ygg skin unlock ...}).
  * <p>
- * Only the parts their own origin gave them appear here - this is a trim, not a wardrobe.
- * The body itself is never touched, so a customised player still collides exactly like
- * everyone else of that origin.
+ * Center stage: interactive 3D turntable (drag to spin, scroll to zoom, right-click to reset).
+ * <p>
+ * Right panel: when Standard is selected, full per-part Shape & Colour fine-tuning + preset looks;
+ * when one of the 5 Blockbench skins is selected, a skin showcase card with lock/unlock status.
  */
 public final class CustomiseScreen extends Screen {
 
@@ -42,10 +42,12 @@ public final class CustomiseScreen extends Screen {
     private static final int RGB_ACCENT = 0xFFD479;
     private static final int RGB_ACCENT2 = 0x7FD1FF;
     private static final int RGB_LOOKS = 0xC9A7FF;
+    private static final int RGB_OK = 0x7CE6A2;
+    private static final int RGB_LOCK = 0xE8A054;
     private static final int RGB_PANEL = 0x12141C;
+    private static final int RGB_CARD = 0x171B27;
     private static final int RGB_EDGE = 0x262C3C;
 
-    /** Twelve hues over four shades, plus a greyscale row and "leave it alone". */
     private static final int HUES = 12;
     private static final int SHADES = 4;
     private static final int[] PALETTE = buildPalette();
@@ -68,72 +70,117 @@ public final class CustomiseScreen extends Screen {
         return out;
     }
 
+    private final Screen parent;
     private final List<VisualPart> parts = new ArrayList<>();
-    /** Colours this origin is known by, and the ready-made looks it offers. */
+    private final List<SkinCatalog.Entry> originSkins = new ArrayList<>();
     private List<Integer> ownPalette = List.of();
     private List<VisualProfile.Look> looks = List.of();
     private List<VisualPart> optional = List.of();
+
+    /** Authoritative editable style (always holds an unlocked skin or Standard ""). */
     private VisualStyle style = VisualStyle.EMPTY;
-    private int picked;
-    private int scroll;
+    /** Non-empty when the player clicked a locked skin to inspect it live on the 3D mannequin. */
+    private String previewLockedSkin = "";
+    private String originPath = "";
+
+    private int pickedPart;
+    private int skinScroll;
     private boolean colourTab;
-    /** Set by a control that changes which controls should be on screen. */
     private boolean relayout;
-    /** The last few looks, so a wrong click can be taken back. */
-    private final java.util.ArrayDeque<VisualStyle> history = new java.util.ArrayDeque<>();
-    private boolean draggingScroll;
+    private final ArrayDeque<VisualStyle> history = new ArrayDeque<>();
     private final long opened = Util.getMillis();
 
-    private int listX;
-    private int listY;
-    private int listW;
-    private int listH;
-    private int sideX;
-    private int sideY;
-    private int sideW;
-    private int sideH;
-    private int viewLeft;
-    private int viewRight;
-    private int viewTop;
-    private int viewBottom;
+    private int listX, listY, listW, listH;
+    private int sideX, sideY, sideW, sideH;
+    private int viewLeft, viewRight, viewTop, viewBottom;
     private int swatchCols;
 
-    /** The angle the player turned the figure to, and how close they pulled it. */
     private float viewYaw;
     private float viewPitch;
-    private float zoom = 52.0F;
-    /** Until the figure is grabbed it turns on its own, showing every side of the work. */
+    private float zoom = 54.0F;
     private boolean orbited;
 
-    private static final int ROW = 14;
+    private static final int SKIN_CARD_H = 26;
+    private static final int SKIN_CARD_GAP = 4;
     private static final int SWATCH = 11;
 
-    private CustomiseScreen() {
+    private CustomiseScreen(Screen parent) {
         super(Component.translatable("gui.yggdrasil_origins.customise.title"));
+        this.parent = parent;
     }
 
-    @Override
-    protected void init() {
+    public static CustomiseScreen create() {
+        return new CustomiseScreen(null);
+    }
+
+    public static CustomiseScreen create(Screen parent) {
+        return new CustomiseScreen(parent);
+    }
+
+    /** Called by the network receiver whenever unlocked skins or choices update from the server. */
+    public void synced() {
+        if (!previewLockedSkin.isEmpty() && ClientClasses.hasSkinUnlocked(previewLockedSkin)) {
+            apply(style.withSkin(previewLockedSkin));
+            previewLockedSkin = "";
+        }
+        reloadData(false);
+        relayout = true;
+    }
+
+    private void reloadData(boolean resetStyleFromServer) {
         parts.clear();
+        originSkins.clear();
+        originPath = ClientClasses.currentOriginPath();
+        if (!originPath.isEmpty()) {
+            originSkins.addAll(SkinCatalog.forOrigin(originPath));
+        }
         if (minecraft != null && minecraft.player != null) {
             VisualProfile profile = ClientVisuals.of(minecraft.player.getUUID());
             parts.addAll(profile.parts());
             ownPalette = profile.palette();
             looks = profile.looks();
             optional = profile.optional();
-            VisualStyle worn = ClientVisuals.styleOf(minecraft.player.getUUID());
-            style = worn == null ? VisualStyle.EMPTY : worn;
+            if (resetStyleFromServer) {
+                VisualStyle worn = ClientVisuals.styleOf(minecraft.player.getUUID());
+                style = worn == null ? VisualStyle.EMPTY : worn;
+                if (style.hasSkin() && !ClientClasses.hasSkinUnlocked(style.skin())) {
+                    style = style.withSkin("");
+                }
+            }
         }
-        picked = Mth.clamp(picked, 0, Math.max(0, parts.size() - 1));
+        pickedPart = Mth.clamp(pickedPart, 0, Math.max(0, parts.size() - 1));
+        pushPreview();
+    }
 
-        int margin = 14;
-        int top = 42;
+    private boolean isPreviewingLocked() {
+        return !previewLockedSkin.isEmpty();
+    }
+
+    /** The skin ID currently displayed in the 3D studio (Standard = "", or a skin ID). */
+    private String displayedSkinId() {
+        return isPreviewingLocked() ? previewLockedSkin : style.skin();
+    }
+
+    private VisualStyle effectivePreviewStyle() {
+        return isPreviewingLocked() ? style.withSkin(previewLockedSkin) : style;
+    }
+
+    private void pushPreview() {
+        ClientVisuals.previewStyle(effectivePreviewStyle());
+    }
+
+    @Override
+    protected void init() {
+        reloadData(style == VisualStyle.EMPTY && history.isEmpty() && previewLockedSkin.isEmpty());
+
+        int margin = 12;
+        int top = 44;
         int bottom = height - 30;
-        listW = Mth.clamp(width / 5, 104, 150);
-        sideW = Mth.clamp(width / 4, 128, 152);
+        listW = Mth.clamp(width / 4 + 8, 126, 178);
+        sideW = Mth.clamp(width / 4 + 4, 132, 168);
         listX = margin;
         listY = top;
-        listH = Math.max(60, bottom - top);
+        listH = Math.max(70, bottom - top);
         sideX = width - margin - sideW;
         sideY = top;
         sideH = listH;
@@ -143,34 +190,28 @@ public final class CustomiseScreen extends Screen {
         viewBottom = bottom;
         swatchCols = Math.max(8, (sideW - 4) / SWATCH);
 
-        // the looks take a strip off the bottom of the list, so the rows are counted after
-        buildLooks(bottom);
-        scroll = Mth.clamp(scroll, 0, Math.max(0, parts.size() - visibleRows()));
+        skinScroll = Mth.clamp(skinScroll, 0, Math.max(0, totalSkinRows() - visibleSkinRows()));
         buildViewControls();
         buildSide();
         buildBottomBar(margin, bottom);
     }
 
-    /** The ready-made looks live under the element list, where the eye lands next. */
-    private void buildLooks(int bottom) {
-        if (looks.isEmpty()) return;
-        PanelButton.Entry[] entries = new PanelButton.Entry[Math.min(3, looks.size())];
-        for (int i = 0; i < entries.length; i++) {
-            VisualProfile.Look look = looks.get(i);
-            entries[i] = new PanelButton.Entry(
-                Component.translatable("look.yggdrasil_origins." + look.id()),
-                () -> applyLook(look), () -> wearing(look));
-        }
-        int row = bottom - 18;
-        listH = Math.max(50, row - listY - 14);
-        PanelButton.row(this, button -> {
-            button.setTooltip(Tooltip.create(
-                Component.translatable("gui.yggdrasil_origins.customise.look_hint")));
-            addRenderableWidget(button);
-        }, listX, row, listW, 18, 4, RGB_LOOKS, entries);
+    private int totalSkinRows() {
+        return 1 + originSkins.size();
     }
 
-    /** Turning the figure by hand, for players who would never think to drag it. */
+    private int visibleSkinRows() {
+        return Math.max(1, (listH - 18) / (SKIN_CARD_H + SKIN_CARD_GAP));
+    }
+
+    private int unlockedCountForOrigin() {
+        int count = 0;
+        for (SkinCatalog.Entry e : originSkins) {
+            if (ClientClasses.hasSkinUnlocked(e.id())) count++;
+        }
+        return count;
+    }
+
     private void buildViewControls() {
         if (viewRight - viewLeft < 96) return;
         int y = viewBottom - 18;
@@ -184,65 +225,123 @@ public final class CustomiseScreen extends Screen {
     }
 
     private void buildSide() {
-        VisualPart part = current();
+        String activeSkin = displayedSkinId();
+        int x = sideX + 4;
+        int w = sideW - 8;
+
+        // When a Blockbench skin (#1..#5) is selected, show its showcase & quick actions
+        if (!activeSkin.isEmpty()) {
+            int btnY = sideY + sideH - 22;
+            PanelButton backToStd = new PanelButton(x, btnY, w, 18,
+                Component.translatable("gui.yggdrasil_origins.customise.use_standard"),
+                RGB_ACCENT2, () -> selectSkin(""));
+            addRenderableWidget(backToStd);
+
+            if (isPreviewingLocked()) {
+                PanelButton backToPrev = new PanelButton(x, btnY - 22, w, 18,
+                    Component.translatable("gui.yggdrasil_origins.customise.cancel_preview"),
+                    RGB_ACCENT, () -> {
+                        previewLockedSkin = "";
+                        pushPreview();
+                        relayout = true;
+                    });
+                addRenderableWidget(backToPrev);
+            }
+            return;
+        }
+
+        // Standard skin mode: full per-part shape/colour editor
+        VisualPart part = currentPart();
         if (part == null) return;
-        int x = sideX + 2;
-        int w = sideW - 4;
         int y = sideY + 14;
 
-        // two tabs keep every control on screen without a scrollbar
+        // Element stepper when origin has >1 built-in parts
+        if (parts.size() > 1) {
+            addRenderableWidget(new PanelButton(x, y, 16, 15,
+                Component.literal("◄"), RGB_ACCENT2, () -> stepPart(-1)));
+            addRenderableWidget(new PanelButton(x + w - 16, y, 16, 15,
+                Component.literal("►"), RGB_ACCENT2, () -> stepPart(1)));
+            y += 19;
+        } else {
+            y += 12;
+        }
+
+        // Shape / Colour tabs
         addRenderableWidget(new PanelButton(x, y, w / 2 - 2, 16,
             Component.translatable("gui.yggdrasil_origins.customise.tab_shape"), RGB_ACCENT,
             () -> swapTab(false)).marking(() -> !colourTab));
         addRenderableWidget(new PanelButton(x + w / 2 + 2, y, w - w / 2 - 2, 16,
             Component.translatable("gui.yggdrasil_origins.customise.tab_colour"), RGB_ACCENT,
             () -> swapTab(true)).marking(() -> colourTab));
-        y += 24;
+        y += 22;
+
+        // Preset looks strip at bottom of right panel when room permits
+        int bottomReserve = 4;
+        if (!looks.isEmpty() && !colourTab) {
+            PanelButton.Entry[] entries = new PanelButton.Entry[Math.min(3, looks.size())];
+            for (int i = 0; i < entries.length; i++) {
+                VisualProfile.Look look = looks.get(i);
+                entries[i] = new PanelButton.Entry(
+                    Component.translatable("look.yggdrasil_origins." + look.id()),
+                    () -> applyLook(look), () -> wearing(look));
+            }
+            int lookY = sideY + sideH - 20;
+            PanelButton.row(this, button -> {
+                button.setTooltip(Tooltip.create(
+                    Component.translatable("gui.yggdrasil_origins.customise.look_hint")));
+                addRenderableWidget(button);
+            }, x, lookY, w, 16, 3, RGB_LOOKS, entries);
+            bottomReserve = 24;
+        }
+
         if (colourTab) return;
 
-        // an element can be taken off entirely; the ones an origin only offers start off
-        addRenderableWidget(new PanelButton(x, y, w, 16,
+        addRenderableWidget(new PanelButton(x, y, w, 15,
             Component.translatable(wearing(part)
                 ? "gui.yggdrasil_origins.customise.worn"
                 : "gui.yggdrasil_origins.customise.put_away"),
             RGB_ACCENT2, () -> toggleWorn(part)).marking(() -> wearing(part)));
-        y += 22;
+        y += 19;
+
         if (part.variants() > 1) {
-            y += 10;
+            y += 9;
             PanelButton.Entry[] chips = new PanelButton.Entry[part.variants()];
             for (int i = 0; i < chips.length; i++) {
                 int shape = i;
                 chips[i] = new PanelButton.Entry(Component.literal(String.valueOf(i + 1)),
                     () -> edit(trim().withVariant(shape)), () -> trim().variant() == shape);
             }
-            PanelButton.row(this, this::addRenderableWidget, x, y, w, 16, 3, RGB_ACCENT, chips);
-            y += 22;
+            PanelButton.row(this, this::addRenderableWidget, x, y, w, 15, 3, RGB_ACCENT, chips);
+            y += 19;
         }
-        addRenderableWidget(new PanelSlider(x, y, w, 14,
+
+        addRenderableWidget(new PanelSlider(x, y, w, 13,
             part.minScale(), part.maxScale(), 0.05F, trim().scale(), RGB_ACCENT,
             value -> Component.translatable("gui.yggdrasil_origins.customise.size",
                 String.format("%d%%", Math.round(value * 100))),
             value -> edit(trim().withScale(value))));
-        y += 18;
-        addRenderableWidget(new PanelSlider(x, y, w, 14,
+        y += 16;
+
+        addRenderableWidget(new PanelSlider(x, y, w, 13,
             -part.maxRoll(), part.maxRoll(), 0.03F, trim().roll(), RGB_ACCENT,
             value -> Component.translatable("gui.yggdrasil_origins.customise.tilt",
                 String.format("%+d°", Math.round(Math.toDegrees(value)))),
             value -> edit(trim().withRoll(value))));
-        y += 18;
+        y += 16;
+
         if (part.glows()) {
-            addRenderableWidget(new PanelSlider(x, y, w, 14,
+            addRenderableWidget(new PanelSlider(x, y, w, 13,
                 VisualStyle.MIN_GLOW, VisualStyle.MAX_GLOW, 0.05F, trim().glow(), RGB_ACCENT2,
                 value -> Component.translatable("gui.yggdrasil_origins.customise.glow",
                     String.format("%d%%", Math.round(value * 100))),
                 value -> edit(trim().withGlow(value))));
-            y += 18;
+            y += 16;
         }
-        // what is left of the panel decides how the last group is laid out: three rows when
-        // there is room, one row of three when the window is short
-        int room = sideY + sideH - y - 4;
-        boolean stacked = room >= 58;
-        y += stacked ? 10 : 4;
+
+        int availBottom = sideY + sideH - bottomReserve;
+        int room = availBottom - y;
+        boolean stacked = room >= 52;
+        y += stacked ? 8 : 3;
         String[] axis = { "x", "y", "z" };
         for (int i = 0; i < 3; i++) {
             int which = i;
@@ -252,10 +351,10 @@ public final class CustomiseScreen extends Screen {
                 default -> trim().dz();
             };
             int sx = stacked ? x : x + i * ((w + 2) / 3);
-            // the single row is hung off the bottom of the panel, never past it
-            int sy = stacked ? y + i * 16 : Math.min(y, sideY + sideH - 14);
+            int sy = stacked ? y + i * 15 : Math.min(y, availBottom - 13);
             int sw = stacked ? w : (w + 2) / 3 - 2;
-            addRenderableWidget(new PanelSlider(sx, sy, sw, stacked ? 14 : 12,
+            if (sy + 12 > availBottom) continue;
+            addRenderableWidget(new PanelSlider(sx, sy, sw, stacked ? 13 : 12,
                 -part.maxShift(), part.maxShift(), 0.25F, start, RGB_DIM,
                 value -> stacked
                     ? Component.translatable(
@@ -268,30 +367,41 @@ public final class CustomiseScreen extends Screen {
 
     private void buildBottomBar(int margin, int bottom) {
         int y = bottom + 6;
-        int rightEdge = width - margin - Math.min(sideW, 152) - 8;
-        int leftSpan = Mth.clamp(Math.min(viewRight - listX, 300), 120,
-            Math.max(120, rightEdge - listX));
-        PanelButton.row(this, this::addRenderableWidget, listX, y, leftSpan, 20, 5, RGB_ACCENT2,
-            new PanelButton.Entry(Component.translatable("gui.yggdrasil_origins.customise.random"),
-                this::randomise),
-            new PanelButton.Entry(Component.translatable("gui.yggdrasil_origins.customise.colour_all"),
-                this::colourAll, null, () -> parts.size() > 1),
-            new PanelButton.Entry(Component.translatable("gui.yggdrasil_origins.customise.reset_all"),
-                this::resetAll, null, () -> !style.isEmpty()));
-        int rightW = Math.min(sideW, 152);
+        int rightW = Math.min(sideW, 164);
+        int rightX = width - margin - rightW;
+        int leftSpan = Mth.clamp(Math.min(viewRight - listX, 290), 120,
+            Math.max(120, rightX - listX - 8));
+
+        if (displayedSkinId().isEmpty()) {
+            PanelButton.row(this, this::addRenderableWidget, listX, y, leftSpan, 20, 5, RGB_ACCENT2,
+                new PanelButton.Entry(Component.translatable("gui.yggdrasil_origins.customise.random"),
+                    this::randomise, null, () -> !parts.isEmpty()),
+                new PanelButton.Entry(Component.translatable("gui.yggdrasil_origins.customise.colour_all"),
+                    this::colourAll, null, () -> parts.size() > 1),
+                new PanelButton.Entry(Component.translatable("gui.yggdrasil_origins.customise.reset_all"),
+                    this::resetAll, null, () -> !style.isEmpty()));
+        } else {
+            PanelButton.row(this, this::addRenderableWidget, listX, y, Math.min(leftSpan, 180), 20, 5, RGB_ACCENT2,
+                new PanelButton.Entry(Component.translatable("gui.yggdrasil_origins.customise.reset_all"),
+                    this::resetAll, null, () -> !style.isEmpty() || isPreviewingLocked()));
+        }
+
         int before = children().size();
-        PanelButton.row(this, this::addRenderableWidget, width - margin - rightW, y, rightW, 20, 4,
+        PanelButton.row(this, this::addRenderableWidget, rightX, y, rightW, 20, 4,
             RGB_ACCENT,
             new PanelButton.Entry(Component.literal("↶"), this::undo, null,
                 () -> !history.isEmpty()),
             new PanelButton.Entry(Component.translatable("gui.yggdrasil_origins.customise.reset"),
-                this::resetPart, null, () -> !trim().isDefault()),
+                this::resetCurrent, null, () -> !displayedSkinId().isEmpty() || !trim().isDefault()),
             new PanelButton.Entry(Component.translatable("gui.yggdrasil_origins.customise.done"),
-                this::confirm));
+                this::confirm, null, () -> !isPreviewingLocked()));
+
         String[] hints = {
             "gui.yggdrasil_origins.customise.undo_hint",
             "gui.yggdrasil_origins.customise.reset_hint",
-            "gui.yggdrasil_origins.customise.done_hint",
+            isPreviewingLocked()
+                ? "gui.yggdrasil_origins.customise.locked_done_hint"
+                : "gui.yggdrasil_origins.customise.done_hint",
         };
         int at = 0;
         for (int i = before; i < children().size() && at < hints.length; i++) {
@@ -301,7 +411,32 @@ public final class CustomiseScreen extends Screen {
         }
     }
 
-    /** Whether this element is on the player at the moment. */
+    // ---------------------------------------------------------------- actions
+
+    private void selectSkin(String skinId) {
+        String clean = skinId == null ? "" : skinId;
+        if (clean.isEmpty()) {
+            previewLockedSkin = "";
+            apply(style.withSkin(""));
+            relayout = true;
+            return;
+        }
+        if (ClientClasses.hasSkinUnlocked(clean)) {
+            previewLockedSkin = "";
+            apply(style.withSkin(clean));
+        } else {
+            previewLockedSkin = clean;
+            pushPreview();
+        }
+        relayout = true;
+    }
+
+    private void stepPart(int delta) {
+        if (parts.isEmpty()) return;
+        pickedPart = Math.floorMod(pickedPart + delta, parts.size());
+        relayout = true;
+    }
+
     private boolean wearing(VisualPart part) {
         VisualStyle.Trim trim = style.of(part);
         if (trim.hidden()) return false;
@@ -332,38 +467,41 @@ public final class CustomiseScreen extends Screen {
 
     private void resetView() {
         viewPitch = 0.0F;
-        zoom = 52.0F;
+        zoom = 54.0F;
         orbited = false;
     }
 
-    private VisualPart current() {
-        return parts.isEmpty() ? null : parts.get(Mth.clamp(picked, 0, parts.size() - 1));
+    private VisualPart currentPart() {
+        return parts.isEmpty() ? null : parts.get(Mth.clamp(pickedPart, 0, parts.size() - 1));
     }
 
     private VisualStyle.Trim trim() {
-        VisualPart part = current();
+        VisualPart part = currentPart();
         return part == null ? VisualStyle.Trim.DEFAULT : style.of(part);
     }
 
     private void edit(VisualStyle.Trim updated) {
-        VisualPart part = current();
+        VisualPart part = currentPart();
         if (part == null) return;
         apply(style.with(part, updated.clamped(part)));
     }
 
-    /** Puts a new look on and remembers the old one. */
     private void apply(VisualStyle next) {
-        if (next.equals(style)) return;
+        if (next.equals(style)) {
+            pushPreview();
+            return;
+        }
         history.addLast(style);
         while (history.size() > 24) history.removeFirst();
         style = next;
-        ClientVisuals.previewStyle(style);
+        pushPreview();
     }
 
     private void undo() {
         if (history.isEmpty()) return;
+        previewLockedSkin = "";
         style = history.removeLast();
-        ClientVisuals.previewStyle(style);
+        pushPreview();
         relayout = true;
     }
 
@@ -376,9 +514,8 @@ public final class CustomiseScreen extends Screen {
         };
     }
 
-    /** Whether every element currently matches what this look would set. */
     private boolean wearing(VisualProfile.Look look) {
-        if (parts.isEmpty()) return false;
+        if (parts.isEmpty() || style.hasSkin()) return false;
         for (VisualPart part : parts) {
             int tint = part.recolourable() ? look.tint() : VisualStyle.NO_TINT;
             VisualStyle.Trim wanted = new VisualStyle.Trim(
@@ -389,7 +526,6 @@ public final class CustomiseScreen extends Screen {
         return true;
     }
 
-    /** Puts one of the origin's own looks on: a colour, a size and a shape per element. */
     private void applyLook(VisualProfile.Look look) {
         VisualStyle dressed = VisualStyle.EMPTY;
         for (VisualPart part : parts) {
@@ -398,11 +534,11 @@ public final class CustomiseScreen extends Screen {
                 tint, look.size(), 0.0F, 0.0F, 0.0F, look.shapes().getOrDefault(part, 0),
                 0.0F, 1.0F).clamped(part));
         }
+        previewLockedSkin = "";
         apply(dressed);
         relayout = true;
     }
 
-    /** A whole look at once, the way a character editor offers a starting point. */
     private void randomise() {
         var random = new java.util.Random();
         VisualStyle rolled = VisualStyle.EMPTY;
@@ -413,7 +549,6 @@ public final class CustomiseScreen extends Screen {
             float roll = (random.nextFloat() - 0.5F) * 2.0F * part.maxRoll();
             int tint = VisualStyle.NO_TINT;
             if (part.recolourable() && random.nextInt(3) > 0) {
-                // two rolls in three keep to the origin's own colours when it has any
                 tint = !ownPalette.isEmpty() && random.nextInt(3) > 0
                     ? ownPalette.get(random.nextInt(ownPalette.size()))
                     : PALETTE[1 + random.nextInt(PALETTE.length - 1)];
@@ -422,18 +557,22 @@ public final class CustomiseScreen extends Screen {
             rolled = rolled.with(part, new VisualStyle.Trim(
                 tint, scale, 0.0F, 0.0F, 0.0F, variant, roll, glow).clamped(part));
         }
+        previewLockedSkin = "";
         apply(rolled);
         relayout = true;
     }
 
-    private void resetPart() {
-        VisualPart part = current();
+    private void resetCurrent() {
+        if (!displayedSkinId().isEmpty()) {
+            selectSkin("");
+            return;
+        }
+        VisualPart part = currentPart();
         if (part == null) return;
         apply(style.with(part, VisualStyle.Trim.DEFAULT));
         relayout = true;
     }
 
-    /** One colour over everything that can take one: the quick way to look like a clan. */
     private void colourAll() {
         int tint = trim().tint();
         VisualStyle painted = style;
@@ -445,23 +584,26 @@ public final class CustomiseScreen extends Screen {
     }
 
     private void resetAll() {
+        previewLockedSkin = "";
         apply(VisualStyle.EMPTY);
         relayout = true;
     }
 
     private void confirm() {
+        if (isPreviewingLocked()) return;
         JsonObject json = style.toJson();
         ClientPlayNetworking.send(new YggPackets.Style(json.toString()));
         ClientVisuals.previewStyle(null);
-        if (minecraft != null) minecraft.setScreen(null);
+        if (minecraft != null) minecraft.setScreen(parent);
     }
 
     @Override
     public void onClose() {
-        // leaving without confirming keeps whatever the server already had
         ClientVisuals.previewStyle(null);
-        super.onClose();
+        if (minecraft != null) minecraft.setScreen(parent);
     }
+
+    // ---------------------------------------------------------------- input
 
     @Override
     public boolean keyPressed(int key, int scan, int modifiers) {
@@ -470,39 +612,39 @@ public final class CustomiseScreen extends Screen {
             undo();
             return true;
         }
-        if (key == org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER
-                || key == org.lwjgl.glfw.GLFW.GLFW_KEY_KP_ENTER) {
+        if ((key == org.lwjgl.glfw.GLFW.GLFW_KEY_ENTER || key == org.lwjgl.glfw.GLFW.GLFW_KEY_KP_ENTER)
+                && !isPreviewingLocked()) {
             confirm();
             return true;
         }
-        if (parts.isEmpty()) return false;
-        switch (key) {
-            case org.lwjgl.glfw.GLFW.GLFW_KEY_UP, org.lwjgl.glfw.GLFW.GLFW_KEY_DOWN -> {
-                pick(picked + (key == org.lwjgl.glfw.GLFW.GLFW_KEY_UP ? -1 : 1));
-                return true;
-            }
-            case org.lwjgl.glfw.GLFW.GLFW_KEY_TAB -> {
-                swapTab(!colourTab);
-                return true;
-            }
-            default -> {
-                return false;
-            }
+        if (key == org.lwjgl.glfw.GLFW.GLFW_KEY_UP || key == org.lwjgl.glfw.GLFW.GLFW_KEY_DOWN) {
+            stepSkinSelection(key == org.lwjgl.glfw.GLFW.GLFW_KEY_UP ? -1 : 1);
+            return true;
         }
+        if (key == org.lwjgl.glfw.GLFW.GLFW_KEY_TAB && displayedSkinId().isEmpty()) {
+            swapTab(!colourTab);
+            return true;
+        }
+        return false;
     }
 
-    private void pick(int row) {
-        int next = Mth.clamp(row, 0, Math.max(0, parts.size() - 1));
-        if (next == picked) return;
-        picked = next;
-        int rows = visibleRows();
-        scroll = Mth.clamp(scroll, Math.max(0, picked - rows + 1),
-            Math.max(0, Math.min(picked, Math.max(0, parts.size() - rows))));
-        relayout = true;
+    private void stepSkinSelection(int delta) {
+        int total = totalSkinRows();
+        if (total <= 1) return;
+        int curIdx = currentSkinRowIndex();
+        int next = Mth.clamp(curIdx + delta, 0, total - 1);
+        if (next == curIdx) return;
+        if (next == 0) selectSkin("");
+        else selectSkin(originSkins.get(next - 1).id());
     }
 
-    private int visibleRows() {
-        return Math.max(1, (listH - 16) / ROW);
+    private int currentSkinRowIndex() {
+        String active = displayedSkinId();
+        if (active.isEmpty()) return 0;
+        for (int i = 0; i < originSkins.size(); i++) {
+            if (originSkins.get(i).id().equals(active)) return i + 1;
+        }
+        return 0;
     }
 
     private boolean inView(double mouseX, double mouseY) {
@@ -512,13 +654,8 @@ public final class CustomiseScreen extends Screen {
 
     @Override
     public boolean mouseDragged(double mouseX, double mouseY, int button, double dragX, double dragY) {
-        if (draggingScroll) {
-            scrollTo(mouseY);
-            return true;
-        }
         if (button == 0 && inView(mouseX, mouseY)) {
             if (!orbited) {
-                // start from wherever the idle spin had got to, so the figure does not jump
                 viewYaw = idleYaw();
                 orbited = true;
             }
@@ -532,32 +669,15 @@ public final class CustomiseScreen extends Screen {
     @Override
     public boolean mouseScrolled(double mouseX, double mouseY, double deltaX, double deltaY) {
         if (inView(mouseX, mouseY)) {
-            zoom = Mth.clamp(zoom + (float) deltaY * 5.0F, 28.0F, 110.0F);
+            zoom = Mth.clamp(zoom + (float) deltaY * 5.0F, 30.0F, 112.0F);
             return true;
         }
         if (mouseX >= listX && mouseX <= listX + listW) {
-            scroll = Mth.clamp(scroll - (int) Math.signum(deltaY), 0,
-                Math.max(0, parts.size() - visibleRows()));
+            skinScroll = Mth.clamp(skinScroll - (int) Math.signum(deltaY), 0,
+                Math.max(0, totalSkinRows() - visibleSkinRows()));
             return true;
         }
         return super.mouseScrolled(mouseX, mouseY, deltaX, deltaY);
-    }
-
-    @Override
-    public boolean mouseReleased(double mouseX, double mouseY, int button) {
-        draggingScroll = false;
-        return super.mouseReleased(mouseX, mouseY, button);
-    }
-
-    /** Puts the list where the pointer is along the scrollbar. */
-    private void scrollTo(double mouseY) {
-        int rows = visibleRows();
-        if (parts.size() <= rows) return;
-        int top = listY + 13;
-        int span = listY + listH - 2 - top;
-        double along = (mouseY - top) / Math.max(1, span);
-        scroll = Mth.clamp((int) Math.round(along * (parts.size() - rows)), 0,
-            parts.size() - rows);
     }
 
     @Override
@@ -566,28 +686,27 @@ public final class CustomiseScreen extends Screen {
             resetView();
             return true;
         }
-        if (button == 0 && parts.size() > visibleRows()
-                && mouseX >= listX + listW - 5 && mouseX <= listX + listW
-                && mouseY >= listY + 13 && mouseY <= listY + listH - 2) {
-            draggingScroll = true;
-            scrollTo(mouseY);
-            return true;
+        // Skin card click in left panel
+        if (button == 0 && mouseX >= listX + 2 && mouseX <= listX + listW - 2 && mouseY >= listY + 14) {
+            int relY = (int) (mouseY - (listY + 14));
+            int step = SKIN_CARD_H + SKIN_CARD_GAP;
+            int slot = relY / step;
+            int inside = relY % step;
+            int idx = slot + skinScroll;
+            if (inside <= SKIN_CARD_H && idx >= 0 && idx < totalSkinRows() && slot < visibleSkinRows()) {
+                if (idx == 0) selectSkin("");
+                else selectSkin(originSkins.get(idx - 1).id());
+                return true;
+            }
         }
-        int row = (int) ((mouseY - listY - 12) / ROW) + scroll;
-        if (mouseX >= listX && mouseX <= listX + listW - 6 && mouseY >= listY + 12
-                && row >= 0 && row < parts.size()) {
-            pick(row);
-            return true;
-        }
-        if (colourTab && clickedSwatch(mouseX, mouseY)) return true;
+        if (displayedSkinId().isEmpty() && colourTab && clickedSwatch(mouseX, mouseY)) return true;
         return super.mouseClicked(mouseX, mouseY, button);
     }
 
-    /** The colour tab: the origin's own row first, then everything else. */
     private boolean clickedSwatch(double mouseX, double mouseY) {
-        VisualPart part = current();
+        VisualPart part = currentPart();
         if (part == null || !part.recolourable()) return false;
-        int x = sideX + 2;
+        int x = sideX + 4;
         int y = colourTop();
         if (!ownPalette.isEmpty()) {
             for (int i = 0; i < ownPalette.size() && i < swatchCols; i++) {
@@ -609,205 +728,185 @@ public final class CustomiseScreen extends Screen {
         return false;
     }
 
-    /** Where the colour rows begin, below the tabs and the heading over them. */
     private int colourTop() {
-        return sideY + 14 + 24 + (ownPalette.isEmpty() ? 0 : 11);
+        int header = parts.size() > 1 ? 19 : 12;
+        return sideY + 14 + header + 22 + (ownPalette.isEmpty() ? 0 : 11);
     }
 
     private static boolean hit(double mouseX, double mouseY, int x, int y, int w, int h) {
         return mouseX >= x && mouseX <= x + w && mouseY >= y && mouseY <= y + h;
     }
 
-    /**
-     * Everything behind the widgets, painted by hand. The vanilla background blurs the
-     * world and then paints over whatever a screen has already drawn - which left the
-     * picker behind a pane of frosted glass.
-     */
+    // ---------------------------------------------------------------- rendering
+
     @Override
     public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         float in = Mth.clamp((Util.getMillis() - opened) / 180f, 0f, 1f);
         graphics.fill(0, 0, width, height, 0xFB0D0F1A);
 
-        graphics.drawString(font, title, listX, 16, withAlpha(RGB_ACCENT, in), false);
+        // Header bar: Title + Origin badge + Unlocked skin counter pill
+        int tx = listX;
+        graphics.drawString(font, title, tx, 14, withAlpha(RGB_ACCENT, in), false);
+        tx += font.width(title) + 8;
         Component origin = originName();
         if (origin != null) {
-            graphics.drawString(font, origin, listX + font.width(title) + 6, 16,
-                withAlpha(RGB_ACCENT2, 0.85f * in), false);
+            graphics.drawString(font, origin, tx, 14, withAlpha(RGB_ACCENT2, 0.92f * in), false);
         }
-        graphics.drawString(font, font.plainSubstrByWidth(
-                Component.translatable("gui.yggdrasil_origins.customise.hint").getString(),
-                width - listX * 2),
-            listX, 27, withAlpha(RGB_DIM, 0.8f * in), false);
-        graphics.fill(listX, 38, width - listX, 39, withAlpha(RGB_EDGE, 0.8f * in));
 
-        renderList(graphics, in, mouseX, mouseY);
+        if (!originSkins.isEmpty()) {
+            int unlocked = unlockedCountForOrigin();
+            Component badge = Component.translatable("gui.yggdrasil_origins.customise.skins_progress",
+                unlocked, originSkins.size());
+            int bw = font.width(badge) + 12;
+            int bx = width - listX - bw;
+            int by = 11;
+            int pillColor = unlocked > 0 ? RGB_OK : RGB_LOCK;
+            graphics.fill(bx, by, bx + bw, by + 13, withAlpha(0x181E2B, in));
+            graphics.renderOutline(bx, by, bw, 13, withAlpha(pillColor, 0.65f * in));
+            graphics.drawString(font, badge, bx + 6, by + 3, withAlpha(pillColor, in), false);
+        }
+
+        graphics.drawString(font, font.plainSubstrByWidth(
+                Component.translatable("gui.yggdrasil_origins.customise.hint_skins").getString(),
+                width - listX * 2),
+            listX, 27, withAlpha(RGB_DIM, 0.85f * in), false);
+        graphics.fill(listX, 39, width - listX, 40, withAlpha(RGB_EDGE, 0.85f * in));
+
+        renderSkinsList(graphics, in, mouseX, mouseY);
         renderView(graphics, in);
         renderSide(graphics, in, mouseX, mouseY);
     }
 
     @Override
     public void render(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
-        refresh();
         if (relayout) {
             relayout = false;
             rebuildWidgets();
         }
         super.render(graphics, mouseX, mouseY, partialTick);
-        renderRowTip(graphics, mouseX, mouseY);
+        renderSkinTooltip(graphics, mouseX, mouseY);
     }
 
-    /** What the element under the pointer is set to, said in words. */
-    private void renderRowTip(GuiGraphics graphics, int mouseX, int mouseY) {
-        int rows = visibleRows();
-        int row = (int) ((mouseY - listY - 12) / (double) ROW) + scroll;
-        if (mouseX < listX || mouseX > listX + listW - 6 || mouseY < listY + 12
-                || row < scroll || row >= Math.min(parts.size(), scroll + rows)) {
-            return;
+    private void renderSkinsList(GuiGraphics graphics, float in, int mouseX, int mouseY) {
+        frame(graphics, listX - 2, listY - 2, listX + listW + 2, listY + listH + 2, in);
+        panelHeader(graphics, listX - 1, listY - 1, listX + listW + 1,
+            "gui.yggdrasil_origins.customise.group_skins", in);
+
+        int rows = visibleSkinRows();
+        int total = totalSkinRows();
+        String activeId = displayedSkinId();
+
+        for (int i = 0; i < rows && i + skinScroll < total; i++) {
+            int idx = i + skinScroll;
+            int cy = listY + 14 + i * (SKIN_CARD_H + SKIN_CARD_GAP);
+            int cx = listX + 3;
+            int cw = listW - 6;
+            boolean isStd = idx == 0;
+            SkinCatalog.Entry entry = isStd ? null : originSkins.get(idx - 1);
+            String rowId = isStd ? "" : entry.id();
+            boolean unlocked = isStd || ClientClasses.hasSkinUnlocked(rowId);
+            boolean selected = activeId.equals(rowId);
+            boolean equipped = style.skin().equals(rowId);
+            boolean over = hit(mouseX, mouseY, cx, cy, cw, SKIN_CARD_H);
+
+            int bg = selected ? (unlocked ? 0x242A3A : 0x29211C) : (over ? 0x1D2230 : RGB_CARD);
+            int border = selected ? (unlocked ? RGB_ACCENT : RGB_LOCK)
+                : (over ? 0x455068 : (unlocked ? 0x2C3448 : 0x222633));
+            graphics.fill(cx, cy, cx + cw, cy + SKIN_CARD_H, withAlpha(bg, in));
+            graphics.renderOutline(cx, cy, cw, SKIN_CARD_H, withAlpha(border, in));
+
+            // Left accent stripe
+            int stripe = selected ? (unlocked ? RGB_ACCENT : RGB_LOCK)
+                : (equipped ? RGB_OK : (unlocked ? RGB_ACCENT2 : 0x3A3F52));
+            graphics.fill(cx, cy, cx + 2, cy + SKIN_CARD_H, withAlpha(stripe, in));
+
+            // Index/status badge on the left
+            String tag = isStd ? "★" : ("#" + entry.index());
+            int tagColor = isStd ? RGB_ACCENT : (unlocked ? RGB_ACCENT2 : RGB_LOCK);
+            graphics.drawString(font, tag, cx + 6, cy + 4, withAlpha(tagColor, unlocked ? in : 0.8f * in), false);
+
+            // Right-side icon: checkmark (equipped), glow star, or lock
+            String rightMark = equipped ? "✓" : (!unlocked ? "🔒" : (entry != null && entry.glow() ? "✦" : ""));
+            int rightColor = equipped ? RGB_OK : (!unlocked ? RGB_LOCK : RGB_ACCENT);
+            int markW = rightMark.isEmpty() ? 0 : font.width(rightMark) + 5;
+            if (!rightMark.isEmpty()) {
+                graphics.drawString(font, rightMark, cx + cw - markW, cy + 4, withAlpha(rightColor, in), false);
+            }
+
+            // Skin name (line 1)
+            Component label = isStd
+                ? Component.translatable("gui.yggdrasil_origins.customise.skin_standard")
+                : Component.translatable(entry.translationKey());
+            int nameX = cx + (isStd ? 18 : 22);
+            int nameMaxW = Math.max(24, cw - (nameX - cx) - markW - 3);
+            String clipped = trimToWidth(label.getString(), nameMaxW);
+            int nameColor = selected ? (unlocked ? RGB_ACCENT : RGB_LOCK) : (unlocked ? RGB_TEXT : RGB_DIM);
+            graphics.drawString(font, clipped, nameX, cy + 4,
+                withAlpha(nameColor, unlocked ? in : 0.75f * in), false);
+
+            // Subtitle status line (line 2)
+            Component sub = isStd
+                ? Component.translatable("gui.yggdrasil_origins.customise.skin_standard_sub")
+                : (equipped
+                    ? Component.translatable("gui.yggdrasil_origins.customise.status_equipped")
+                    : (unlocked
+                        ? Component.translatable("gui.yggdrasil_origins.customise.status_unlocked")
+                        : Component.translatable("gui.yggdrasil_origins.customise.status_locked")));
+            int subColor = equipped ? RGB_OK : (unlocked ? RGB_DIM : RGB_LOCK);
+            graphics.drawString(font, trimToWidth(sub.getString(), cw - 12), cx + 6, cy + 15,
+                withAlpha(subColor, 0.85f * in), false);
         }
-        VisualPart part = parts.get(row);
-        VisualStyle.Trim worn = style.of(part);
+    }
+
+    private void renderSkinTooltip(GuiGraphics graphics, int mouseX, int mouseY) {
+        if (mouseX < listX + 2 || mouseX > listX + listW - 2 || mouseY < listY + 14) return;
+        int relY = mouseY - (listY + 14);
+        int step = SKIN_CARD_H + SKIN_CARD_GAP;
+        int slot = relY / step;
+        int inside = relY % step;
+        int idx = slot + skinScroll;
+        if (inside > SKIN_CARD_H || idx < 0 || idx >= totalSkinRows() || slot >= visibleSkinRows()) return;
+
         List<Component> lines = new ArrayList<>();
-        lines.add(partName(part).copy().withStyle(ChatFormatting.BOLD));
-        if (part.variants() > 1) {
-            lines.add(Component.translatable("gui.yggdrasil_origins.customise.shape",
-                worn.variant() + 1, part.variants()));
-        }
-        lines.add(Component.translatable("gui.yggdrasil_origins.customise.size",
-            String.format("%d%%", Math.round(worn.scale() * 100))));
-        if (worn.isDefault()) {
-            lines.add(Component.translatable("gui.yggdrasil_origins.customise.untouched"));
+        if (idx == 0) {
+            lines.add(Component.translatable("gui.yggdrasil_origins.customise.skin_standard")
+                .withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD));
+            lines.add(Component.translatable("gui.yggdrasil_origins.customise.skin_standard_tip")
+                .withStyle(ChatFormatting.GRAY));
+        } else {
+            SkinCatalog.Entry entry = originSkins.get(idx - 1);
+            boolean unlocked = ClientClasses.hasSkinUnlocked(entry.id());
+            lines.add(Component.literal("#" + entry.index() + " ")
+                .append(Component.translatable(entry.translationKey()))
+                .withStyle(unlocked ? ChatFormatting.AQUA : ChatFormatting.GOLD, ChatFormatting.BOLD));
+            if (unlocked) {
+                lines.add(Component.translatable("gui.yggdrasil_origins.customise.tip_unlocked")
+                    .withStyle(ChatFormatting.GREEN));
+            } else {
+                lines.add(Component.translatable("gui.yggdrasil_origins.customise.tip_locked")
+                    .withStyle(ChatFormatting.GOLD));
+                lines.add(Component.translatable("gui.yggdrasil_origins.customise.tip_unlock_cmd",
+                        originPath, entry.index())
+                    .withStyle(ChatFormatting.DARK_GRAY));
+            }
+            if (entry.glow()) {
+                lines.add(Component.translatable("gui.yggdrasil_origins.customise.has_glow")
+                    .withStyle(ChatFormatting.YELLOW));
+            }
         }
         graphics.renderComponentTooltip(font, lines, mouseX, mouseY);
     }
 
-    /** Picks up a look that arrived after the screen opened, which a server can do. */
-    private void refresh() {
-        if (minecraft == null || minecraft.player == null) return;
-        VisualProfile profile = ClientVisuals.of(minecraft.player.getUUID());
-        if (profile.parts().equals(parts) && profile.looks().equals(looks)) return;
-        picked = Mth.clamp(picked, 0, Math.max(0, profile.parts().size() - 1));
-        scroll = 0;
-        relayout = true;
-    }
-
-    /** The name of the origin whose marks are being trimmed, when it can be worked out. */
-    private Component originName() {
-        for (var layer : ClientClasses.layers()) {
-            var chosen = ClientClasses.chosen(layer.id());
-            if (chosen.isEmpty()) continue;
-            for (var info : layer.classes()) {
-                if (info.id().equals(chosen.get()) && !info.visual().parts().isEmpty()) {
-                    return info.name();
-                }
-            }
-        }
-        return null;
-    }
-
-    /**
-     * A dark slab with a hairline border and its corners trimmed off. The trim is what
-     * keeps the panels from reading as plain rectangles without changing the style.
-     */
-    private void frame(GuiGraphics graphics, int x, int y, int right, int bottom, float in) {
-        int body = withAlpha(RGB_PANEL, in);
-        // painted as three bands so the corner pixels are never filled at all
-        graphics.fill(x + 2, y, right - 2, y + 2, body);
-        graphics.fill(x, y + 2, right, bottom - 2, body);
-        graphics.fill(x + 2, bottom - 2, right - 2, bottom, body);
-
-        int edge = withAlpha(RGB_EDGE, in);
-        graphics.fill(x + 2, y, right - 2, y + 1, edge);
-        graphics.fill(x + 2, bottom - 1, right - 2, bottom, edge);
-        graphics.fill(x, y + 2, x + 1, bottom - 2, edge);
-        graphics.fill(right - 1, y + 2, right, bottom - 2, edge);
-        // the single pixel that turns each corner
-        graphics.fill(x + 1, y + 1, x + 2, y + 2, edge);
-        graphics.fill(right - 2, y + 1, right - 1, y + 2, edge);
-        graphics.fill(x + 1, bottom - 2, x + 2, bottom - 1, edge);
-        graphics.fill(right - 2, bottom - 2, right - 1, bottom - 1, edge);
-    }
-
-    /** The strip a panel is titled with: a lighter band with the heading on it. */
-    private void panelHeader(GuiGraphics graphics, int x, int y, int right, String key, float in) {
-        graphics.fill(x, y, right, y + 11, withAlpha(0x1A1F2B, in));
-        graphics.fill(x, y + 11, right, y + 12, withAlpha(RGB_EDGE, in));
-        graphics.drawString(font, Component.translatable(key), x + 4, y + 2,
-            withAlpha(RGB_DIM, 0.85f * in), false);
-    }
-
-    /** A small heading over a group of controls, with a rule running out to the edge. */
-    private void heading(GuiGraphics graphics, int x, int y, int to, String key, float in) {
-        Component label = Component.translatable(key);
-        graphics.drawString(font, label, x, y, withAlpha(RGB_DIM, 0.75f * in), false);
-        int from = x + font.width(label) + 4;
-        if (to > from) graphics.fill(from, y + 3, to, y + 4, withAlpha(RGB_EDGE, in));
-    }
-
-    private void renderList(GuiGraphics graphics, float in, int mouseX, int mouseY) {
-        frame(graphics, listX - 3, listY - 3, listX + listW + 3, listY + listH + 3, in);
-        panelHeader(graphics, listX - 2, listY - 2, listX + listW + 2,
-            "gui.yggdrasil_origins.customise.group_parts", in);
-        if (parts.isEmpty()) {
-            graphics.drawString(font,
-                Component.translatable("gui.yggdrasil_origins.customise.nothing"),
-                listX + 4, listY + 16, withAlpha(RGB_DIM, in), false);
-            return;
-        }
-        int rows = visibleRows();
-        for (int i = 0; i < rows && i + scroll < parts.size(); i++) {
-            VisualPart part = parts.get(i + scroll);
-            int y = listY + 14 + i * ROW;
-            boolean active = i + scroll == picked;
-            boolean over = hit(mouseX, mouseY, listX, y - 2, listW, ROW - 1);
-            if (active || over) {
-                graphics.fill(listX, y - 2, listX + listW, y + ROW - 3,
-                    withAlpha(active ? RGB_ACCENT : RGB_TEXT, (active ? 0.16f : 0.07f) * in));
-            }
-            if (active) {
-                graphics.fill(listX, y - 2, listX + 2, y + ROW - 3, withAlpha(RGB_ACCENT, in));
-            }
-            // a chip showing what colour that element is wearing right now
-            VisualStyle.Trim worn = style.of(part);
-            int chip = worn.tint() == VisualStyle.NO_TINT ? 0x4A5062 : worn.tint();
-            graphics.fill(listX + 5, y + 1, listX + 10, y + 6, withAlpha(chip, in));
-            boolean on = wearing(part);
-            graphics.drawString(font, partName(part), listX + 14, y,
-                withAlpha(active ? RGB_ACCENT : (on ? RGB_TEXT : RGB_DIM),
-                    (on ? 1.0f : 0.65f) * in), false);
-            // the shape it is wearing, so the list says what is set without opening it
-            if (part.variants() > 1) {
-                String shape = String.valueOf(worn.variant() + 1);
-                graphics.drawString(font, shape, listX + listW - 8 - font.width(shape), y,
-                    withAlpha(RGB_DIM, 0.8f * in), false);
-            }
-        }
-        renderScrollbar(graphics, in, rows);
-    }
-
-    /** A thin bar on the edge of the list: where you are, and how much there is. */
-    private void renderScrollbar(GuiGraphics graphics, float in, int rows) {
-        if (parts.size() <= rows) return;
-        int top = listY + 13;
-        int bottom = listY + listH - 2;
-        int x = listX + listW - 3;
-        graphics.fill(x, top, x + 2, bottom, withAlpha(0x1E2432, in));
-        int span = bottom - top;
-        int thumb = Math.max(10, span * rows / parts.size());
-        int at = top + (span - thumb) * scroll / Math.max(1, parts.size() - rows);
-        graphics.fill(x, at, x + 2, at + thumb, withAlpha(RGB_ACCENT, 0.75f * in));
-    }
-
-    /** The angle of the idle spin at this moment, in degrees. */
     private float idleYaw() {
         return (Util.getMillis() - opened) * 0.03F;
     }
 
     private void renderView(GuiGraphics graphics, float in) {
         if (minecraft == null || minecraft.player == null) return;
-        frame(graphics, viewLeft, viewTop - 3, viewRight, viewBottom + 3, in);
+        frame(graphics, viewLeft, viewTop - 2, viewRight, viewBottom + 2, in);
         int x = (viewLeft + viewRight) / 2;
         int y = (viewTop + viewBottom) / 2 + Math.round(zoom * 0.62F);
-        // a pool of light behind the figure and a shadow under its feet
+
         for (int ring = 5; ring >= 1; ring--) {
             int half = Math.round(zoom * (0.22F + ring * 0.16F));
             graphics.fill(Math.max(viewLeft + 1, x - half), Math.max(viewTop + 1, y - half * 2),
@@ -819,6 +918,7 @@ public final class CustomiseScreen extends Screen {
             graphics.fill(x - half, y - 1 + step, x + half, y + step,
                 withAlpha(0x05070C, (0.30f - step * 0.07f) * in));
         }
+
         org.joml.Quaternionf spin = new org.joml.Quaternionf()
             .rotateY((float) Math.toRadians(orbited ? viewYaw : idleYaw()))
             .rotateX((float) Math.toRadians(viewPitch));
@@ -833,49 +933,125 @@ public final class CustomiseScreen extends Screen {
         } finally {
             minecraft.options.hideGui = names;
         }
-        String turn = font.plainSubstrByWidth(
-            Component.translatable("gui.yggdrasil_origins.customise.turn").getString(),
-            viewRight - viewLeft - 8);
-        graphics.drawString(font, turn, viewLeft + 4, viewTop + 2,
-            withAlpha(RGB_DIM, 0.55f * in), false);
+
+        if (isPreviewingLocked()) {
+            Component banner = Component.translatable("gui.yggdrasil_origins.customise.locked_banner");
+            int bw = Math.min(viewRight - viewLeft - 12, font.width(banner) + 14);
+            int bx = (viewLeft + viewRight - bw) / 2;
+            int by = viewTop + 6;
+            graphics.fill(bx, by, bx + bw, by + 15, withAlpha(0x302114, 0.92f * in));
+            graphics.renderOutline(bx, by, bw, 15, withAlpha(RGB_LOCK, 0.85f * in));
+            graphics.drawString(font, trimToWidth(banner.getString(), bw - 8), bx + 5, by + 4,
+                withAlpha(RGB_LOCK, in), false);
+        } else {
+            String turn = font.plainSubstrByWidth(
+                Component.translatable("gui.yggdrasil_origins.customise.turn").getString(),
+                viewRight - viewLeft - 8);
+            graphics.drawString(font, turn, viewLeft + 5, viewTop + 3,
+                withAlpha(RGB_DIM, 0.6f * in), false);
+        }
     }
 
     private void renderSide(GuiGraphics graphics, float in, int mouseX, int mouseY) {
-        frame(graphics, sideX - 3, sideY - 3, sideX + sideW + 3, sideY + sideH + 3, in);
-        VisualPart part = current();
-        if (part == null) return;
-        graphics.drawString(font, partName(part).copy().withStyle(ChatFormatting.BOLD),
-            sideX + 2, sideY + 1, withAlpha(RGB_ACCENT, in), false);
-        int x = sideX + 2;
-        int w = sideW - 4;
-        if (!colourTab) {
-            int y = sideY + 14 + 24;
-            if (part.variants() > 1) {
-                heading(graphics, x, y, x + w, "gui.yggdrasil_origins.customise.group_shape", in);
-                y += 32;
+        frame(graphics, sideX - 2, sideY - 2, sideX + sideW + 2, sideY + sideH + 2, in);
+        int x = sideX + 4;
+        int w = sideW - 8;
+
+        String activeSkin = displayedSkinId();
+        if (!activeSkin.isEmpty()) {
+            panelHeader(graphics, sideX - 1, sideY - 1, sideX + sideW + 1,
+                "gui.yggdrasil_origins.customise.group_skin_info", in);
+            SkinCatalog.Entry entry = SkinCatalog.byId(activeSkin).orElse(null);
+            int y = sideY + 18;
+            if (entry != null) {
+                boolean unlocked = ClientClasses.hasSkinUnlocked(entry.id());
+                graphics.drawString(font,
+                    Component.translatable("gui.yggdrasil_origins.customise.variant_num",
+                        entry.index(), originSkins.size()),
+                    x, y, withAlpha(RGB_DIM, in), false);
+                y += 12;
+
+                // Wrapped skin title
+                for (FormattedCharSequence line : font.split(
+                        Component.translatable(entry.translationKey()).withStyle(ChatFormatting.BOLD), w)) {
+                    graphics.drawString(font, line, x, y,
+                        withAlpha(unlocked ? RGB_ACCENT : RGB_LOCK, in), false);
+                    y += 10;
+                }
+                y += 6;
+
+                // Status badge
+                Component status = unlocked
+                    ? Component.translatable("gui.yggdrasil_origins.customise.badge_unlocked")
+                    : Component.translatable("gui.yggdrasil_origins.customise.badge_locked");
+                int sc = unlocked ? RGB_OK : RGB_LOCK;
+                graphics.fill(x, y, x + w, y + 15, withAlpha(unlocked ? 0x162920 : 0x2B1E14, in));
+                graphics.renderOutline(x, y, w, 15, withAlpha(sc, 0.8f * in));
+                graphics.drawString(font, status, x + 5, y + 4, withAlpha(sc, in), false);
+                y += 21;
+
+                if (entry.glow()) {
+                    graphics.drawString(font,
+                        Component.translatable("gui.yggdrasil_origins.customise.has_glow"),
+                        x, y, withAlpha(RGB_ACCENT, 0.9f * in), false);
+                    y += 12;
+                }
+
+                Component desc = unlocked
+                    ? Component.translatable("gui.yggdrasil_origins.customise.skin_desc_unlocked")
+                    : Component.translatable("gui.yggdrasil_origins.customise.skin_desc_locked");
+                for (FormattedCharSequence line : font.split(desc, w)) {
+                    if (y > sideY + sideH - 48) break;
+                    graphics.drawString(font, line, x, y, withAlpha(RGB_DIM, 0.9f * in), false);
+                    y += 10;
+                }
             }
-            y += 18 + 18 + (part.glows() ? 18 : 0);
-            heading(graphics, x, y, x + w, "gui.yggdrasil_origins.customise.group_seat", in);
             return;
         }
+
+        // Standard skin mode: detail panel
+        panelHeader(graphics, sideX - 1, sideY - 1, sideX + sideW + 1,
+            "gui.yggdrasil_origins.customise.group_parts", in);
+        VisualPart part = currentPart();
+        if (part == null) {
+            for (FormattedCharSequence line : font.split(
+                    Component.translatable("gui.yggdrasil_origins.customise.nothing"), w)) {
+                graphics.drawString(font, line, x, sideY + 18, withAlpha(RGB_DIM, in), false);
+            }
+            return;
+        }
+
+        int labelY = sideY + 17;
+        Component pName = partName(part).copy().withStyle(ChatFormatting.BOLD);
+        if (parts.size() > 1) {
+            String text = trimToWidth(pName.getString(), w - 38);
+            graphics.drawString(font, text, x + (w - font.width(text)) / 2, labelY,
+                withAlpha(RGB_ACCENT, in), false);
+        } else {
+            graphics.drawString(font, pName, x, sideY + 14, withAlpha(RGB_ACCENT, in), false);
+        }
+
+        if (!colourTab) return;
+
         if (!part.recolourable()) {
             graphics.drawString(font,
                 Component.translatable("gui.yggdrasil_origins.customise.skin_colour"),
-                x, sideY + 44, withAlpha(RGB_DIM, 0.7f * in), false);
+                x, colourTop() + 4, withAlpha(RGB_DIM, 0.75f * in), false);
             return;
         }
         int y = colourTop();
         if (!ownPalette.isEmpty()) {
-            heading(graphics, x, y - 11, x + w, "gui.yggdrasil_origins.customise.group_own", in);
+            heading(graphics, x, y - 10, x + w, "gui.yggdrasil_origins.customise.group_own", in);
             for (int i = 0; i < ownPalette.size() && i < swatchCols; i++) {
                 swatch(graphics, x + i * SWATCH, y, ownPalette.get(i), in, mouseX, mouseY);
             }
             y += SWATCH + 12;
-            heading(graphics, x, y - 11, x + w, "gui.yggdrasil_origins.customise.group_colour", in);
+            heading(graphics, x, y - 10, x + w, "gui.yggdrasil_origins.customise.group_colour", in);
         }
         for (int i = 0; i < PALETTE.length; i++) {
-            swatch(graphics, x + (i % swatchCols) * SWATCH, y + (i / swatchCols) * SWATCH,
-                PALETTE[i], in, mouseX, mouseY);
+            int sy = y + (i / swatchCols) * SWATCH;
+            if (sy + SWATCH > sideY + sideH - 4) break;
+            swatch(graphics, x + (i % swatchCols) * SWATCH, sy, PALETTE[i], in, mouseX, mouseY);
         }
     }
 
@@ -894,9 +1070,59 @@ public final class CustomiseScreen extends Screen {
         if (chosen) {
             graphics.renderOutline(x - 1, y - 1, SWATCH + 1, SWATCH + 1, withAlpha(RGB_ACCENT, in));
         } else if (over) {
-            graphics.renderOutline(x - 1, y - 1, SWATCH + 1, SWATCH + 1,
-                withAlpha(RGB_TEXT, 0.7f * in));
+            graphics.renderOutline(x - 1, y - 1, SWATCH + 1, SWATCH + 1, withAlpha(RGB_TEXT, 0.7f * in));
         }
+    }
+
+    // ---------------------------------------------------------------- helpers
+
+    private Component originName() {
+        if (!originPath.isEmpty()) {
+            return Component.translatable("origin.yggdrasil_origins." + originPath + ".name");
+        }
+        for (var layer : ClientClasses.layers()) {
+            var chosen = ClientClasses.chosen(layer.id());
+            if (chosen.isEmpty()) continue;
+            for (var info : layer.classes()) {
+                if (info.id().equals(chosen.get())) return info.name();
+            }
+        }
+        return null;
+    }
+
+    private void frame(GuiGraphics graphics, int x, int y, int right, int bottom, float in) {
+        int body = withAlpha(RGB_PANEL, in);
+        graphics.fill(x + 2, y, right - 2, y + 2, body);
+        graphics.fill(x, y + 2, right, bottom - 2, body);
+        graphics.fill(x + 2, bottom - 2, right - 2, bottom, body);
+        int edge = withAlpha(RGB_EDGE, in);
+        graphics.fill(x + 2, y, right - 2, y + 1, edge);
+        graphics.fill(x + 2, bottom - 1, right - 2, bottom, edge);
+        graphics.fill(x, y + 2, x + 1, bottom - 2, edge);
+        graphics.fill(right - 1, y + 2, right, bottom - 2, edge);
+        graphics.fill(x + 1, y + 1, x + 2, y + 2, edge);
+        graphics.fill(right - 2, y + 1, right - 1, y + 2, edge);
+        graphics.fill(x + 1, bottom - 2, x + 2, bottom - 1, edge);
+        graphics.fill(right - 2, bottom - 2, right - 1, bottom - 1, edge);
+    }
+
+    private void panelHeader(GuiGraphics graphics, int x, int y, int right, String key, float in) {
+        graphics.fill(x, y, right, y + 11, withAlpha(0x1A1F2B, in));
+        graphics.fill(x, y + 11, right, y + 12, withAlpha(RGB_EDGE, in));
+        graphics.drawString(font, Component.translatable(key), x + 5, y + 2,
+            withAlpha(RGB_DIM, 0.9f * in), false);
+    }
+
+    private void heading(GuiGraphics graphics, int x, int y, int to, String key, float in) {
+        Component label = Component.translatable(key);
+        graphics.drawString(font, label, x, y, withAlpha(RGB_DIM, 0.75f * in), false);
+        int from = x + font.width(label) + 4;
+        if (to > from) graphics.fill(from, y + 3, to, y + 4, withAlpha(RGB_EDGE, in));
+    }
+
+    private String trimToWidth(String text, int maxW) {
+        if (font.width(text) <= maxW) return text;
+        return font.plainSubstrByWidth(text, Math.max(8, maxW - font.width("…"))) + "…";
     }
 
     private static Component partName(VisualPart part) {

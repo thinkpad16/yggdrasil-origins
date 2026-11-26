@@ -1,0 +1,867 @@
+{
+  "format_version": 1,
+  "id": "lisovyk_03_moss_dew_buds",
+  "anchor": "head",
+  "hidden_by": "helmet",
+  "animation": "none",
+  "glow": true,
+  "full_bright": false,
+  "skin_colored": false,
+  "detail": false,
+  "double_density": false,
+  "tint_strength": 0.0,
+  "texture": "yggdrasil_origins:textures/visual_parts/lisovyk_03_moss_dew_buds.png",
+  "texture_width": 128,
+  "texture_height": 128,
+  "groups": [
+    {
+      "name": "antler_right",
+      "pivot": [
+        -2.3,
+        -7.6,
+        -0.5
+      ],
+      "rotation": [
+        -0.2443,
+        0.0,
+        -0.384
+      ],
+      "cubes": [
+        {
+          "name": "beam",
+          "from": [
+            -0.425,
+            -1.9,
+            -0.4
+          ],
+          "to": [
+            0.425,
+            1.9,
+            0.4
+          ],
+          "pivot": [
+            -0.025,
+            -1.5,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "inflate": 0.0,
+          "mirror": false,
+          "faces": {
+            "north": {
+              "uv": [
+                1.0,
+                1.0,
+                3.0,
+                9.0
+              ],
+              "rotation": 0
+            },
+            "east": {
+              "uv": [
+                7.0,
+                1.0,
+                9.0,
+                9.0
+              ],
+              "rotation": 0
+            },
+            "south": {
+              "uv": [
+                4.0,
+                1.0,
+                6.0,
+                9.0
+              ],
+              "rotation": 0
+            },
+            "west": {
+              "uv": [
+                10.0,
+                1.0,
+                12.0,
+                9.0
+              ],
+              "rotation": 0
+            },
+            "up": {
+              "uv": [
+                13.0,
+                1.0,
+                15.0,
+                3.0
+              ],
+              "rotation": 0
+            },
+            "down": {
+              "uv": [
+                16.0,
+                1.0,
+                18.0,
+                3.0
+              ],
+              "rotation": 0
+            }
+          }
+        },
+        {
+          "name": "branch",
+          "from": [
+            -2.05,
+            -0.4,
+            -0.32
+          ],
+          "to": [
+            0.15,
+            0.3,
+            0.32
+          ],
+          "pivot": [
+            -0.3,
+            -1.9,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.384
+          ],
+          "inflate": 0.0,
+          "mirror": false,
+          "faces": {
+            "north": {
+              "uv": [
+                19.0,
+                1.0,
+                24.0,
+                3.0
+              ],
+              "rotation": 0
+            },
+            "east": {
+              "uv": [
+                31.0,
+                1.0,
+                33.0,
+                3.0
+              ],
+              "rotation": 0
+            },
+            "south": {
+              "uv": [
+                25.0,
+                1.0,
+                30.0,
+                3.0
+              ],
+              "rotation": 0
+            },
+            "west": {
+              "uv": [
+                34.0,
+                1.0,
+                36.0,
+                3.0
+              ],
+              "rotation": 0
+            },
+            "up": {
+              "uv": [
+                37.0,
+                1.0,
+                42.0,
+                3.0
+              ],
+              "rotation": 0
+            },
+            "down": {
+              "uv": [
+                43.0,
+                1.0,
+                48.0,
+                3.0
+              ],
+              "rotation": 0
+            }
+          }
+        },
+        {
+          "name": "moss_cl",
+          "from": [
+            -0.5,
+            -0.55,
+            -0.45
+          ],
+          "to": [
+            0.5,
+            0.55,
+            0.45
+          ],
+          "pivot": [
+            -0.75,
+            -1.25,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "inflate": 0.0,
+          "mirror": false,
+          "faces": {
+            "north": {
+              "uv": [
+                49.0,
+                1.0,
+                51.0,
+                3.0
+              ],
+              "rotation": 0
+            },
+            "east": {
+              "uv": [
+                55.0,
+                1.0,
+                57.0,
+                3.0
+              ],
+              "rotation": 0
+            },
+            "south": {
+              "uv": [
+                52.0,
+                1.0,
+                54.0,
+                3.0
+              ],
+              "rotation": 0
+            },
+            "west": {
+              "uv": [
+                58.0,
+                1.0,
+                60.0,
+                3.0
+              ],
+              "rotation": 0
+            },
+            "up": {
+              "uv": [
+                61.0,
+                1.0,
+                63.0,
+                3.0
+              ],
+              "rotation": 0
+            },
+            "down": {
+              "uv": [
+                64.0,
+                1.0,
+                66.0,
+                3.0
+              ],
+              "rotation": 0
+            }
+          }
+        },
+        {
+          "name": "bud_1",
+          "from": [
+            -0.4,
+            -0.4,
+            -0.4
+          ],
+          "to": [
+            0.4,
+            0.4,
+            0.4
+          ],
+          "pivot": [
+            -2.25,
+            -2.7,
+            0.02
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "inflate": 0.0,
+          "mirror": false,
+          "faces": {
+            "north": {
+              "uv": [
+                67.0,
+                1.0,
+                69.0,
+                3.0
+              ],
+              "rotation": 0
+            },
+            "east": {
+              "uv": [
+                73.0,
+                1.0,
+                75.0,
+                3.0
+              ],
+              "rotation": 0
+            },
+            "south": {
+              "uv": [
+                70.0,
+                1.0,
+                72.0,
+                3.0
+              ],
+              "rotation": 0
+            },
+            "west": {
+              "uv": [
+                76.0,
+                1.0,
+                78.0,
+                3.0
+              ],
+              "rotation": 0
+            },
+            "up": {
+              "uv": [
+                79.0,
+                1.0,
+                81.0,
+                3.0
+              ],
+              "rotation": 0
+            },
+            "down": {
+              "uv": [
+                82.0,
+                1.0,
+                84.0,
+                3.0
+              ],
+              "rotation": 0
+            }
+          }
+        },
+        {
+          "name": "bud_2",
+          "from": [
+            -0.4,
+            -0.4,
+            -0.4
+          ],
+          "to": [
+            0.4,
+            0.4,
+            0.4
+          ],
+          "pivot": [
+            -0.05,
+            -3.6,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "inflate": 0.0,
+          "mirror": false,
+          "faces": {
+            "north": {
+              "uv": [
+                67.0,
+                1.0,
+                69.0,
+                3.0
+              ],
+              "rotation": 0
+            },
+            "east": {
+              "uv": [
+                73.0,
+                1.0,
+                75.0,
+                3.0
+              ],
+              "rotation": 0
+            },
+            "south": {
+              "uv": [
+                70.0,
+                1.0,
+                72.0,
+                3.0
+              ],
+              "rotation": 0
+            },
+            "west": {
+              "uv": [
+                76.0,
+                1.0,
+                78.0,
+                3.0
+              ],
+              "rotation": 0
+            },
+            "up": {
+              "uv": [
+                79.0,
+                1.0,
+                81.0,
+                3.0
+              ],
+              "rotation": 0
+            },
+            "down": {
+              "uv": [
+                82.0,
+                1.0,
+                84.0,
+                3.0
+              ],
+              "rotation": 0
+            }
+          }
+        }
+      ],
+      "children": [],
+      "anchor": "head",
+      "hidden_by": "helmet",
+      "animation": "none"
+    },
+    {
+      "name": "antler_left",
+      "pivot": [
+        2.3,
+        -7.6,
+        -0.5
+      ],
+      "rotation": [
+        -0.2443,
+        0.0,
+        0.384
+      ],
+      "cubes": [
+        {
+          "name": "beam",
+          "from": [
+            -0.425,
+            -1.9,
+            -0.4
+          ],
+          "to": [
+            0.425,
+            1.9,
+            0.4
+          ],
+          "pivot": [
+            0.025,
+            -1.5,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "inflate": 0.0,
+          "mirror": false,
+          "faces": {
+            "north": {
+              "uv": [
+                1.0,
+                1.0,
+                3.0,
+                9.0
+              ],
+              "rotation": 0
+            },
+            "east": {
+              "uv": [
+                7.0,
+                1.0,
+                9.0,
+                9.0
+              ],
+              "rotation": 0
+            },
+            "south": {
+              "uv": [
+                4.0,
+                1.0,
+                6.0,
+                9.0
+              ],
+              "rotation": 0
+            },
+            "west": {
+              "uv": [
+                10.0,
+                1.0,
+                12.0,
+                9.0
+              ],
+              "rotation": 0
+            },
+            "up": {
+              "uv": [
+                13.0,
+                1.0,
+                15.0,
+                3.0
+              ],
+              "rotation": 0
+            },
+            "down": {
+              "uv": [
+                16.0,
+                1.0,
+                18.0,
+                3.0
+              ],
+              "rotation": 0
+            }
+          }
+        },
+        {
+          "name": "branch",
+          "from": [
+            -0.15,
+            -0.4,
+            -0.32
+          ],
+          "to": [
+            2.05,
+            0.3,
+            0.32
+          ],
+          "pivot": [
+            0.3,
+            -1.9,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            -0.384
+          ],
+          "inflate": 0.0,
+          "mirror": false,
+          "faces": {
+            "north": {
+              "uv": [
+                19.0,
+                1.0,
+                24.0,
+                3.0
+              ],
+              "rotation": 0
+            },
+            "east": {
+              "uv": [
+                31.0,
+                1.0,
+                33.0,
+                3.0
+              ],
+              "rotation": 0
+            },
+            "south": {
+              "uv": [
+                25.0,
+                1.0,
+                30.0,
+                3.0
+              ],
+              "rotation": 0
+            },
+            "west": {
+              "uv": [
+                34.0,
+                1.0,
+                36.0,
+                3.0
+              ],
+              "rotation": 0
+            },
+            "up": {
+              "uv": [
+                37.0,
+                1.0,
+                42.0,
+                3.0
+              ],
+              "rotation": 0
+            },
+            "down": {
+              "uv": [
+                43.0,
+                1.0,
+                48.0,
+                3.0
+              ],
+              "rotation": 0
+            }
+          }
+        },
+        {
+          "name": "moss_cl",
+          "from": [
+            -0.5,
+            -0.55,
+            -0.45
+          ],
+          "to": [
+            0.5,
+            0.55,
+            0.45
+          ],
+          "pivot": [
+            0.75,
+            -1.25,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "inflate": 0.0,
+          "mirror": false,
+          "faces": {
+            "north": {
+              "uv": [
+                49.0,
+                1.0,
+                51.0,
+                3.0
+              ],
+              "rotation": 0
+            },
+            "east": {
+              "uv": [
+                55.0,
+                1.0,
+                57.0,
+                3.0
+              ],
+              "rotation": 0
+            },
+            "south": {
+              "uv": [
+                52.0,
+                1.0,
+                54.0,
+                3.0
+              ],
+              "rotation": 0
+            },
+            "west": {
+              "uv": [
+                58.0,
+                1.0,
+                60.0,
+                3.0
+              ],
+              "rotation": 0
+            },
+            "up": {
+              "uv": [
+                61.0,
+                1.0,
+                63.0,
+                3.0
+              ],
+              "rotation": 0
+            },
+            "down": {
+              "uv": [
+                64.0,
+                1.0,
+                66.0,
+                3.0
+              ],
+              "rotation": 0
+            }
+          }
+        },
+        {
+          "name": "bud_1",
+          "from": [
+            -0.4,
+            -0.4,
+            -0.4
+          ],
+          "to": [
+            0.4,
+            0.4,
+            0.4
+          ],
+          "pivot": [
+            2.25,
+            -2.7,
+            0.02
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "inflate": 0.0,
+          "mirror": false,
+          "faces": {
+            "north": {
+              "uv": [
+                67.0,
+                1.0,
+                69.0,
+                3.0
+              ],
+              "rotation": 0
+            },
+            "east": {
+              "uv": [
+                73.0,
+                1.0,
+                75.0,
+                3.0
+              ],
+              "rotation": 0
+            },
+            "south": {
+              "uv": [
+                70.0,
+                1.0,
+                72.0,
+                3.0
+              ],
+              "rotation": 0
+            },
+            "west": {
+              "uv": [
+                76.0,
+                1.0,
+                78.0,
+                3.0
+              ],
+              "rotation": 0
+            },
+            "up": {
+              "uv": [
+                79.0,
+                1.0,
+                81.0,
+                3.0
+              ],
+              "rotation": 0
+            },
+            "down": {
+              "uv": [
+                82.0,
+                1.0,
+                84.0,
+                3.0
+              ],
+              "rotation": 0
+            }
+          }
+        },
+        {
+          "name": "bud_2",
+          "from": [
+            -0.4,
+            -0.4,
+            -0.4
+          ],
+          "to": [
+            0.4,
+            0.4,
+            0.4
+          ],
+          "pivot": [
+            0.05,
+            -3.6,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "inflate": 0.0,
+          "mirror": false,
+          "faces": {
+            "north": {
+              "uv": [
+                67.0,
+                1.0,
+                69.0,
+                3.0
+              ],
+              "rotation": 0
+            },
+            "east": {
+              "uv": [
+                73.0,
+                1.0,
+                75.0,
+                3.0
+              ],
+              "rotation": 0
+            },
+            "south": {
+              "uv": [
+                70.0,
+                1.0,
+                72.0,
+                3.0
+              ],
+              "rotation": 0
+            },
+            "west": {
+              "uv": [
+                76.0,
+                1.0,
+                78.0,
+                3.0
+              ],
+              "rotation": 0
+            },
+            "up": {
+              "uv": [
+                79.0,
+                1.0,
+                81.0,
+                3.0
+              ],
+              "rotation": 0
+            },
+            "down": {
+              "uv": [
+                82.0,
+                1.0,
+                84.0,
+                3.0
+              ],
+              "rotation": 0
+            }
+          }
+        }
+      ],
+      "children": [],
+      "anchor": "head",
+      "hidden_by": "helmet",
+      "animation": "none"
+    }
+  ],
+  "glow_texture": "yggdrasil_origins:textures/visual_parts/lisovyk_03_moss_dew_buds_glow.png"
+}

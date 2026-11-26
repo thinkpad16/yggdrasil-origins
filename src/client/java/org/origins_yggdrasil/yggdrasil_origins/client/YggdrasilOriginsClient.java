@@ -19,6 +19,9 @@ public class YggdrasilOriginsClient implements ClientModInitializer {
                 ClientClasses.accept(payload.json());
                 // a picker waiting on its own choice learns here whether anything is left
                 if (context.client().screen instanceof ClassSelectScreen picker) picker.synced();
+                if (context.client().screen instanceof org.origins_yggdrasil.yggdrasil_origins.client.gui.CustomiseScreen custom) {
+                    custom.synced();
+                }
             }));
 
         ClientPlayNetworking.registerGlobalReceiver(YggPackets.Open.TYPE, (payload, context) ->
@@ -49,22 +52,30 @@ public class YggdrasilOriginsClient implements ClientModInitializer {
             (handler, client) -> {
                 ClientHud.clear();
                 ClientVisuals.clear();
+                ClientClasses.clear();
                 // the next server or world must not inherit lava walking, dimmed night
                 // vision or lava sight from this one
                 org.origins_yggdrasil.yggdrasil_origins.power.ClientFlags.reset();
             });
 
-        // The look pickers are parked (see VisualStyle#EDITABLE), so this opens nothing. The
-        // receiver stays registered: a server that still sends the packet is answered with
-        // silence rather than with a warning in the log.
-        ClientPlayNetworking.registerGlobalReceiver(YggPackets.Customise.TYPE,
-            (payload, context) -> { });
+        ClientPlayNetworking.registerGlobalReceiver(YggPackets.Customise.TYPE, (payload, context) ->
+            context.client().execute(() -> {
+                if (org.origins_yggdrasil.yggdrasil_origins.visual.VisualStyle.EDITABLE) {
+                    context.client().setScreen(
+                        org.origins_yggdrasil.yggdrasil_origins.client.gui.CustomiseScreen.create());
+                }
+            }));
 
         ClientPlayNetworking.registerGlobalReceiver(YggPackets.Visuals.TYPE, (payload, context) ->
             context.client().execute(() -> ClientVisuals.accept(payload.json())));
         org.origins_yggdrasil.yggdrasil_origins.visual.VisualSource.bindClient(ClientVisuals::raw);
         VisualToggle.register();
         ClassScreenKey.register();
+        PreviewCommands.register();
+        org.origins_yggdrasil.yggdrasil_origins.client.render.AmbientParticles.register();
+
+        net.fabricmc.fabric.api.resource.ResourceManagerHelper.get(net.minecraft.server.packs.PackType.CLIENT_RESOURCES)
+            .registerReloadListener(org.origins_yggdrasil.yggdrasil_origins.client.render.CustomVisualModels.INSTANCE);
 
         // the player left our view - drop the profile so the map does not grow forever
         net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientEntityEvents.ENTITY_UNLOAD.register(

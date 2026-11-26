@@ -229,9 +229,14 @@ public final class ClassRegistry implements IdentifiableResourceReloadListener, 
      */
     private final Map<Map<String, String>, String> layersJson = new java.util.concurrent.ConcurrentHashMap<>();
 
-    /** Client snapshot: everything the picker needs (names and texts come from lang). */
+    /** Client snapshot: everything the picker and customisation wardrobe need. */
     public String snapshot(Map<String, String> chosen, Map<String, Boolean> flags,
                            Map<String, Float> numbers) {
+        return snapshot(chosen, flags, numbers, Set.of());
+    }
+
+    public String snapshot(Map<String, String> chosen, Map<String, Boolean> flags,
+                           Map<String, Float> numbers, Set<String> unlockedSkins) {
         String layersPart = layersJson.get(chosen);
         if (layersPart == null) {
             layersPart = GSON.toJson(layersArray(chosen));
@@ -245,10 +250,13 @@ public final class ClassRegistry implements IdentifiableResourceReloadListener, 
         flags.forEach(flagsJson::addProperty);
         JsonObject numbersJson = new JsonObject();
         numbers.forEach(numbersJson::addProperty);
+        JsonArray skinsJson = new JsonArray();
+        if (unlockedSkins != null) unlockedSkins.forEach(skinsJson::add);
         return "{\"layers\":" + layersPart
             + ",\"chosen\":" + GSON.toJson(chosenJson)
             + ",\"flags\":" + GSON.toJson(flagsJson)
-            + ",\"numbers\":" + GSON.toJson(numbersJson) + "}";
+            + ",\"numbers\":" + GSON.toJson(numbersJson)
+            + ",\"unlocked_skins\":" + GSON.toJson(skinsJson) + "}";
     }
 
     private JsonArray layersArray(Map<String, String> chosen) {

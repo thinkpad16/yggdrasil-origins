@@ -73,7 +73,8 @@ public final class Visuals {
             (tracked, watcher) -> {
                 if (!(tracked instanceof ServerPlayer seen)) return;
                 VisualProfile profile = of(seen.getUUID());
-                if (profile.isDefault() && profile.tint() == 0xFFFFFF) return;
+                VisualStyle style = styleOf(seen.getUUID());
+                if (profile.isDefault() && profile.tint() == 0xFFFFFF && style.isEmpty()) return;
                 sendOne(watcher, seen.getUUID(), profile);
             });
     }

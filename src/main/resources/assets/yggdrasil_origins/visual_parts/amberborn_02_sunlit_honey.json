@@ -1,0 +1,1007 @@
+{
+  "format_version": 1,
+  "id": "amberborn_02_sunlit_honey",
+  "anchor": "body",
+  "hidden_by": "chest",
+  "animation": "none",
+  "glow": true,
+  "full_bright": false,
+  "skin_colored": false,
+  "detail": false,
+  "double_density": false,
+  "tint_strength": 0.0,
+  "texture": "yggdrasil_origins:textures/visual_parts/amberborn_02_sunlit_honey.png",
+  "texture_width": 128,
+  "texture_height": 128,
+  "groups": [
+    {
+      "name": "amber_chest_right",
+      "pivot": [
+        -2.8,
+        1.2,
+        0.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "cubes": [
+        {
+          "name": "crest_r",
+          "from": [
+            -0.9,
+            -3.6,
+            -1.0
+          ],
+          "to": [
+            0.9,
+            0.2,
+            1.0
+          ],
+          "pivot": [
+            -0.2,
+            -0.2,
+            -0.6
+          ],
+          "rotation": [
+            0.2094,
+            0.0,
+            -0.2443
+          ],
+          "inflate": 0.0,
+          "mirror": false,
+          "faces": {
+            "north": {
+              "uv": [
+                1.0,
+                1.0,
+                5.0,
+                9.0
+              ],
+              "rotation": 0
+            },
+            "east": {
+              "uv": [
+                11.0,
+                1.0,
+                15.0,
+                9.0
+              ],
+              "rotation": 0
+            },
+            "south": {
+              "uv": [
+                6.0,
+                1.0,
+                10.0,
+                9.0
+              ],
+              "rotation": 0
+            },
+            "west": {
+              "uv": [
+                16.0,
+                1.0,
+                20.0,
+                9.0
+              ],
+              "rotation": 0
+            },
+            "up": {
+              "uv": [
+                21.0,
+                1.0,
+                25.0,
+                5.0
+              ],
+              "rotation": 0
+            },
+            "down": {
+              "uv": [
+                26.0,
+                1.0,
+                30.0,
+                5.0
+              ],
+              "rotation": 0
+            }
+          }
+        },
+        {
+          "name": "chest_r",
+          "from": [
+            -0.9,
+            -1.2,
+            -0.65
+          ],
+          "to": [
+            0.9,
+            1.6,
+            0.35
+          ],
+          "pivot": [
+            0.3,
+            0.8,
+            -1.9
+          ],
+          "rotation": [
+            0.2793,
+            0.0,
+            -0.1396
+          ],
+          "inflate": 0.0,
+          "mirror": false,
+          "faces": {
+            "north": {
+              "uv": [
+                31.0,
+                1.0,
+                35.0,
+                7.0
+              ],
+              "rotation": 0
+            },
+            "east": {
+              "uv": [
+                41.0,
+                1.0,
+                43.0,
+                7.0
+              ],
+              "rotation": 0
+            },
+            "south": {
+              "uv": [
+                36.0,
+                1.0,
+                40.0,
+                7.0
+              ],
+              "rotation": 0
+            },
+            "west": {
+              "uv": [
+                44.0,
+                1.0,
+                46.0,
+                7.0
+              ],
+              "rotation": 0
+            },
+            "up": {
+              "uv": [
+                47.0,
+                1.0,
+                51.0,
+                3.0
+              ],
+              "rotation": 0
+            },
+            "down": {
+              "uv": [
+                52.0,
+                1.0,
+                56.0,
+                3.0
+              ],
+              "rotation": 0
+            }
+          }
+        }
+      ],
+      "children": [],
+      "anchor": "body",
+      "hidden_by": "chest",
+      "animation": "none"
+    },
+    {
+      "name": "amber_chest_left",
+      "pivot": [
+        2.8,
+        1.2,
+        0.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "cubes": [
+        {
+          "name": "crest_l",
+          "from": [
+            -0.9,
+            -3.6,
+            -1.0
+          ],
+          "to": [
+            0.9,
+            0.2,
+            1.0
+          ],
+          "pivot": [
+            0.2,
+            -0.2,
+            -0.6
+          ],
+          "rotation": [
+            0.2094,
+            0.0,
+            0.2443
+          ],
+          "inflate": 0.0,
+          "mirror": false,
+          "faces": {
+            "north": {
+              "uv": [
+                1.0,
+                1.0,
+                5.0,
+                9.0
+              ],
+              "rotation": 0
+            },
+            "east": {
+              "uv": [
+                11.0,
+                1.0,
+                15.0,
+                9.0
+              ],
+              "rotation": 0
+            },
+            "south": {
+              "uv": [
+                6.0,
+                1.0,
+                10.0,
+                9.0
+              ],
+              "rotation": 0
+            },
+            "west": {
+              "uv": [
+                16.0,
+                1.0,
+                20.0,
+                9.0
+              ],
+              "rotation": 0
+            },
+            "up": {
+              "uv": [
+                21.0,
+                1.0,
+                25.0,
+                5.0
+              ],
+              "rotation": 0
+            },
+            "down": {
+              "uv": [
+                26.0,
+                1.0,
+                30.0,
+                5.0
+              ],
+              "rotation": 0
+            }
+          }
+        },
+        {
+          "name": "chest_l",
+          "from": [
+            -0.9,
+            -1.2,
+            -0.65
+          ],
+          "to": [
+            0.9,
+            1.6,
+            0.35
+          ],
+          "pivot": [
+            -0.3,
+            0.8,
+            -1.9
+          ],
+          "rotation": [
+            0.2793,
+            0.0,
+            0.1396
+          ],
+          "inflate": 0.0,
+          "mirror": false,
+          "faces": {
+            "north": {
+              "uv": [
+                31.0,
+                1.0,
+                35.0,
+                7.0
+              ],
+              "rotation": 0
+            },
+            "east": {
+              "uv": [
+                41.0,
+                1.0,
+                43.0,
+                7.0
+              ],
+              "rotation": 0
+            },
+            "south": {
+              "uv": [
+                36.0,
+                1.0,
+                40.0,
+                7.0
+              ],
+              "rotation": 0
+            },
+            "west": {
+              "uv": [
+                44.0,
+                1.0,
+                46.0,
+                7.0
+              ],
+              "rotation": 0
+            },
+            "up": {
+              "uv": [
+                47.0,
+                1.0,
+                51.0,
+                3.0
+              ],
+              "rotation": 0
+            },
+            "down": {
+              "uv": [
+                52.0,
+                1.0,
+                56.0,
+                3.0
+              ],
+              "rotation": 0
+            }
+          }
+        }
+      ],
+      "children": [],
+      "anchor": "body",
+      "hidden_by": "chest",
+      "animation": "none"
+    },
+    {
+      "name": "amber_sternum",
+      "pivot": [
+        0.0,
+        4.0,
+        -2.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "cubes": [
+        {
+          "name": "core_shard",
+          "from": [
+            -0.85,
+            -1.6,
+            -0.95
+          ],
+          "to": [
+            0.85,
+            1.6,
+            0.25
+          ],
+          "pivot": [
+            0.0,
+            -0.2,
+            0.1
+          ],
+          "rotation": [
+            0.3142,
+            0.0,
+            0.0
+          ],
+          "inflate": 0.0,
+          "mirror": false,
+          "faces": {
+            "north": {
+              "uv": [
+                57.0,
+                1.0,
+                61.0,
+                8.0
+              ],
+              "rotation": 0
+            },
+            "east": {
+              "uv": [
+                67.0,
+                1.0,
+                70.0,
+                8.0
+              ],
+              "rotation": 0
+            },
+            "south": {
+              "uv": [
+                62.0,
+                1.0,
+                66.0,
+                8.0
+              ],
+              "rotation": 0
+            },
+            "west": {
+              "uv": [
+                71.0,
+                1.0,
+                74.0,
+                8.0
+              ],
+              "rotation": 0
+            },
+            "up": {
+              "uv": [
+                75.0,
+                1.0,
+                79.0,
+                4.0
+              ],
+              "rotation": 0
+            },
+            "down": {
+              "uv": [
+                80.0,
+                1.0,
+                84.0,
+                4.0
+              ],
+              "rotation": 0
+            }
+          }
+        }
+      ],
+      "children": [],
+      "anchor": "body",
+      "hidden_by": "chest",
+      "animation": "none"
+    },
+    {
+      "name": "amber_spur_right",
+      "pivot": [
+        -1.0,
+        4.0,
+        0.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "cubes": [
+        {
+          "name": "elbow_spur",
+          "from": [
+            -1.1,
+            -2.0,
+            -0.85
+          ],
+          "to": [
+            0.7,
+            0.8,
+            0.85
+          ],
+          "pivot": [
+            -1.6,
+            -0.2,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            -0.384
+          ],
+          "inflate": 0.0,
+          "mirror": false,
+          "faces": {
+            "north": {
+              "uv": [
+                85.0,
+                1.0,
+                89.0,
+                7.0
+              ],
+              "rotation": 0
+            },
+            "east": {
+              "uv": [
+                95.0,
+                1.0,
+                99.0,
+                7.0
+              ],
+              "rotation": 0
+            },
+            "south": {
+              "uv": [
+                90.0,
+                1.0,
+                94.0,
+                7.0
+              ],
+              "rotation": 0
+            },
+            "west": {
+              "uv": [
+                100.0,
+                1.0,
+                104.0,
+                7.0
+              ],
+              "rotation": 0
+            },
+            "up": {
+              "uv": [
+                21.0,
+                1.0,
+                25.0,
+                5.0
+              ],
+              "rotation": 0
+            },
+            "down": {
+              "uv": [
+                26.0,
+                1.0,
+                30.0,
+                5.0
+              ],
+              "rotation": 0
+            }
+          }
+        },
+        {
+          "name": "wrist_spur",
+          "from": [
+            -0.95,
+            -1.7,
+            -0.7
+          ],
+          "to": [
+            0.6,
+            0.7,
+            0.7
+          ],
+          "pivot": [
+            -1.6,
+            2.8,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            -0.2793
+          ],
+          "inflate": 0.0,
+          "mirror": false,
+          "faces": {
+            "north": {
+              "uv": [
+                105.0,
+                1.0,
+                108.0,
+                6.0
+              ],
+              "rotation": 0
+            },
+            "east": {
+              "uv": [
+                113.0,
+                1.0,
+                116.0,
+                6.0
+              ],
+              "rotation": 0
+            },
+            "south": {
+              "uv": [
+                109.0,
+                1.0,
+                112.0,
+                6.0
+              ],
+              "rotation": 0
+            },
+            "west": {
+              "uv": [
+                117.0,
+                1.0,
+                120.0,
+                6.0
+              ],
+              "rotation": 0
+            },
+            "up": {
+              "uv": [
+                121.0,
+                1.0,
+                124.0,
+                4.0
+              ],
+              "rotation": 0
+            },
+            "down": {
+              "uv": [
+                1.0,
+                10.0,
+                4.0,
+                13.0
+              ],
+              "rotation": 0
+            }
+          }
+        },
+        {
+          "name": "shldr_spur",
+          "from": [
+            -1.15,
+            -2.1,
+            -0.95
+          ],
+          "to": [
+            0.8,
+            0.9,
+            0.95
+          ],
+          "pivot": [
+            -1.6,
+            -3.5,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            -0.3142
+          ],
+          "inflate": 0.0,
+          "mirror": false,
+          "faces": {
+            "north": {
+              "uv": [
+                5.0,
+                10.0,
+                9.0,
+                17.0
+              ],
+              "rotation": 0
+            },
+            "east": {
+              "uv": [
+                15.0,
+                10.0,
+                19.0,
+                17.0
+              ],
+              "rotation": 0
+            },
+            "south": {
+              "uv": [
+                10.0,
+                10.0,
+                14.0,
+                17.0
+              ],
+              "rotation": 0
+            },
+            "west": {
+              "uv": [
+                20.0,
+                10.0,
+                24.0,
+                17.0
+              ],
+              "rotation": 0
+            },
+            "up": {
+              "uv": [
+                25.0,
+                10.0,
+                29.0,
+                14.0
+              ],
+              "rotation": 0
+            },
+            "down": {
+              "uv": [
+                30.0,
+                10.0,
+                34.0,
+                14.0
+              ],
+              "rotation": 0
+            }
+          }
+        }
+      ],
+      "children": [],
+      "side": "right",
+      "anchor": "arm",
+      "hidden_by": "chest",
+      "animation": "none"
+    },
+    {
+      "name": "amber_spur_left",
+      "pivot": [
+        1.0,
+        4.0,
+        0.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "cubes": [
+        {
+          "name": "elbow_spur",
+          "from": [
+            -0.7,
+            -2.0,
+            -0.85
+          ],
+          "to": [
+            1.1,
+            0.8,
+            0.85
+          ],
+          "pivot": [
+            1.6,
+            -0.2,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.384
+          ],
+          "inflate": 0.0,
+          "mirror": false,
+          "faces": {
+            "north": {
+              "uv": [
+                85.0,
+                1.0,
+                89.0,
+                7.0
+              ],
+              "rotation": 0
+            },
+            "east": {
+              "uv": [
+                95.0,
+                1.0,
+                99.0,
+                7.0
+              ],
+              "rotation": 0
+            },
+            "south": {
+              "uv": [
+                90.0,
+                1.0,
+                94.0,
+                7.0
+              ],
+              "rotation": 0
+            },
+            "west": {
+              "uv": [
+                100.0,
+                1.0,
+                104.0,
+                7.0
+              ],
+              "rotation": 0
+            },
+            "up": {
+              "uv": [
+                21.0,
+                1.0,
+                25.0,
+                5.0
+              ],
+              "rotation": 0
+            },
+            "down": {
+              "uv": [
+                26.0,
+                1.0,
+                30.0,
+                5.0
+              ],
+              "rotation": 0
+            }
+          }
+        },
+        {
+          "name": "wrist_spur",
+          "from": [
+            -0.6,
+            -1.7,
+            -0.7
+          ],
+          "to": [
+            0.95,
+            0.7,
+            0.7
+          ],
+          "pivot": [
+            1.6,
+            2.8,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.2793
+          ],
+          "inflate": 0.0,
+          "mirror": false,
+          "faces": {
+            "north": {
+              "uv": [
+                105.0,
+                1.0,
+                108.0,
+                6.0
+              ],
+              "rotation": 0
+            },
+            "east": {
+              "uv": [
+                113.0,
+                1.0,
+                116.0,
+                6.0
+              ],
+              "rotation": 0
+            },
+            "south": {
+              "uv": [
+                109.0,
+                1.0,
+                112.0,
+                6.0
+              ],
+              "rotation": 0
+            },
+            "west": {
+              "uv": [
+                117.0,
+                1.0,
+                120.0,
+                6.0
+              ],
+              "rotation": 0
+            },
+            "up": {
+              "uv": [
+                121.0,
+                1.0,
+                124.0,
+                4.0
+              ],
+              "rotation": 0
+            },
+            "down": {
+              "uv": [
+                1.0,
+                10.0,
+                4.0,
+                13.0
+              ],
+              "rotation": 0
+            }
+          }
+        },
+        {
+          "name": "shldr_spur",
+          "from": [
+            -0.8,
+            -2.1,
+            -0.95
+          ],
+          "to": [
+            1.15,
+            0.9,
+            0.95
+          ],
+          "pivot": [
+            1.6,
+            -3.5,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.3142
+          ],
+          "inflate": 0.0,
+          "mirror": false,
+          "faces": {
+            "north": {
+              "uv": [
+                5.0,
+                10.0,
+                9.0,
+                17.0
+              ],
+              "rotation": 0
+            },
+            "east": {
+              "uv": [
+                15.0,
+                10.0,
+                19.0,
+                17.0
+              ],
+              "rotation": 0
+            },
+            "south": {
+              "uv": [
+                10.0,
+                10.0,
+                14.0,
+                17.0
+              ],
+              "rotation": 0
+            },
+            "west": {
+              "uv": [
+                20.0,
+                10.0,
+                24.0,
+                17.0
+              ],
+              "rotation": 0
+            },
+            "up": {
+              "uv": [
+                25.0,
+                10.0,
+                29.0,
+                14.0
+              ],
+              "rotation": 0
+            },
+            "down": {
+              "uv": [
+                30.0,
+                10.0,
+                34.0,
+                14.0
+              ],
+              "rotation": 0
+            }
+          }
+        }
+      ],
+      "children": [],
+      "side": "left",
+      "anchor": "arm",
+      "hidden_by": "chest",
+      "animation": "none"
+    }
+  ],
+  "glow_texture": "yggdrasil_origins:textures/visual_parts/amberborn_02_sunlit_honey_glow.png"
+}

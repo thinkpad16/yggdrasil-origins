@@ -41,6 +41,10 @@ public class YggdrasilOriginsConfig {
         "  The server value wins: it drives hitboxes and what is sent to clients.",
         "enable_hud: ability bars above the hotbar. Purely client-side:",
         "  toggle with /ygghud if another interface mod draws over them.",
+        "show_active_marks: compact status pills in the HUD showing active conditional buffs and curses.",
+        "  Purely client-side: toggle with /ygghud marks.",
+        "enable_particles: subtle ambient elemental particles around visual parts (3rd person / other players).",
+        "  Purely client-side: toggle with /yggparticles.",
         "disabled_origins: classes to hide from the picker, e.g. [\"yggdrasil_origins:orc\"].",
         "  Re-read on /reload, no restart needed.",
         "grace_seconds: how long a player is warded right after picking an origin or respawning.",
@@ -60,6 +64,8 @@ public class YggdrasilOriginsConfig {
      */
     public boolean showVisuals = true;
     public boolean enableHud = true;
+    public boolean showActiveMarks = true;
+    public boolean enableParticles = true;
     public List<String> disabledOrigins = new ArrayList<>();
     public int graceSeconds = 30;
 

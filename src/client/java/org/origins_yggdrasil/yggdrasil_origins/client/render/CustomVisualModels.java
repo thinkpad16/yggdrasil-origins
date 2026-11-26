@@ -1,0 +1,633 @@
+package org.origins_yggdrasil.yggdrasil_origins.client.render;
+
+import com.google.gson.Gson;
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
+import com.google.gson.JsonObject;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import com.mojang.math.Axis;
+import net.fabricmc.fabric.api.resource.SimpleSynchronousResourceReloadListener;
+import net.minecraft.client.model.PlayerModel;
+import net.minecraft.client.player.AbstractClientPlayer;
+import net.minecraft.client.renderer.LightTexture;
+import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.RenderType;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.packs.resources.Resource;
+import net.minecraft.server.packs.resources.ResourceManager;
+import net.minecraft.util.Mth;
+import org.origins_yggdrasil.yggdrasil_origins.YggdrasilOrigins;
+import org.origins_yggdrasil.yggdrasil_origins.client.ClientVisuals;
+import org.origins_yggdrasil.yggdrasil_origins.visual.VisualPart;
+
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+
+/**
+ * Loads and renders data-driven Blockbench visual parts from
+ * {@code assets/<namespace>/visual_parts/*.json}.
+ * <p>
+ * Supports single-anchor parts as well as complete multi-anchor origin variants (e.g. skin-coloured
+ * elf ears + metallic earrings on the head, or angel halo on the head + animated wings on the torso,
+ * or dragon horns + tail + claws) from a single {@code .bbmodel}. Reloads live on {@code F3 + T}.
+ */
+public final class CustomVisualModels implements SimpleSynchronousResourceReloadListener {
+
+    public static final CustomVisualModels INSTANCE = new CustomVisualModels();
+    private static final Gson GSON = new Gson();
+    private static final ResourceLocation FABRIC_ID =
+        ResourceLocation.fromNamespaceAndPath(YggdrasilOrigins.MOD_ID, "custom_visual_models");
+
+    private Map<String, CustomPart> models = Map.of();
+
+    private CustomVisualModels() { }
+
+    @Override
+    public ResourceLocation getFabricId() {
+        return FABRIC_ID;
+    }
+
+    public CustomPart get(String key) {
+        if (key == null) return null;
+        String low = key.trim().toLowerCase(Locale.ROOT);
+        CustomPart direct = models.get(low);
+        if (direct != null) return direct;
+        int colon = low.indexOf(':');
+        if (colon >= 0) return models.get(low.substring(colon + 1));
+        return null;
+    }
+
+    public Set<String> keys() {
+        return Collections.unmodifiableSet(models.keySet());
+    }
+
+    @Override
+    public void onResourceManagerReload(ResourceManager manager) {
+        Map<String, CustomPart> loaded = new LinkedHashMap<>();
+        for (Map.Entry<ResourceLocation, Resource> entry
+                : manager.listResources("visual_parts", id -> id.getPath().endsWith(".json")).entrySet()) {
+            ResourceLocation file = entry.getKey();
+            String path = file.getPath();
+            String shortId = path.substring("visual_parts/".length(), path.length() - ".json".length())
+                .toLowerCase(Locale.ROOT);
+            try (InputStreamReader reader = new InputStreamReader(entry.getValue().open(), StandardCharsets.UTF_8)) {
+                JsonObject json = GSON.fromJson(reader, JsonObject.class);
+                if (json == null) continue;
+                CustomPart part = parse(shortId, file.getNamespace(), json);
+                if (part != null) {
+                    loaded.put(shortId, part);
+                    loaded.put(file.getNamespace() + ":" + shortId, part);
+                }
+            } catch (Exception e) {
+                YggdrasilOrigins.LOGGER.error("Failed to load custom Blockbench visual part {}: {}", file, e.toString());
+            }
+        }
+        models = Map.copyOf(loaded);
+        if (!models.isEmpty()) {
+            YggdrasilOrigins.LOGGER.info("Loaded {} custom Blockbench visual part(s)", loaded.size() / 2);
+        }
+    }
+
+    // ---------------------------------------------------------------- data model
+
+    public enum HiddenBy { NONE, HELMET, CHEST, ELYTRA }
+
+    public record BakedQuad(float[] x, float[] y, float[] z, float[] u, float[] v,
+                            float nx, float ny, float nz) { }
+
+    public record BakedCube(String name, float px, float py, float pz,
+                            float rx, float ry, float rz, List<BakedQuad> quads) { }
+
+    /**
+     * A bone/group from Blockbench. Top-level groups may override the model's default anchor,
+     * animation, armor hiding rule, skin-coloring, or full-bright flag so one {@code .bbmodel}
+     * can carry an entire origin look (e.g. skin ears + metallic earrings, or head halo + body wings).
+     */
+    public record BakedGroup(String name, String side, VisualPart.Anchor anchor, HiddenBy hiddenBy,
+                             String animation, boolean skinColored, boolean fullBright,
+                             float px, float py, float pz, float rx, float ry, float rz,
+                             List<BakedCube> cubes, List<BakedGroup> children) {
+
+        public boolean visible(boolean helmet, boolean chest, boolean elytra) {
+            return switch (hiddenBy) {
+                case HELMET -> !helmet;
+                case CHEST -> !chest;
+                case ELYTRA -> !elytra;
+                case NONE -> true;
+            };
+        }
+    }
+
+    public record CustomPart(String id, VisualPart.Anchor anchor, HiddenBy hiddenBy, String animation,
+                             boolean glow, boolean fullBright, boolean skinColored, boolean detail,
+                             float tintStrength, ResourceLocation texture, ResourceLocation glowTexture,
+                             List<BakedGroup> groups) {
+
+        public boolean hasArmGroup() {
+            for (BakedGroup g : groups) {
+                if (g.anchor() == VisualPart.Anchor.ARM) return true;
+            }
+            return false;
+        }
+    }
+
+    // ---------------------------------------------------------------- parsing
+
+    private static VisualPart.Anchor parseAnchor(String raw, VisualPart.Anchor fallback) {
+        if (raw == null || raw.isEmpty()) return fallback;
+        return switch (raw.toLowerCase(Locale.ROOT)) {
+            case "head" -> VisualPart.Anchor.HEAD;
+            case "body", "torso" -> VisualPart.Anchor.BODY;
+            case "arm", "arms" -> VisualPart.Anchor.ARM;
+            default -> fallback;
+        };
+    }
+
+    private static HiddenBy parseHidden(String raw, HiddenBy fallback) {
+        if (raw == null || raw.isEmpty()) return fallback;
+        return switch (raw.toLowerCase(Locale.ROOT)) {
+            case "helmet", "head" -> HiddenBy.HELMET;
+            case "chest", "chestplate" -> HiddenBy.CHEST;
+            case "elytra", "back" -> HiddenBy.ELYTRA;
+            case "none" -> HiddenBy.NONE;
+            default -> fallback;
+        };
+    }
+
+    private static CustomPart parse(String fallbackId, String namespace, JsonObject json) {
+        String id = str(json, "id", fallbackId).toLowerCase(Locale.ROOT);
+        VisualPart.Anchor anchor = parseAnchor(str(json, "anchor", "body"), VisualPart.Anchor.BODY);
+        HiddenBy hiddenBy = parseHidden(str(json, "hidden_by", "none"), HiddenBy.NONE);
+        String animation = str(json, "animation", "none").toLowerCase(Locale.ROOT);
+        boolean glow = bool(json, "glow", false);
+        boolean fullBright = bool(json, "full_bright", false);
+        boolean skinColored = bool(json, "skin_colored", false);
+        boolean detail = bool(json, "detail", false);
+        float tintStrength = Mth.clamp(flt(json, "tint_strength", fullBright ? 1.0F : 0.5F), 0.0F, 1.0F);
+
+        ResourceLocation texture = ResourceLocation.tryParse(
+            str(json, "texture", namespace + ":textures/visual_parts/" + id + ".png"));
+        if (texture == null) {
+            texture = ResourceLocation.fromNamespaceAndPath(namespace, "textures/visual_parts/" + id + ".png");
+        }
+        ResourceLocation glowTexture = json.has("glow_texture")
+            ? ResourceLocation.tryParse(json.get("glow_texture").getAsString())
+            : null;
+
+        float texW = Math.max(1.0F, flt(json, "texture_width", 64.0F));
+        float texH = Math.max(1.0F, flt(json, "texture_height", 64.0F));
+
+        List<BakedGroup> groups = new ArrayList<>();
+        if (json.has("groups") && json.get("groups").isJsonArray()) {
+            for (JsonElement el : json.getAsJsonArray("groups")) {
+                if (!el.isJsonObject()) continue;
+                groups.add(parseGroup(el.getAsJsonObject(), texW, texH, anchor, hiddenBy,
+                    animation, skinColored, fullBright));
+            }
+        }
+        if (groups.isEmpty()) return null;
+
+        return new CustomPart(id, anchor, hiddenBy, animation, glow, fullBright, skinColored,
+            detail, tintStrength, texture, glowTexture, List.copyOf(groups));
+    }
+
+    private static BakedGroup parseGroup(JsonObject json, float texW, float texH,
+                                         VisualPart.Anchor parentAnchor, HiddenBy parentHidden,
+                                         String parentAnim, boolean parentSkin, boolean parentFullBright) {
+        String name = str(json, "name", "group");
+        String side = json.has("side") ? str(json, "side", "") : "";
+        VisualPart.Anchor anchor = json.has("anchor")
+            ? parseAnchor(str(json, "anchor", ""), parentAnchor) : parentAnchor;
+        HiddenBy hiddenBy = json.has("hidden_by")
+            ? parseHidden(str(json, "hidden_by", ""), parentHidden) : parentHidden;
+        String anim = json.has("animation")
+            ? str(json, "animation", parentAnim).toLowerCase(Locale.ROOT) : parentAnim;
+        boolean skin = json.has("skin_colored") ? bool(json, "skin_colored", parentSkin) : parentSkin;
+        boolean bright = json.has("full_bright") ? bool(json, "full_bright", parentFullBright) : parentFullBright;
+        float uvW = skin ? 64.0F : texW;
+        float uvH = skin ? 64.0F : texH;
+
+        float[] pivot = vec3(json, "pivot");
+        float[] rot = vec3(json, "rotation");
+        List<BakedCube> cubes = new ArrayList<>();
+        if (json.has("cubes") && json.get("cubes").isJsonArray()) {
+            for (JsonElement el : json.getAsJsonArray("cubes")) {
+                if (!el.isJsonObject()) continue;
+                cubes.add(parseCube(el.getAsJsonObject(), uvW, uvH));
+            }
+        }
+        List<BakedGroup> children = new ArrayList<>();
+        if (json.has("children") && json.get("children").isJsonArray()) {
+            for (JsonElement el : json.getAsJsonArray("children")) {
+                if (!el.isJsonObject()) continue;
+                children.add(parseGroup(el.getAsJsonObject(), texW, texH, anchor, hiddenBy,
+                    anim, skin, bright));
+            }
+        }
+        return new BakedGroup(name, side, anchor, hiddenBy, anim, skin, bright,
+            pivot[0] / 16.0F, pivot[1] / 16.0F, pivot[2] / 16.0F,
+            rot[0], rot[1], rot[2], List.copyOf(cubes), List.copyOf(children));
+    }
+
+    private static BakedCube parseCube(JsonObject json, float texW, float texH) {
+        String name = str(json, "name", "cube");
+        float[] from = vec3(json, "from");
+        float[] to = vec3(json, "to");
+        float[] pivot = vec3(json, "pivot");
+        float[] rot = vec3(json, "rotation");
+        float inf = flt(json, "inflate", 0.0F);
+
+        float x0 = (Math.min(from[0], to[0]) - inf) / 16.0F;
+        float x1 = (Math.max(from[0], to[0]) + inf) / 16.0F;
+        float y0 = (Math.min(from[1], to[1]) - inf) / 16.0F;
+        float y1 = (Math.max(from[1], to[1]) + inf) / 16.0F;
+        float z0 = (Math.min(from[2], to[2]) - inf) / 16.0F;
+        float z1 = (Math.max(from[2], to[2]) + inf) / 16.0F;
+
+        List<BakedQuad> quads = new ArrayList<>(6);
+        JsonObject faces = json.has("faces") && json.get("faces").isJsonObject()
+            ? json.getAsJsonObject("faces") : null;
+        if (faces != null) {
+            addFace(quads, faces, "north", texW, texH,
+                new float[]{x0, x1, x1, x0}, new float[]{y0, y0, y1, y1}, new float[]{z0, z0, z0, z0}, 0, 0, -1);
+            addFace(quads, faces, "south", texW, texH,
+                new float[]{x1, x0, x0, x1}, new float[]{y0, y0, y1, y1}, new float[]{z1, z1, z1, z1}, 0, 0, 1);
+            addFace(quads, faces, "east", texW, texH,
+                new float[]{x0, x0, x0, x0}, new float[]{y0, y0, y1, y1}, new float[]{z1, z0, z0, z1}, -1, 0, 0);
+            addFace(quads, faces, "west", texW, texH,
+                new float[]{x1, x1, x1, x1}, new float[]{y0, y0, y1, y1}, new float[]{z0, z1, z1, z0}, 1, 0, 0);
+            addFace(quads, faces, "up", texW, texH,
+                new float[]{x1, x0, x0, x1}, new float[]{y0, y0, y0, y0}, new float[]{z1, z1, z0, z0}, 0, -1, 0);
+            addFace(quads, faces, "down", texW, texH,
+                new float[]{x1, x0, x0, x1}, new float[]{y1, y1, y1, y1}, new float[]{z0, z0, z1, z1}, 0, 1, 0);
+        }
+
+        return new BakedCube(name, pivot[0] / 16.0F, pivot[1] / 16.0F, pivot[2] / 16.0F,
+            rot[0], rot[1], rot[2], List.copyOf(quads));
+    }
+
+    private static void addFace(List<BakedQuad> out, JsonObject faces, String key,
+                                float texW, float texH, float[] xs, float[] ys, float[] zs,
+                                float nx, float ny, float nz) {
+        if (!faces.has(key) || !faces.get(key).isJsonObject()) return;
+        JsonObject f = faces.getAsJsonObject(key);
+        if (!f.has("uv") || !f.get("uv").isJsonArray()) return;
+        JsonArray uv = f.getAsJsonArray("uv");
+        if (uv.size() < 4) return;
+        float u0 = uv.get(0).getAsFloat() / texW;
+        float v0 = uv.get(1).getAsFloat() / texH;
+        float u1 = uv.get(2).getAsFloat() / texW;
+        float v1 = uv.get(3).getAsFloat() / texH;
+        int rot = f.has("rotation") ? Math.floorMod(f.get("rotation").getAsInt(), 360) : 0;
+        float[] us = {u0, u1, u1, u0};
+        float[] vs = {v0, v0, v1, v1};
+        int shift = rot / 90;
+        if (shift != 0) {
+            float[] ru = new float[4];
+            float[] rv = new float[4];
+            for (int i = 0; i < 4; i++) {
+                int src = (i + shift) & 3;
+                ru[i] = us[src];
+                rv[i] = vs[src];
+            }
+            us = ru;
+            vs = rv;
+        }
+        out.add(new BakedQuad(xs, ys, zs, us, vs, nx, ny, nz));
+    }
+
+    // ---------------------------------------------------------------- rendering
+
+    /** Renders all top-level groups of a custom part attached to their respective player model bones. */
+    public static void renderOnPlayer(CustomPart part, PlayerModel<AbstractClientPlayer> model,
+                                      PoseStack pose, MultiBufferSource buffers, int light, int overlay,
+                                      int originTint, float pulse, AbstractClientPlayer player,
+                                      float age, float limbSwing, float limbSwingAmount,
+                                      float partialTick, boolean details, boolean helmet,
+                                      boolean chest, boolean elytra) {
+        if (part.detail() && !details) return;
+        int count = part.groups().size();
+        for (int i = 0; i < count; i++) {
+            BakedGroup group = part.groups().get(i);
+            if (!group.visible(helmet, chest, elytra)) continue;
+            switch (group.anchor()) {
+                case HEAD -> {
+                    pose.pushPose();
+                    model.head.translateAndRotate(pose);
+                    renderTopGroup(part, group, i, count, pose, buffers, light, overlay,
+                        originTint, pulse, player, age, limbSwing, limbSwingAmount, partialTick);
+                    pose.popPose();
+                }
+                case BODY -> {
+                    pose.pushPose();
+                    model.body.translateAndRotate(pose);
+                    renderTopGroup(part, group, i, count, pose, buffers, light, overlay,
+                        originTint, pulse, player, age, limbSwing, limbSwingAmount, partialTick);
+                    pose.popPose();
+                }
+                case ARM -> {
+                    boolean slim = VisualPartsLayer.slimArms(player);
+                    if (group.side().isEmpty() || "right".equals(group.side())) {
+                        pose.pushPose();
+                        model.rightArm.translateAndRotate(pose);
+                        applyArmFit(pose, false, slim, chest);
+                        renderTopGroup(part, group, i, count, pose, buffers, light, overlay,
+                            originTint, pulse, player, age, limbSwing, limbSwingAmount, partialTick);
+                        pose.popPose();
+                    }
+                    if (group.side().isEmpty() || "left".equals(group.side())) {
+                        pose.pushPose();
+                        model.leftArm.translateAndRotate(pose);
+                        applyArmFit(pose, true, slim, chest);
+                        renderTopGroup(part, group, i, count, pose, buffers, light, overlay,
+                            originTint, pulse, player, age, limbSwing, limbSwingAmount, partialTick);
+                        pose.popPose();
+                    }
+                }
+            }
+        }
+    }
+
+    /**
+     * Fits wide-authored arm models onto slim (Alex) arms without stabbing into the torso or
+     * floating off the outer edge: scales X by 0.75 around the inner shoulder plane (+-1/16),
+     * mapping wide [-3,+1] cleanly onto slim [-2,+1].
+     */
+    public static void applyArmFit(PoseStack pose, boolean left, boolean slim, boolean chest) {
+        if (chest) {
+            pose.translate((left ? 0.5F : -0.5F) / 16.0F, 0.0F, 0.0F);
+        } else if (slim) {
+            float inner = (left ? -1.0F : 1.0F) / 16.0F;
+            pose.translate(inner, 0.0F, 0.0F);
+            pose.scale(0.75F, 1.0F, 1.0F);
+            pose.translate(-inner, 0.0F, 0.0F);
+        }
+    }
+
+    /** Renders ARM-anchored groups onto the first-person arm. */
+    public static void renderArmFirstPerson(CustomPart part, PoseStack pose, MultiBufferSource buffers,
+                                            int light, int overlay, int originTint,
+                                            AbstractClientPlayer player, boolean left, boolean chest) {
+        String wantedSide = left ? "left" : "right";
+        int count = part.groups().size();
+        for (int i = 0; i < count; i++) {
+            BakedGroup group = part.groups().get(i);
+            if (group.anchor() != VisualPart.Anchor.ARM) continue;
+            if (!group.visible(false, chest, false)) continue;
+            if (!group.side().isEmpty() && !wantedSide.equals(group.side())) continue;
+            renderTopGroup(part, group, i, count, pose, buffers, light, overlay,
+                originTint, 1.0F, player, player.tickCount, 0.0F, 0.0F, 0.0F);
+        }
+    }
+
+    private static void renderTopGroup(CustomPart part, BakedGroup group, int index, int count,
+                                       PoseStack pose, MultiBufferSource buffers, int light, int overlay,
+                                       int originTint, float pulse, AbstractClientPlayer player,
+                                       float age, float limbSwing, float limbSwingAmount, float partialTick) {
+        renderGroupNode(part, group, pose, buffers, light, overlay, originTint, pulse,
+            player, age, limbSwing, limbSwingAmount, partialTick, index, count, 0);
+    }
+
+    private static void renderGroupNode(CustomPart part, BakedGroup group, PoseStack pose,
+                                        MultiBufferSource buffers, int light, int overlay,
+                                        int originTint, float pulse, AbstractClientPlayer player,
+                                        float age, float limbSwing, float limbSwingAmount,
+                                        float partialTick, int index, int count, int depth) {
+        pose.pushPose();
+        pose.translate(group.px(), group.py(), group.pz());
+        applyAnimation(group.animation(), group, pose, player, age, limbSwing, limbSwingAmount,
+            partialTick, index, count, depth);
+        if (group.rz() != 0.0F) pose.mulPose(Axis.ZP.rotation(group.rz()));
+        if (group.ry() != 0.0F) pose.mulPose(Axis.YP.rotation(group.ry()));
+        if (group.rx() != 0.0F) pose.mulPose(Axis.XP.rotation(group.rx()));
+
+        if (!group.cubes().isEmpty()) {
+            ResourceLocation tex = group.skinColored() ? player.getSkin().texture() : part.texture();
+            int tint = group.skinColored() ? 0xFFFFFF : blendTint(originTint, part.tintStrength());
+            int drawLight = group.fullBright() ? LightTexture.FULL_BRIGHT : light;
+            int drawColor = 0xFF000000 | (group.fullBright() ? scaleRgb(tint, pulse) : tint);
+
+            VertexConsumer base = buffers.getBuffer(RenderType.entityCutoutNoCull(tex));
+            drawCubes(group.cubes(), pose, base, drawLight, overlay, drawColor);
+
+            if (!group.skinColored() && !group.fullBright() && part.glow() && part.glowTexture() != null) {
+                VertexConsumer lit = buffers.getBuffer(RenderType.entityCutoutNoCull(part.glowTexture()));
+                int glowColor = 0xFF000000 | scaleRgb(0xFFFFFF, Math.min(1.0F, 0.85F + 0.15F * pulse));
+                drawCubes(group.cubes(), pose, lit, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, glowColor);
+            }
+        }
+
+        int chCount = group.children().size();
+        for (int ci = 0; ci < chCount; ci++) {
+            renderGroupNode(part, group.children().get(ci), pose, buffers, light, overlay, originTint,
+                pulse, player, age, limbSwing, limbSwingAmount, partialTick, ci, chCount, depth + 1);
+        }
+        pose.popPose();
+    }
+
+    private static void drawCubes(List<BakedCube> cubes, PoseStack pose, VertexConsumer consumer,
+                                  int light, int overlay, int color) {
+        for (BakedCube cube : cubes) {
+            pose.pushPose();
+            if (cube.px() != 0.0F || cube.py() != 0.0F || cube.pz() != 0.0F) {
+                pose.translate(cube.px(), cube.py(), cube.pz());
+            }
+            if (cube.rz() != 0.0F) pose.mulPose(Axis.ZP.rotation(cube.rz()));
+            if (cube.ry() != 0.0F) pose.mulPose(Axis.YP.rotation(cube.ry()));
+            if (cube.rx() != 0.0F) pose.mulPose(Axis.XP.rotation(cube.rx()));
+
+            PoseStack.Pose last = pose.last();
+            for (BakedQuad q : cube.quads()) {
+                for (int vi = 0; vi < 4; vi++) {
+                    consumer.addVertex(last, q.x()[vi], q.y()[vi], q.z()[vi])
+                        .setColor(color)
+                        .setUv(q.u()[vi], q.v()[vi])
+                        .setOverlay(overlay)
+                        .setLight(light)
+                        .setNormal(last, q.nx(), q.ny(), q.nz());
+                }
+            }
+            pose.popPose();
+        }
+    }
+
+    private static final java.util.Map<AbstractClientPlayer, float[]> WING_OPEN =
+        new java.util.WeakHashMap<>();
+
+    private static float easedWingOpen(AbstractClientPlayer player, float age) {
+        float target = !player.onGround() ? 1.0F : 0.0F;
+        float[] state = WING_OPEN.get(player);
+        if (state == null) {
+            WING_OPEN.put(player, new float[]{target, age});
+            return target;
+        }
+        float ticks = Mth.clamp(age - state[1], 0.0F, 20.0F);
+        state[1] = age;
+        if (ticks > 0.0F) {
+            state[0] += (target - state[0]) * (1.0F - (float) Math.pow(0.83, ticks));
+            if (Math.abs(target - state[0]) < 0.004F) state[0] = target;
+        }
+        return state[0];
+    }
+
+    private static void applyAnimation(String anim, BakedGroup group, PoseStack pose,
+                                       AbstractClientPlayer player, float age, float limbSwing,
+                                       float limbSwingAmount, float partialTick, int index,
+                                       int count, int depth) {
+        if (anim == null || anim.equals("none")) return;
+        String low = group.name().toLowerCase(Locale.ROOT);
+        float side = low.contains("left") ? -1.0F : 1.0F;
+        switch (anim) {
+            case "bob" -> {
+                if (depth == 0) {
+                    pose.translate(0.0F, Mth.sin(age * 0.08F + index * 1.3F) * 0.5F / 16.0F, 0.0F);
+                }
+            }
+            case "breathe" -> {
+                if (depth == 0) {
+                    float s = 1.0F + Mth.sin(age * 0.055F) * 0.02F;
+                    pose.scale(s, s, s);
+                }
+            }
+            case "sway" -> {
+                float scale = depth > 0 ? 0.55F : 1.0F;
+                pose.mulPose(Axis.ZP.rotation(Mth.sin(age * 0.065F + depth * 0.6F) * 0.06F * scale * side));
+                pose.mulPose(Axis.XP.rotation(Mth.cos(limbSwing * 0.35F) * 0.07F * scale * limbSwingAmount));
+            }
+            case "spin" -> {
+                if (depth == 0) {
+                    pose.translate(0.0F, Mth.sin(age * 0.055F) * 0.45F / 16.0F, 0.0F);
+                    pose.mulPose(Axis.YP.rotation((age * 0.025F) % ((float) Math.PI * 2.0F)));
+                }
+            }
+            case "spin_z" -> {
+                if (depth == 0) {
+                    pose.translate(0.0F, Mth.sin(age * 0.055F) * 0.35F / 16.0F, 0.0F);
+                    pose.mulPose(Axis.ZP.rotation((age * 0.018F) % ((float) Math.PI * 2.0F)));
+                }
+            }
+            case "orbit" -> {
+                if (depth == 0) {
+                    float turn = age * 0.032F + index * ((float) Math.PI * 2.0F / Math.max(1, count));
+                    pose.translate(Mth.cos(turn) * 1.6F / 16.0F,
+                        Mth.sin(age * 0.07F + index * 1.7F) * 0.8F / 16.0F,
+                        Mth.sin(turn) * 1.6F / 16.0F);
+                    pose.mulPose(Axis.YP.rotation(-turn));
+                }
+            }
+            case "flame" -> {
+                if (depth == 0) {
+                    float own = age * (0.16F + 0.02F * index) + index * 1.9F;
+                    pose.translate(0.0F, -Math.abs(Mth.sin(own)) * 0.9F / 16.0F, 0.0F);
+                    pose.mulPose(Axis.XP.rotation(Mth.sin(own * 0.8F) * 0.07F));
+                }
+            }
+            case "ear_flick" -> {
+                if (depth == 0) {
+                    float phase = ((age + (side < 0 ? 37.0F : 0.0F)) % 95.0F) / 95.0F;
+                    if (phase <= 0.07F) {
+                        float f = Mth.sin(phase / 0.07F * (float) Math.PI);
+                        pose.mulPose(Axis.ZP.rotation(-f * 0.20F * side));
+                        pose.mulPose(Axis.XP.rotation(-f * 0.16F));
+                    }
+                }
+            }
+            case "wing_flap" -> {
+                float open = easedWingOpen(player, age);
+                float beat = Mth.sin(age * 0.22F) * (0.035F + 0.14F * open);
+                if (depth == 0) {
+                    pose.mulPose(Axis.ZP.rotation((Mth.lerp(open, -0.08F, 0.26F) + beat) * side));
+                    pose.mulPose(Axis.YP.rotation(Mth.lerp(open, 0.18F, 0.04F) * side));
+                    if (player.isCrouching()) pose.mulPose(Axis.XP.rotation(-0.28F));
+                } else {
+                    pose.mulPose(Axis.YP.rotation(Mth.lerp(open, 0.24F, 0.05F) * side));
+                }
+            }
+            case "tail_wag" -> {
+                float beat = age * (0.10F + limbSwingAmount * 0.40F) - depth * 0.55F;
+                float amp = (0.10F + limbSwingAmount * 0.35F) * Math.max(0.55F, 1.0F - depth * 0.15F);
+                pose.mulPose(Axis.YP.rotation(Mth.sin(beat) * amp));
+                if (depth == 0 && player.isCrouching()) pose.mulPose(Axis.XP.rotation(-0.35F));
+            }
+            case "tail_whip" -> {
+                float phase = ((age + 23.0F - depth * 2.0F) % 95.0F) / 95.0F;
+                float snap = phase <= 0.07F ? Mth.sin(phase / 0.07F * (float) Math.PI) : 0.0F;
+                pose.mulPose(Axis.YP.rotation(Mth.sin(age * 0.045F) * (0.09F + depth * 0.04F) + snap * (0.45F + depth * 0.22F)));
+                if (depth == 0 && player.isCrouching()) pose.mulPose(Axis.XP.rotation(-0.35F));
+            }
+            case "tail_slither" -> {
+                float beat = age * (0.07F + limbSwingAmount * 0.10F) - depth * 0.9F;
+                pose.mulPose(Axis.YP.rotation(Mth.sin(beat) * (0.16F + depth * 0.05F + limbSwingAmount * 0.14F)));
+                pose.mulPose(Axis.ZP.rotation(Mth.cos(beat) * 0.05F));
+            }
+            case "cape_swing" -> {
+                if (depth == 0) {
+                    if (ClientVisuals.previewing()) {
+                        pose.mulPose(Axis.XP.rotation(0.06F + Mth.sin(age * 0.062F) * 0.04F));
+                    } else {
+                        double dx = Mth.lerp(partialTick, player.xCloakO, player.xCloak) - Mth.lerp(partialTick, player.xo, player.getX());
+                        double dy = Mth.lerp(partialTick, player.yCloakO, player.yCloak) - Mth.lerp(partialTick, player.yo, player.getY());
+                        double dz = Mth.lerp(partialTick, player.zCloakO, player.zCloak) - Mth.lerp(partialTick, player.zo, player.getZ());
+                        float body = Mth.rotLerp(partialTick, player.yBodyRotO, player.yBodyRot) * Mth.DEG_TO_RAD;
+                        float back = Mth.clamp((float) (dx * Mth.sin(body) + dz * (-Mth.cos(body))) * 100.0F, 0.0F, 140.0F);
+                        float lift = Mth.clamp((float) dy * 10.0F, -6.0F, 30.0F) + (player.isCrouching() ? 22.0F : 0.0F);
+                        pose.mulPose(Axis.XP.rotation((back * 0.45F + lift) * Mth.DEG_TO_RAD + Mth.sin(age * 0.06F) * 0.03F));
+                    }
+                }
+            }
+            case "stride_swing" -> {
+                pose.mulPose(Axis.XP.rotation(Mth.cos(limbSwing * 0.45F) * 0.16F * limbSwingAmount));
+                pose.mulPose(Axis.ZP.rotation(Mth.sin(age * 0.055F) * 0.03F));
+            }
+            default -> { }
+        }
+    }
+
+    private static int blendTint(int rgb, float strength) {
+        if (strength <= 0.001F || rgb == 0xFFFFFF) return 0xFFFFFF;
+        int r = Math.round(Mth.lerp(strength, 255.0F, (rgb >> 16) & 0xFF));
+        int g = Math.round(Mth.lerp(strength, 255.0F, (rgb >> 8) & 0xFF));
+        int b = Math.round(Mth.lerp(strength, 255.0F, rgb & 0xFF));
+        return (r << 16) | (g << 8) | b;
+    }
+
+    private static int scaleRgb(int rgb, float factor) {
+        int r = Math.min(255, Math.max(0, Math.round(((rgb >> 16) & 0xFF) * factor)));
+        int g = Math.min(255, Math.max(0, Math.round(((rgb >> 8) & 0xFF) * factor)));
+        int b = Math.min(255, Math.max(0, Math.round((rgb & 0xFF) * factor)));
+        return (r << 16) | (g << 8) | b;
+    }
+
+    // ---------------------------------------------------------------- JSON helpers
+
+    private static String str(JsonObject json, String key, String def) {
+        return json.has(key) && json.get(key).isJsonPrimitive() ? json.get(key).getAsString() : def;
+    }
+
+    private static boolean bool(JsonObject json, String key, boolean def) {
+        return json.has(key) && json.get(key).isJsonPrimitive() ? json.get(key).getAsBoolean() : def;
+    }
+
+    private static float flt(JsonObject json, String key, float def) {
+        return json.has(key) && json.get(key).isJsonPrimitive() ? json.get(key).getAsFloat() : def;
+    }
+
+    private static float[] vec3(JsonObject json, String key) {
+        if (!json.has(key) || !json.get(key).isJsonArray()) return new float[]{0.0F, 0.0F, 0.0F};
+        JsonArray a = json.getAsJsonArray(key);
+        return new float[]{
+            a.size() > 0 ? a.get(0).getAsFloat() : 0.0F,
+            a.size() > 1 ? a.get(1).getAsFloat() : 0.0F,
+            a.size() > 2 ? a.get(2).getAsFloat() : 0.0F
+        };
+    }
+}

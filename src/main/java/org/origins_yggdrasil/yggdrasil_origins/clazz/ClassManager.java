@@ -237,6 +237,7 @@ public final class ClassManager {
         }
 
         player.setAttached(CHOSEN, Map.copyOf(chosen));
+        org.origins_yggdrasil.yggdrasil_origins.visual.StyleManager.revalidateEquipped(player);
         apply(player);
         sync(player);
         grantGrace(player);
@@ -400,6 +401,12 @@ public final class ClassManager {
         player.resetSentInfo();
     }
 
+    /** Forces a fresh sync snapshot to the player (e.g. immediately after unlocking/locking skins). */
+    public static void syncNow(ServerPlayer player) {
+        LAST_SYNC.remove(player.getUUID());
+        sync(player);
+    }
+
     public static void sync(ServerPlayer player) {
         Map<String, Boolean> flags = Map.of(
             "walk_on_lava", PowerEngine.INSTANCE.hasFluidWalk(player, true),
@@ -411,7 +418,8 @@ public final class ClassManager {
             "night_vision_strength", PowerEngine.INSTANCE.nightVisionStrength(player),
             "swim_speed", (float) PowerEngine.INSTANCE.swimMultiplier(player));
         org.origins_yggdrasil.yggdrasil_origins.visual.Visuals.refresh(player);
-        String snapshot = ClassRegistry.INSTANCE.snapshot(chosen(player), flags, numbers);
+        var unlocked = org.origins_yggdrasil.yggdrasil_origins.visual.StyleManager.unlockedSkins(player);
+        String snapshot = ClassRegistry.INSTANCE.snapshot(chosen(player), flags, numbers, unlocked);
         Integer last = LAST_SYNC.get(player.getUUID());
         int hash = snapshot.hashCode();
         if ((last == null || last != hash) && canTalk(player, YggPackets.Sync.TYPE)) {
@@ -451,33 +459,24 @@ public final class ClassManager {
         return Optional.empty();
     }
 
-    /**
-     * The third step used to be the player trimming their own looks. It is switched off:
-     * an origin decides how its people look, so nothing is offered and nothing is sent.
-     */
+    /** Opens the customisation wardrobe for the player (via /ygg look or /ygg skin gui). */
     public static void promptCustomise(ServerPlayer player, boolean forced) {
         if (!org.origins_yggdrasil.yggdrasil_origins.visual.VisualStyle.EDITABLE) return;
         if (!canTalk(player, YggPackets.Customise.TYPE)) return;
-        // an origin that wears nothing has nothing to trim: opening an empty picker on it
-        // would read as a bug rather than as a choice
-        if (!forced && org.origins_yggdrasil.yggdrasil_origins.visual.Visuals
-                .of(player.getUUID()).parts().isEmpty()) {
+        String origin = org.origins_yggdrasil.yggdrasil_origins.visual.StyleManager.currentOriginPath(player);
+        boolean hasSkins = !org.origins_yggdrasil.yggdrasil_origins.visual.SkinCatalog.forOrigin(origin).isEmpty();
+        boolean hasParts = !org.origins_yggdrasil.yggdrasil_origins.visual.Visuals
+            .of(player.getUUID()).parts().isEmpty();
+        if (!forced && !hasParts && !hasSkins) {
             return;
         }
-        // the picker reads the looks from the last snapshot, so it gets a fresh one
-        LAST_SYNC.remove(player.getUUID());
-        sync(player);
+        syncNow(player);
+        org.origins_yggdrasil.yggdrasil_origins.visual.Visuals.sendSelf(player);
         ServerPlayNetworking.send(player, new YggPackets.Customise(forced));
     }
 
     public static void promptIfNeeded(ServerPlayer player) {
         skipEmptyChoices(player);
-        if (pending(player).isEmpty()
-                && !org.origins_yggdrasil.yggdrasil_origins.visual.StyleManager.touched(player)) {
-            // everything is chosen and they have never been offered the trim - offer it now
-            promptCustomise(player, false);
-            return;
-        }
         pending(player).ifPresent(layer -> {
             if (!canTalk(player, YggPackets.Open.TYPE)) return;
             YggdrasilOrigins.LOGGER.debug("{}: layer {} has no choice - opening the screen",

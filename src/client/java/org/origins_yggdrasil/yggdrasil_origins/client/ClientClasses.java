@@ -66,6 +66,8 @@ public final class ClientClasses {
 
     private static final Map<ResourceLocation, LayerInfo> LAYERS = new LinkedHashMap<>();
     private static final Map<String, String> CHOSEN = new LinkedHashMap<>();
+    private static final Map<ResourceLocation, Integer> POWER_SENSE = new LinkedHashMap<>();
+    private static final java.util.Set<String> UNLOCKED_SKINS = new java.util.LinkedHashSet<>();
 
     private ClientClasses() { }
 
@@ -126,11 +128,59 @@ public final class ClientClasses {
             root.getAsJsonObject("chosen").entrySet()
                 .forEach(entry -> chosen.put(entry.getKey(), entry.getValue().getAsString()));
         }
+        java.util.Set<String> unlocked = new java.util.LinkedHashSet<>();
+        if (root.has("unlocked_skins") && root.get("unlocked_skins").isJsonArray()) {
+            for (var el : root.getAsJsonArray("unlocked_skins")) {
+                if (el.isJsonPrimitive()) {
+                    String sid = el.getAsString().trim().toLowerCase(java.util.Locale.ROOT);
+                    if (!sid.isEmpty()) unlocked.add(sid);
+                }
+            }
+        }
 
         LAYERS.clear();
         LAYERS.putAll(layers);
         CHOSEN.clear();
         CHOSEN.putAll(chosen);
+        UNLOCKED_SKINS.clear();
+        UNLOCKED_SKINS.addAll(unlocked);
+        POWER_SENSE.clear();
+        for (LayerInfo layer : layers.values()) {
+            for (ClassInfo info : layer.classes()) {
+                for (PowerInfo power : info.powers()) {
+                    POWER_SENSE.put(power.id(), power.sense());
+                }
+            }
+        }
+    }
+
+    /** Unlocked Blockbench skin IDs synced from the server (empty by default). */
+    public static java.util.Set<String> unlockedSkins() {
+        return java.util.Collections.unmodifiableSet(UNLOCKED_SKINS);
+    }
+
+    /** True for Standard ({@code ""}) or any skin unlocked for this player by the server. */
+    public static boolean hasSkinUnlocked(String skinId) {
+        if (skinId == null || skinId.isBlank()) return true;
+        return UNLOCKED_SKINS.contains(skinId.trim().toLowerCase(java.util.Locale.ROOT));
+    }
+
+    /** Short path of the local player's chosen base origin (e.g. {@code "elf"}), or {@code ""}. */
+    public static String currentOriginPath() {
+        String raw = CHOSEN.get(org.origins_yggdrasil.yggdrasil_origins.YggdrasilOrigins.MOD_ID + ":origin");
+        return org.origins_yggdrasil.yggdrasil_origins.visual.SkinCatalog.originPathOf(raw);
+    }
+
+    public static void clear() {
+        LAYERS.clear();
+        CHOSEN.clear();
+        POWER_SENSE.clear();
+        UNLOCKED_SKINS.clear();
+    }
+
+    /** Whether a power helps (+1), costs (-1) or is mixed (0), from the last server sync. */
+    public static int powerSense(ResourceLocation powerId) {
+        return POWER_SENSE.getOrDefault(powerId, 0);
     }
 
     /** The first required layer with something to choose and nothing chosen yet. */

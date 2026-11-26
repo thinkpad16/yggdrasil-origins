@@ -26,9 +26,19 @@ public final class ClientVisuals {
      */
     /** Profile temporarily substituted for the player to draw the picker portrait. */
     private static VisualProfile preview;
+    /** Client-only live preview on the local player (via /yggpreview). */
+    private static VisualProfile localPreview;
 
     public static void preview(VisualProfile profile) {
         preview = profile;
+    }
+
+    public static void localPreview(VisualProfile profile) {
+        localPreview = profile;
+    }
+
+    public static boolean hasLocalPreview() {
+        return localPreview != null;
     }
 
     /** True while the picker portrait is being drawn. */
@@ -39,6 +49,7 @@ public final class ClientVisuals {
     /** The customisation on this player - colours, sizes, shapes they chose. */
     public static org.origins_yggdrasil.yggdrasil_origins.visual.VisualStyle styleOf(UUID player) {
         if (previewStyle != null) return previewStyle;
+        if (preview != null) return org.origins_yggdrasil.yggdrasil_origins.visual.VisualStyle.EMPTY;
         return STYLES.getOrDefault(player,
             org.origins_yggdrasil.yggdrasil_origins.visual.VisualStyle.EMPTY);
     }
@@ -50,6 +61,10 @@ public final class ClientVisuals {
     public static VisualProfile of(UUID player) {
         if (preview != null) return preview;
         if (!YggdrasilOrigins.config().showVisuals) return VisualProfile.NONE;
+        if (localPreview != null) {
+            var self = net.minecraft.client.Minecraft.getInstance().player;
+            if (self != null && self.getUUID().equals(player)) return localPreview;
+        }
         return raw(player);
     }
 
@@ -103,6 +118,7 @@ public final class ClientVisuals {
         PROFILES.clear();
         STYLES.clear();
         preview = null;
+        localPreview = null;
         previewStyle = null;
     }
 }

@@ -382,6 +382,7 @@ public class YggdrasilOrigins implements ModInitializer {
                         targets.forEach(player -> ClassManager.promptCustomise(player, true));
                         return targets.size();
                     })))
+            .then(org.origins_yggdrasil.yggdrasil_origins.visual.SkinCommands.branch())
             .then(Commands.literal("reload")
                 .requires(source -> source.hasPermission(2))
                 .executes(context -> {

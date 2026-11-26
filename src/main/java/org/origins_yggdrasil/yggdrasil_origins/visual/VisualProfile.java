@@ -16,18 +16,24 @@ import java.util.Set;
  * packet arrives - so only the enum remains inside a frame.
  */
 public record VisualProfile(float height, float width, List<VisualPart> parts, int tint,
-                            List<Integer> palette, List<Look> looks, List<VisualPart> optional) {
+                            List<Integer> palette, List<Look> looks, List<VisualPart> optional,
+                            List<String> customParts) {
 
     public static final VisualProfile NONE =
-        new VisualProfile(1f, 1f, List.of(), 0xFFFFFF, List.of(), List.of(), List.of());
+        new VisualProfile(1f, 1f, List.of(), 0xFFFFFF, List.of(), List.of(), List.of(), List.of());
 
     public VisualProfile(float height, float width, List<VisualPart> parts, int tint) {
-        this(height, width, parts, tint, List.of(), List.of(), List.of());
+        this(height, width, parts, tint, List.of(), List.of(), List.of(), List.of());
     }
 
     public VisualProfile(float height, float width, List<VisualPart> parts, int tint,
                          List<Integer> palette, List<Look> looks) {
-        this(height, width, parts, tint, palette, looks, List.of());
+        this(height, width, parts, tint, palette, looks, List.of(), List.of());
+    }
+
+    public VisualProfile(float height, float width, List<VisualPart> parts, int tint,
+                         List<Integer> palette, List<Look> looks, List<VisualPart> optional) {
+        this(height, width, parts, tint, palette, looks, optional, List.of());
     }
 
     /** An element the origin offers but does not put on until the player asks for it. */
@@ -100,11 +106,8 @@ public record VisualProfile(float height, float width, List<VisualPart> parts, i
     private static final float MIN_WIDTH = 0.8f;
     private static final float MAX_WIDTH = 1.25f;
 
-    /** An unknown part is warned about once, not every time. */
-    private static final Set<String> WARNED = new java.util.HashSet<>();
-
     public boolean isDefault() {
-        return height == 1f && width == 1f && parts.isEmpty();
+        return height == 1f && width == 1f && parts.isEmpty() && customParts.isEmpty();
     }
 
     public boolean has(VisualPart part) {
@@ -116,17 +119,25 @@ public record VisualProfile(float height, float width, List<VisualPart> parts, i
         float height = clamp(json.has("height") ? json.get("height").getAsFloat() : 1f, MIN_HEIGHT, MAX_HEIGHT);
         float width = clamp(json.has("width") ? json.get("width").getAsFloat() : 1f, MIN_WIDTH, MAX_WIDTH);
         List<VisualPart> parts = new ArrayList<>();
+        List<String> customParts = new ArrayList<>();
         if (json.has("parts")) {
             for (var element : json.getAsJsonArray("parts")) {
-                String name = element.getAsString();
+                String name = element.getAsString().trim();
+                if (name.isEmpty()) continue;
                 VisualPart part = VisualPart.of(name);
                 if (part == null) {
-                    if (WARNED.add(name)) {
-                        YggdrasilOrigins.LOGGER.warn("Unknown visual part: {}", name);
-                    }
+                    // Treat non-enum ids as data-driven Blockbench visual parts (assets/.../visual_parts/<id>.json)
+                    String customId = name.toLowerCase(java.util.Locale.ROOT);
+                    if (!customParts.contains(customId)) customParts.add(customId);
                     continue;
                 }
                 if (!parts.contains(part)) parts.add(part);
+            }
+        }
+        if (json.has("custom_parts")) {
+            for (var element : json.getAsJsonArray("custom_parts")) {
+                String customId = element.getAsString().trim().toLowerCase(java.util.Locale.ROOT);
+                if (!customId.isEmpty() && !customParts.contains(customId)) customParts.add(customId);
             }
         }
         int tint = colour(json, "tint", 0xFFFFFF);
@@ -156,7 +167,7 @@ public record VisualProfile(float height, float width, List<VisualPart> parts, i
             }
         }
         return new VisualProfile(height, width, List.copyOf(parts), tint,
-            List.copyOf(palette), List.copyOf(looks), List.copyOf(optional));
+            List.copyOf(palette), List.copyOf(looks), List.copyOf(optional), List.copyOf(customParts));
     }
 
     /** Merges looks from several layers: multipliers multiply, parts add up. */
@@ -180,12 +191,17 @@ public record VisualProfile(float height, float width, List<VisualPart> parts, i
         for (VisualPart part : other.optional()) {
             if (!bothOptional.contains(part)) bothOptional.add(part);
         }
+        List<String> mergedCustom = new ArrayList<>(customParts);
+        for (String cp : other.customParts()) {
+            if (!mergedCustom.contains(cp)) mergedCustom.add(cp);
+        }
         return new VisualProfile(
             clamp(height * other.height(), MIN_HEIGHT, MAX_HEIGHT),
             clamp(width * other.width(), MIN_WIDTH, MAX_WIDTH),
             List.copyOf(merged),
             other.tint() != 0xFFFFFF ? other.tint() : tint,
-            List.copyOf(swatches), List.copyOf(allLooks), List.copyOf(bothOptional));
+            List.copyOf(swatches), List.copyOf(allLooks), List.copyOf(bothOptional),
+            List.copyOf(mergedCustom));
     }
 
     public JsonObject toJson() {
@@ -210,6 +226,11 @@ public record VisualProfile(float height, float width, List<VisualPart> parts, i
             JsonArray off = new JsonArray();
             optional.forEach(part -> off.add(part.key()));
             json.add("o", off);
+        }
+        if (!customParts.isEmpty()) {
+            JsonArray cp = new JsonArray();
+            customParts.forEach(cp::add);
+            json.add("cp", cp);
         }
         return json;
     }
@@ -239,12 +260,20 @@ public record VisualProfile(float height, float width, List<VisualPart> parts, i
                 if (part != null) optional.add(part);
             }
         }
+        List<String> customParts = new ArrayList<>();
+        if (json.has("cp")) {
+            for (var element : json.getAsJsonArray("cp")) {
+                String cp = element.getAsString().trim().toLowerCase(java.util.Locale.ROOT);
+                if (!cp.isEmpty() && !customParts.contains(cp)) customParts.add(cp);
+            }
+        }
         return new VisualProfile(
             json.has("h") ? json.get("h").getAsFloat() : 1f,
             json.has("w") ? json.get("w").getAsFloat() : 1f,
             List.copyOf(parts),
             json.has("t") ? json.get("t").getAsInt() : 0xFFFFFF,
-            List.copyOf(palette), List.copyOf(looks), List.copyOf(optional));
+            List.copyOf(palette), List.copyOf(looks), List.copyOf(optional),
+            List.copyOf(customParts));
     }
 
     /** Parts of one anchor, precomputed so the render layer need not filter every frame. */

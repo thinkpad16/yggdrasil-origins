@@ -1,0 +1,705 @@
+{
+  "format_version": 1,
+  "id": "hydroletilus_01_aqua_reef",
+  "anchor": "head",
+  "hidden_by": "helmet",
+  "animation": "sway",
+  "glow": true,
+  "full_bright": false,
+  "skin_colored": false,
+  "detail": false,
+  "double_density": false,
+  "tint_strength": 0.0,
+  "texture": "yggdrasil_origins:textures/visual_parts/hydroletilus_01_aqua_reef.png",
+  "texture_width": 128,
+  "texture_height": 128,
+  "groups": [
+    {
+      "name": "fin_right",
+      "pivot": [
+        -4.0,
+        -3.4,
+        0.0
+      ],
+      "rotation": [
+        0.0,
+        -0.384,
+        0.0
+      ],
+      "cubes": [
+        {
+          "name": "fin_root",
+          "from": [
+            -0.4,
+            -1.85,
+            -0.6
+          ],
+          "to": [
+            0.4,
+            1.85,
+            0.6
+          ],
+          "pivot": [
+            0.05,
+            0.05,
+            0.05
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "inflate": 0.0,
+          "mirror": false,
+          "faces": {
+            "north": {
+              "uv": [
+                1.0,
+                1.0,
+                3.0,
+                9.0
+              ],
+              "rotation": 0
+            },
+            "east": {
+              "uv": [
+                7.0,
+                1.0,
+                10.0,
+                9.0
+              ],
+              "rotation": 0
+            },
+            "south": {
+              "uv": [
+                4.0,
+                1.0,
+                6.0,
+                9.0
+              ],
+              "rotation": 0
+            },
+            "west": {
+              "uv": [
+                11.0,
+                1.0,
+                14.0,
+                9.0
+              ],
+              "rotation": 0
+            },
+            "up": {
+              "uv": [
+                15.0,
+                1.0,
+                17.0,
+                4.0
+              ],
+              "rotation": 0
+            },
+            "down": {
+              "uv": [
+                18.0,
+                1.0,
+                20.0,
+                4.0
+              ],
+              "rotation": 0
+            }
+          }
+        },
+        {
+          "name": "web_hi",
+          "from": [
+            -0.42,
+            -2.18,
+            -0.45
+          ],
+          "to": [
+            0.25,
+            0.4,
+            2.67
+          ],
+          "pivot": [
+            0.0,
+            -0.6,
+            0.2
+          ],
+          "rotation": [
+            -0.2443,
+            0.0,
+            -0.1745
+          ],
+          "inflate": 0.0,
+          "mirror": false,
+          "faces": {
+            "north": {
+              "uv": [
+                21.0,
+                1.0,
+                23.0,
+                7.0
+              ],
+              "rotation": 0
+            },
+            "east": {
+              "uv": [
+                27.0,
+                1.0,
+                34.0,
+                7.0
+              ],
+              "rotation": 0
+            },
+            "south": {
+              "uv": [
+                24.0,
+                1.0,
+                26.0,
+                7.0
+              ],
+              "rotation": 0
+            },
+            "west": {
+              "uv": [
+                35.0,
+                1.0,
+                42.0,
+                7.0
+              ],
+              "rotation": 0
+            },
+            "up": {
+              "uv": [
+                43.0,
+                1.0,
+                45.0,
+                8.0
+              ],
+              "rotation": 0
+            },
+            "down": {
+              "uv": [
+                46.0,
+                1.0,
+                48.0,
+                8.0
+              ],
+              "rotation": 0
+            }
+          }
+        },
+        {
+          "name": "web_mid",
+          "from": [
+            -0.31,
+            -0.95,
+            -1.87
+          ],
+          "to": [
+            0.31,
+            0.95,
+            1.87
+          ],
+          "pivot": [
+            -0.11,
+            0.25,
+            1.67
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "inflate": 0.0,
+          "mirror": false,
+          "faces": {
+            "north": {
+              "uv": [
+                49.0,
+                1.0,
+                51.0,
+                5.0
+              ],
+              "rotation": 0
+            },
+            "east": {
+              "uv": [
+                55.0,
+                1.0,
+                63.0,
+                5.0
+              ],
+              "rotation": 0
+            },
+            "south": {
+              "uv": [
+                52.0,
+                1.0,
+                54.0,
+                5.0
+              ],
+              "rotation": 0
+            },
+            "west": {
+              "uv": [
+                64.0,
+                1.0,
+                72.0,
+                5.0
+              ],
+              "rotation": 0
+            },
+            "up": {
+              "uv": [
+                73.0,
+                1.0,
+                75.0,
+                9.0
+              ],
+              "rotation": 0
+            },
+            "down": {
+              "uv": [
+                76.0,
+                1.0,
+                78.0,
+                9.0
+              ],
+              "rotation": 0
+            }
+          }
+        },
+        {
+          "name": "web_low",
+          "from": [
+            -0.38,
+            -0.7,
+            -0.3
+          ],
+          "to": [
+            0.22,
+            0.9,
+            2.29
+          ],
+          "pivot": [
+            0.0,
+            1.6,
+            0.2
+          ],
+          "rotation": [
+            0.2443,
+            0.0,
+            0.1396
+          ],
+          "inflate": 0.0,
+          "mirror": false,
+          "faces": {
+            "north": {
+              "uv": [
+                79.0,
+                1.0,
+                81.0,
+                5.0
+              ],
+              "rotation": 0
+            },
+            "east": {
+              "uv": [
+                85.0,
+                1.0,
+                91.0,
+                5.0
+              ],
+              "rotation": 0
+            },
+            "south": {
+              "uv": [
+                82.0,
+                1.0,
+                84.0,
+                5.0
+              ],
+              "rotation": 0
+            },
+            "west": {
+              "uv": [
+                92.0,
+                1.0,
+                98.0,
+                5.0
+              ],
+              "rotation": 0
+            },
+            "up": {
+              "uv": [
+                99.0,
+                1.0,
+                101.0,
+                7.0
+              ],
+              "rotation": 0
+            },
+            "down": {
+              "uv": [
+                102.0,
+                1.0,
+                104.0,
+                7.0
+              ],
+              "rotation": 0
+            }
+          }
+        }
+      ],
+      "children": [],
+      "anchor": "head",
+      "hidden_by": "helmet",
+      "animation": "sway"
+    },
+    {
+      "name": "fin_left",
+      "pivot": [
+        4.0,
+        -3.4,
+        0.0
+      ],
+      "rotation": [
+        0.0,
+        0.384,
+        0.0
+      ],
+      "cubes": [
+        {
+          "name": "fin_root",
+          "from": [
+            -0.4,
+            -1.85,
+            -0.6
+          ],
+          "to": [
+            0.4,
+            1.85,
+            0.6
+          ],
+          "pivot": [
+            -0.05,
+            0.05,
+            0.05
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "inflate": 0.0,
+          "mirror": false,
+          "faces": {
+            "north": {
+              "uv": [
+                1.0,
+                1.0,
+                3.0,
+                9.0
+              ],
+              "rotation": 0
+            },
+            "east": {
+              "uv": [
+                7.0,
+                1.0,
+                10.0,
+                9.0
+              ],
+              "rotation": 0
+            },
+            "south": {
+              "uv": [
+                4.0,
+                1.0,
+                6.0,
+                9.0
+              ],
+              "rotation": 0
+            },
+            "west": {
+              "uv": [
+                11.0,
+                1.0,
+                14.0,
+                9.0
+              ],
+              "rotation": 0
+            },
+            "up": {
+              "uv": [
+                15.0,
+                1.0,
+                17.0,
+                4.0
+              ],
+              "rotation": 0
+            },
+            "down": {
+              "uv": [
+                18.0,
+                1.0,
+                20.0,
+                4.0
+              ],
+              "rotation": 0
+            }
+          }
+        },
+        {
+          "name": "web_hi",
+          "from": [
+            -0.25,
+            -2.18,
+            -0.45
+          ],
+          "to": [
+            0.42,
+            0.4,
+            2.67
+          ],
+          "pivot": [
+            0.0,
+            -0.6,
+            0.2
+          ],
+          "rotation": [
+            -0.2443,
+            0.0,
+            0.1745
+          ],
+          "inflate": 0.0,
+          "mirror": false,
+          "faces": {
+            "north": {
+              "uv": [
+                21.0,
+                1.0,
+                23.0,
+                7.0
+              ],
+              "rotation": 0
+            },
+            "east": {
+              "uv": [
+                27.0,
+                1.0,
+                34.0,
+                7.0
+              ],
+              "rotation": 0
+            },
+            "south": {
+              "uv": [
+                24.0,
+                1.0,
+                26.0,
+                7.0
+              ],
+              "rotation": 0
+            },
+            "west": {
+              "uv": [
+                35.0,
+                1.0,
+                42.0,
+                7.0
+              ],
+              "rotation": 0
+            },
+            "up": {
+              "uv": [
+                43.0,
+                1.0,
+                45.0,
+                8.0
+              ],
+              "rotation": 0
+            },
+            "down": {
+              "uv": [
+                46.0,
+                1.0,
+                48.0,
+                8.0
+              ],
+              "rotation": 0
+            }
+          }
+        },
+        {
+          "name": "web_mid",
+          "from": [
+            -0.31,
+            -0.95,
+            -1.87
+          ],
+          "to": [
+            0.31,
+            0.95,
+            1.87
+          ],
+          "pivot": [
+            0.11,
+            0.25,
+            1.67
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "inflate": 0.0,
+          "mirror": false,
+          "faces": {
+            "north": {
+              "uv": [
+                49.0,
+                1.0,
+                51.0,
+                5.0
+              ],
+              "rotation": 0
+            },
+            "east": {
+              "uv": [
+                55.0,
+                1.0,
+                63.0,
+                5.0
+              ],
+              "rotation": 0
+            },
+            "south": {
+              "uv": [
+                52.0,
+                1.0,
+                54.0,
+                5.0
+              ],
+              "rotation": 0
+            },
+            "west": {
+              "uv": [
+                64.0,
+                1.0,
+                72.0,
+                5.0
+              ],
+              "rotation": 0
+            },
+            "up": {
+              "uv": [
+                73.0,
+                1.0,
+                75.0,
+                9.0
+              ],
+              "rotation": 0
+            },
+            "down": {
+              "uv": [
+                76.0,
+                1.0,
+                78.0,
+                9.0
+              ],
+              "rotation": 0
+            }
+          }
+        },
+        {
+          "name": "web_low",
+          "from": [
+            -0.22,
+            -0.7,
+            -0.3
+          ],
+          "to": [
+            0.38,
+            0.9,
+            2.29
+          ],
+          "pivot": [
+            0.0,
+            1.6,
+            0.2
+          ],
+          "rotation": [
+            0.2443,
+            0.0,
+            -0.1396
+          ],
+          "inflate": 0.0,
+          "mirror": false,
+          "faces": {
+            "north": {
+              "uv": [
+                79.0,
+                1.0,
+                81.0,
+                5.0
+              ],
+              "rotation": 0
+            },
+            "east": {
+              "uv": [
+                85.0,
+                1.0,
+                91.0,
+                5.0
+              ],
+              "rotation": 0
+            },
+            "south": {
+              "uv": [
+                82.0,
+                1.0,
+                84.0,
+                5.0
+              ],
+              "rotation": 0
+            },
+            "west": {
+              "uv": [
+                92.0,
+                1.0,
+                98.0,
+                5.0
+              ],
+              "rotation": 0
+            },
+            "up": {
+              "uv": [
+                99.0,
+                1.0,
+                101.0,
+                7.0
+              ],
+              "rotation": 0
+            },
+            "down": {
+              "uv": [
+                102.0,
+                1.0,
+                104.0,
+                7.0
+              ],
+              "rotation": 0
+            }
+          }
+        }
+      ],
+      "children": [],
+      "anchor": "head",
+      "hidden_by": "helmet",
+      "animation": "sway"
+    }
+  ],
+  "glow_texture": "yggdrasil_origins:textures/visual_parts/hydroletilus_01_aqua_reef_glow.png"
+}

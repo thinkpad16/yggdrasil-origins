@@ -3,36 +3,41 @@ package org.origins_yggdrasil.yggdrasil_origins.visual;
 import com.google.gson.JsonObject;
 
 import java.util.LinkedHashMap;
+import java.util.Locale;
 import java.util.Map;
 
 /**
- * What a player did to their own looks after the origin and the path were settled: the colour,
- * the size, the nudge and the variant of each part they carry.
+ * What a player did to their own looks after the origin and the path were settled: the equipped
+ * unlockable Blockbench skin (empty string {@code ""} = standard default origin look) as well as
+ * per-part colour, size, nudge, tilt, glow, and shape trims.
  * <p>
  * This never touches the hitbox. An origin decides how tall and how wide a body is - a player
  * may only change what hangs off it, so two players of the same origin still collide the same.
  */
-public record VisualStyle(Map<VisualPart, Trim> trims) {
+public record VisualStyle(Map<VisualPart, Trim> trims, String skin) {
 
-    public static final VisualStyle EMPTY = new VisualStyle(Map.of());
+    public static final VisualStyle EMPTY = new VisualStyle(Map.of(), "");
 
-    /**
-     * Whether a player may change anything at all about the marks they wear.
-     * <p>
-     * It is off. An origin decides how its people look, and that is the whole of it: colour,
-     * shape, size, seat, tilt, shine and whether an element is worn are all dropped wherever
-     * a look is read, so a look saved while this was on - or sent by a client that was
-     * changed - cannot alter anybody. The two picker screens are kept in the tree and
-     * compiled, but nothing opens them; turning this back on is what brings them into play.
-     */
-    public static final boolean EDITABLE = false;
+    /** Storage / JSON key for the equipped custom Blockbench skin ID. */
+    private static final String SKIN_KEY = "_skin";
 
     /**
-     * Bounds a player may not cross, so nobody turns their horns into a wall. Growing an
-     * element is what made it swallow the face it sits on and crash into its neighbours,
-     * so there is very little room upwards: a tenth, no more. Shrinking is safe - a small
-     * element only ever sits closer to the body - so it keeps a wider run.
+     * Whether players may customise their look (switch between unlocked skins and trim details).
+     * Every player starts with only the standard origin look unlocked; extra Blockbench skins
+     * are unlocked per-player on the server via {@code /ygg skin unlock ...}.
      */
+    public static final boolean EDITABLE = true;
+
+    public VisualStyle(Map<VisualPart, Trim> trims) {
+        this(trims, "");
+    }
+
+    public VisualStyle {
+        trims = trims == null ? Map.of() : Map.copyOf(trims);
+        skin = skin == null ? "" : skin.trim().toLowerCase(Locale.ROOT);
+    }
+
+    /** Bounds a player may not cross, so nobody turns their horns into a wall. */
     public static final float MIN_SCALE = 0.80F;
     public static final float MAX_SCALE = 1.10F;
     /** Nudge range in model pixels - enough to seat a part, not enough to detach it. */
@@ -76,7 +81,6 @@ public record VisualStyle(Map<VisualPart, Trim> trims) {
 
         /** Reins a part's settings in to what that particular part allows. */
         public Trim clamped(VisualPart part) {
-            // the origin's own look, whatever the player may have saved
             if (!EDITABLE) return DEFAULT;
             return new Trim(
                 tint,
@@ -141,34 +145,52 @@ public record VisualStyle(Map<VisualPart, Trim> trims) {
         return trims.getOrDefault(part, Trim.DEFAULT);
     }
 
+    public boolean hasSkin() {
+        return !skin.isEmpty();
+    }
+
     public boolean isEmpty() {
-        return trims.isEmpty();
+        return trims.isEmpty() && skin.isEmpty();
+    }
+
+    public VisualStyle withSkin(String nextSkin) {
+        String clean = nextSkin == null ? "" : nextSkin.trim().toLowerCase(Locale.ROOT);
+        if (clean.equals(skin)) return this;
+        return new VisualStyle(trims, clean);
     }
 
     public VisualStyle with(VisualPart part, Trim trim) {
         Map<VisualPart, Trim> copy = new LinkedHashMap<>(trims);
         if (trim == null || trim.isDefault()) copy.remove(part);
         else copy.put(part, trim);
-        return new VisualStyle(Map.copyOf(copy));
+        return new VisualStyle(Map.copyOf(copy), skin);
     }
 
     /** Compact on purpose: this rides along with every look update. */
     public JsonObject toJson() {
         JsonObject json = new JsonObject();
+        if (!skin.isEmpty()) json.addProperty(SKIN_KEY, skin);
         trims.forEach((part, trim) -> json.addProperty(part.key(), encode(trim)));
         return json;
     }
 
     public static VisualStyle fromJson(JsonObject json) {
         if (json == null || json.isEmpty()) return EMPTY;
+        String skin = "";
         Map<VisualPart, Trim> read = new LinkedHashMap<>();
         for (var entry : json.entrySet()) {
+            if (SKIN_KEY.equals(entry.getKey())) {
+                if (EDITABLE && entry.getValue().isJsonPrimitive()) {
+                    skin = entry.getValue().getAsString().trim().toLowerCase(Locale.ROOT);
+                }
+                continue;
+            }
             VisualPart part = VisualPart.of(entry.getKey());
             if (part == null) continue;
             Trim trim = decode(entry.getValue().getAsString()).clamped(part);
             if (!trim.isDefault()) read.put(part, trim);
         }
-        return read.isEmpty() ? EMPTY : new VisualStyle(Map.copyOf(read));
+        return (read.isEmpty() && skin.isEmpty()) ? EMPTY : new VisualStyle(Map.copyOf(read), skin);
     }
 
     public static String encode(Trim trim) {
@@ -191,9 +213,7 @@ public record VisualStyle(Map<VisualPart, Trim> trims) {
                 Float.parseFloat(bits[4]),
                 Integer.parseInt(bits[5]),
                 bits.length > 6 ? Float.parseFloat(bits[6]) : 0.0F,
-                // written before glow existed: those looks keep the plain shine
                 bits.length > 7 ? Float.parseFloat(bits[7]) : 1.0F,
-                // written before an element could be put away: those looks all show
                 bits.length > 8 && bits[8].equals("h"),
                 bits.length > 8 && bits[8].equals("s")).clamped(Integer.MAX_VALUE);
         } catch (NumberFormatException broken) {
@@ -205,22 +225,30 @@ public record VisualStyle(Map<VisualPart, Trim> trims) {
         return Math.round(value * 100.0F) / 100.0F;
     }
 
-    /** The stored form: part key -> packed settings, ready for a player attachment. */
+    /** The stored form: part key (and optional {@code _skin}) -> packed string, for player attachment. */
     public Map<String, String> toStorage() {
         Map<String, String> out = new LinkedHashMap<>();
+        if (!skin.isEmpty()) out.put(SKIN_KEY, skin);
         trims.forEach((part, trim) -> out.put(part.key(), encode(trim)));
         return out;
     }
 
     public static VisualStyle fromStorage(Map<String, String> stored) {
         if (stored == null || stored.isEmpty()) return EMPTY;
+        String skin = "";
         Map<VisualPart, Trim> read = new LinkedHashMap<>();
-        stored.forEach((key, value) -> {
+        for (var entry : stored.entrySet()) {
+            String key = entry.getKey();
+            String value = entry.getValue();
+            if (SKIN_KEY.equals(key)) {
+                if (EDITABLE && value != null) skin = value.trim().toLowerCase(Locale.ROOT);
+                continue;
+            }
             VisualPart part = VisualPart.of(key);
-            if (part == null) return;
+            if (part == null) continue;
             Trim trim = decode(value).clamped(part);
             if (!trim.isDefault()) read.put(part, trim);
-        });
-        return read.isEmpty() ? EMPTY : new VisualStyle(Map.copyOf(read));
+        }
+        return (read.isEmpty() && skin.isEmpty()) ? EMPTY : new VisualStyle(Map.copyOf(read), skin);
     }
 }

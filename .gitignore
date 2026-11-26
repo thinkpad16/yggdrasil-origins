@@ -20,7 +20,9 @@ run/
 .DS_Store
 Thumbs.db
 
-# the checkers and generators: a working-copy tool, kept out of what is published
+# the checkers, generators, and Blockbench working copy: kept out of what is published
 tools/
+scripts/
+blockbench/
 __pycache__/
 *.pyc

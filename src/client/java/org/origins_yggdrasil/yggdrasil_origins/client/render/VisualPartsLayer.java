@@ -82,8 +82,12 @@ public class VisualPartsLayer extends RenderLayer<AbstractClientPlayer, PlayerMo
         var viewer = Minecraft.getInstance().player;
         if (viewer == null ? player.isInvisible() : player.isInvisibleTo(viewer)) return;
         VisualProfile profile = ClientVisuals.of(player.getUUID());
+        var style = ClientVisuals.styleOf(player.getUUID());
+        CustomVisualModels.CustomPart equippedSkin = (!ClientVisuals.hasLocalPreview() && style.hasSkin())
+            ? CustomVisualModels.INSTANCE.get(style.skin()) : null;
         List<VisualPart> parts = profile.parts();
-        if (parts.isEmpty()) return;
+        List<String> customParts = profile.customParts();
+        if (parts.isEmpty() && customParts.isEmpty() && equippedSkin == null) return;
 
         // the picker portrait never ticks, so its age stands still and every element froze;
         // there the clock runs on real time instead (twenty ticks a second, as in the world)
@@ -111,13 +115,13 @@ public class VisualPartsLayer extends RenderLayer<AbstractClientPlayer, PlayerMo
         // solid parts take half the saturation, glowing ones take it in full
         int glowTint = profile.tint();
         int tint = soften(glowTint);
-        var style = ClientVisuals.styleOf(player.getUUID());
 
         // buffers are fetched once: fewer MultiBufferSource lookups per frame
         out.reset(buffers, player);
 
         boolean head = false;
         boolean body = false;
+        if (equippedSkin == null) {
         for (VisualPart part : parts) {
             if (!visible(part, details, helmet, chest) || (elytra && onTheBack(part))) continue;
             if (!worn(style, profile, part)) continue;
@@ -206,11 +210,37 @@ public class VisualPartsLayer extends RenderLayer<AbstractClientPlayer, PlayerMo
                 default -> { }
             }
         }
+        }
+        if (head) pose.popPose();
+        if (body) pose.popPose();
+        if (equippedSkin != null) {
+            CustomVisualModels.renderOnPlayer(equippedSkin, getParentModel(), pose, buffers, light, overlay,
+                glowTint, pulse, player, age, limbSwing, limbSwingAmount, partialTick, details,
+                helmet, chest, elytra);
+        }
+        if (!customParts.isEmpty()) {
+            renderCustomParts(customParts, pose, buffers, light, overlay, glowTint, pulse,
+                player, age, limbSwing, limbSwingAmount, partialTick, details, helmet, chest, elytra);
+        }
         shaping = null;
         shapingTrim = null;
         overlay = OverlayTexture.NO_OVERLAY;
-        if (head) pose.popPose();
-        if (body) pose.popPose();
+    }
+
+    /** Renders data-driven Blockbench visual parts loaded from assets/.../visual_parts/*.json. */
+    private void renderCustomParts(List<String> customParts, PoseStack pose, MultiBufferSource buffers,
+                                   int light, int hurtOverlay, int originTint, float pulse,
+                                   AbstractClientPlayer player, float age, float limbSwing,
+                                   float limbSwingAmount, float partialTick, boolean details,
+                                   boolean helmet, boolean chest, boolean elytra) {
+        var model = getParentModel();
+        for (String id : customParts) {
+            CustomVisualModels.CustomPart part = CustomVisualModels.INSTANCE.get(id);
+            if (part == null) continue;
+            CustomVisualModels.renderOnPlayer(part, model, pose, buffers, light, hurtOverlay,
+                originTint, pulse, player, age, limbSwing, limbSwingAmount, partialTick,
+                details, helmet, chest, elytra);
+        }
     }
 
     /** The breathing of a glowing part, turned up or down by whoever wears it. */

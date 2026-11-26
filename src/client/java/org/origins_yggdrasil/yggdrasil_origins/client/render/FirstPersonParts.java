@@ -46,13 +46,37 @@ public final class FirstPersonParts {
                               PlayerModel<AbstractClientPlayer> model) {
         if (player.isInvisible()) return;
         VisualProfile profile = ClientVisuals.of(player.getUUID());
-        if (profile.parts().isEmpty()) return;
+        VisualStyle style = ClientVisuals.styleOf(player.getUUID());
+        CustomVisualModels.CustomPart equippedSkin = (!ClientVisuals.hasLocalPreview() && style.hasSkin())
+            ? CustomVisualModels.INSTANCE.get(style.skin()) : null;
+        if (profile.parts().isEmpty() && profile.customParts().isEmpty() && equippedSkin == null) return;
         boolean chest = player.getItemBySlot(EquipmentSlot.CHEST).getItem() instanceof ArmorItem;
         int overlay = net.minecraft.client.renderer.entity.LivingEntityRenderer.getOverlayCoords(player, 0.0F);
         boolean left = side == HumanoidArm.LEFT;
         ModelPart arm = left ? model.leftArm : model.rightArm;
-        VisualStyle style = ClientVisuals.styleOf(player.getUUID());
         int tint = VisualPartsLayer.soften(profile.tint());
+
+        if (equippedSkin != null && equippedSkin.hasArmGroup()) {
+            pose.pushPose();
+            arm.translateAndRotate(pose);
+            CustomVisualModels.applyArmFit(pose, left, VisualPartsLayer.slimArms(player), false);
+            CustomVisualModels.renderArmFirstPerson(equippedSkin, pose, buffers, light, overlay,
+                profile.tint(), player, left, chest);
+            pose.popPose();
+        }
+
+        for (String customId : profile.customParts()) {
+            CustomVisualModels.CustomPart custom = CustomVisualModels.INSTANCE.get(customId);
+            if (custom == null || !custom.hasArmGroup()) continue;
+            pose.pushPose();
+            arm.translateAndRotate(pose);
+            CustomVisualModels.applyArmFit(pose, left, VisualPartsLayer.slimArms(player), false);
+            CustomVisualModels.renderArmFirstPerson(custom, pose, buffers, light, overlay,
+                profile.tint(), player, left, chest);
+            pose.popPose();
+        }
+
+        if (equippedSkin != null) return;
 
         for (VisualPart part : profile.parts()) {
             if (part.anchor() != VisualPart.Anchor.ARM) continue;

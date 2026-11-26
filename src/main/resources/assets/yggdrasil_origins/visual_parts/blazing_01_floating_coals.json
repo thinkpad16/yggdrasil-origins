@@ -1,0 +1,747 @@
+{
+  "format_version": 1,
+  "id": "blazing_01_floating_coals",
+  "anchor": "head",
+  "hidden_by": "helmet",
+  "animation": "orbit",
+  "glow": true,
+  "full_bright": false,
+  "skin_colored": false,
+  "detail": false,
+  "double_density": false,
+  "tint_strength": 0.0,
+  "texture": "yggdrasil_origins:textures/visual_parts/blazing_01_floating_coals.png",
+  "texture_width": 128,
+  "texture_height": 128,
+  "groups": [
+    {
+      "name": "ember_a",
+      "pivot": [
+        3.5,
+        -9.4,
+        -2.0
+      ],
+      "rotation": [
+        -0.2094,
+        -0.384,
+        0.1396
+      ],
+      "cubes": [
+        {
+          "name": "coal",
+          "from": [
+            -0.675,
+            -0.675,
+            -0.675
+          ],
+          "to": [
+            0.675,
+            0.675,
+            0.675
+          ],
+          "pivot": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "inflate": 0.0,
+          "mirror": false,
+          "faces": {
+            "north": {
+              "uv": [
+                1.0,
+                1.0,
+                4.0,
+                4.0
+              ],
+              "rotation": 0
+            },
+            "east": {
+              "uv": [
+                9.0,
+                1.0,
+                12.0,
+                4.0
+              ],
+              "rotation": 0
+            },
+            "south": {
+              "uv": [
+                5.0,
+                1.0,
+                8.0,
+                4.0
+              ],
+              "rotation": 0
+            },
+            "west": {
+              "uv": [
+                13.0,
+                1.0,
+                16.0,
+                4.0
+              ],
+              "rotation": 0
+            },
+            "up": {
+              "uv": [
+                17.0,
+                1.0,
+                20.0,
+                4.0
+              ],
+              "rotation": 0
+            },
+            "down": {
+              "uv": [
+                21.0,
+                1.0,
+                24.0,
+                4.0
+              ],
+              "rotation": 0
+            }
+          }
+        },
+        {
+          "name": "spark",
+          "from": [
+            -0.3712,
+            -0.3544,
+            -0.3712
+          ],
+          "to": [
+            0.3712,
+            0.3544,
+            0.3713
+          ],
+          "pivot": [
+            0.0,
+            -0.7594,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "inflate": 0.0,
+          "mirror": false,
+          "faces": {
+            "north": {
+              "uv": [
+                25.0,
+                1.0,
+                27.0,
+                3.0
+              ],
+              "rotation": 0
+            },
+            "east": {
+              "uv": [
+                31.0,
+                1.0,
+                33.0,
+                3.0
+              ],
+              "rotation": 0
+            },
+            "south": {
+              "uv": [
+                28.0,
+                1.0,
+                30.0,
+                3.0
+              ],
+              "rotation": 0
+            },
+            "west": {
+              "uv": [
+                34.0,
+                1.0,
+                36.0,
+                3.0
+              ],
+              "rotation": 0
+            },
+            "up": {
+              "uv": [
+                37.0,
+                1.0,
+                39.0,
+                3.0
+              ],
+              "rotation": 0
+            },
+            "down": {
+              "uv": [
+                40.0,
+                1.0,
+                42.0,
+                3.0
+              ],
+              "rotation": 0
+            }
+          }
+        }
+      ],
+      "children": [],
+      "anchor": "head",
+      "hidden_by": "helmet",
+      "animation": "orbit",
+      "full_bright": true
+    },
+    {
+      "name": "ember_b",
+      "pivot": [
+        -3.3,
+        -10.0,
+        -1.1
+      ],
+      "rotation": [
+        -0.2094,
+        -0.384,
+        0.1396
+      ],
+      "cubes": [
+        {
+          "name": "coal",
+          "from": [
+            -0.625,
+            -0.625,
+            -0.625
+          ],
+          "to": [
+            0.625,
+            0.625,
+            0.625
+          ],
+          "pivot": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "inflate": 0.0,
+          "mirror": false,
+          "faces": {
+            "north": {
+              "uv": [
+                43.0,
+                1.0,
+                46.0,
+                4.0
+              ],
+              "rotation": 0
+            },
+            "east": {
+              "uv": [
+                51.0,
+                1.0,
+                54.0,
+                4.0
+              ],
+              "rotation": 0
+            },
+            "south": {
+              "uv": [
+                47.0,
+                1.0,
+                50.0,
+                4.0
+              ],
+              "rotation": 0
+            },
+            "west": {
+              "uv": [
+                55.0,
+                1.0,
+                58.0,
+                4.0
+              ],
+              "rotation": 0
+            },
+            "up": {
+              "uv": [
+                59.0,
+                1.0,
+                62.0,
+                4.0
+              ],
+              "rotation": 0
+            },
+            "down": {
+              "uv": [
+                63.0,
+                1.0,
+                66.0,
+                4.0
+              ],
+              "rotation": 0
+            }
+          }
+        },
+        {
+          "name": "spark",
+          "from": [
+            -0.3437,
+            -0.3281,
+            -0.3438
+          ],
+          "to": [
+            0.3438,
+            0.3281,
+            0.3437
+          ],
+          "pivot": [
+            0.0,
+            -0.7031,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "inflate": 0.0,
+          "mirror": false,
+          "faces": {
+            "north": {
+              "uv": [
+                25.0,
+                1.0,
+                27.0,
+                3.0
+              ],
+              "rotation": 0
+            },
+            "east": {
+              "uv": [
+                31.0,
+                1.0,
+                33.0,
+                3.0
+              ],
+              "rotation": 0
+            },
+            "south": {
+              "uv": [
+                28.0,
+                1.0,
+                30.0,
+                3.0
+              ],
+              "rotation": 0
+            },
+            "west": {
+              "uv": [
+                34.0,
+                1.0,
+                36.0,
+                3.0
+              ],
+              "rotation": 0
+            },
+            "up": {
+              "uv": [
+                37.0,
+                1.0,
+                39.0,
+                3.0
+              ],
+              "rotation": 0
+            },
+            "down": {
+              "uv": [
+                40.0,
+                1.0,
+                42.0,
+                3.0
+              ],
+              "rotation": 0
+            }
+          }
+        }
+      ],
+      "children": [],
+      "anchor": "head",
+      "hidden_by": "helmet",
+      "animation": "orbit",
+      "full_bright": true
+    },
+    {
+      "name": "ember_c",
+      "pivot": [
+        -1.2,
+        -10.4,
+        3.1
+      ],
+      "rotation": [
+        -0.2094,
+        -0.384,
+        0.1396
+      ],
+      "cubes": [
+        {
+          "name": "coal",
+          "from": [
+            -0.575,
+            -0.575,
+            -0.575
+          ],
+          "to": [
+            0.575,
+            0.575,
+            0.575
+          ],
+          "pivot": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "inflate": 0.0,
+          "mirror": false,
+          "faces": {
+            "north": {
+              "uv": [
+                67.0,
+                1.0,
+                70.0,
+                4.0
+              ],
+              "rotation": 0
+            },
+            "east": {
+              "uv": [
+                75.0,
+                1.0,
+                78.0,
+                4.0
+              ],
+              "rotation": 0
+            },
+            "south": {
+              "uv": [
+                71.0,
+                1.0,
+                74.0,
+                4.0
+              ],
+              "rotation": 0
+            },
+            "west": {
+              "uv": [
+                79.0,
+                1.0,
+                82.0,
+                4.0
+              ],
+              "rotation": 0
+            },
+            "up": {
+              "uv": [
+                83.0,
+                1.0,
+                86.0,
+                4.0
+              ],
+              "rotation": 0
+            },
+            "down": {
+              "uv": [
+                87.0,
+                1.0,
+                90.0,
+                4.0
+              ],
+              "rotation": 0
+            }
+          }
+        },
+        {
+          "name": "spark",
+          "from": [
+            -0.3162,
+            -0.3018,
+            -0.3163
+          ],
+          "to": [
+            0.3162,
+            0.3019,
+            0.3163
+          ],
+          "pivot": [
+            0.0,
+            -0.6469,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "inflate": 0.0,
+          "mirror": false,
+          "faces": {
+            "north": {
+              "uv": [
+                25.0,
+                1.0,
+                27.0,
+                3.0
+              ],
+              "rotation": 0
+            },
+            "east": {
+              "uv": [
+                31.0,
+                1.0,
+                33.0,
+                3.0
+              ],
+              "rotation": 0
+            },
+            "south": {
+              "uv": [
+                28.0,
+                1.0,
+                30.0,
+                3.0
+              ],
+              "rotation": 0
+            },
+            "west": {
+              "uv": [
+                34.0,
+                1.0,
+                36.0,
+                3.0
+              ],
+              "rotation": 0
+            },
+            "up": {
+              "uv": [
+                37.0,
+                1.0,
+                39.0,
+                3.0
+              ],
+              "rotation": 0
+            },
+            "down": {
+              "uv": [
+                40.0,
+                1.0,
+                42.0,
+                3.0
+              ],
+              "rotation": 0
+            }
+          }
+        }
+      ],
+      "children": [],
+      "anchor": "head",
+      "hidden_by": "helmet",
+      "animation": "orbit",
+      "full_bright": true
+    },
+    {
+      "name": "ember_d",
+      "pivot": [
+        2.1,
+        -9.7,
+        2.7
+      ],
+      "rotation": [
+        -0.2094,
+        -0.384,
+        0.1396
+      ],
+      "cubes": [
+        {
+          "name": "coal",
+          "from": [
+            -0.625,
+            -0.625,
+            -0.625
+          ],
+          "to": [
+            0.625,
+            0.625,
+            0.625
+          ],
+          "pivot": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "inflate": 0.0,
+          "mirror": false,
+          "faces": {
+            "north": {
+              "uv": [
+                91.0,
+                1.0,
+                94.0,
+                4.0
+              ],
+              "rotation": 0
+            },
+            "east": {
+              "uv": [
+                99.0,
+                1.0,
+                102.0,
+                4.0
+              ],
+              "rotation": 0
+            },
+            "south": {
+              "uv": [
+                95.0,
+                1.0,
+                98.0,
+                4.0
+              ],
+              "rotation": 0
+            },
+            "west": {
+              "uv": [
+                103.0,
+                1.0,
+                106.0,
+                4.0
+              ],
+              "rotation": 0
+            },
+            "up": {
+              "uv": [
+                107.0,
+                1.0,
+                110.0,
+                4.0
+              ],
+              "rotation": 0
+            },
+            "down": {
+              "uv": [
+                111.0,
+                1.0,
+                114.0,
+                4.0
+              ],
+              "rotation": 0
+            }
+          }
+        },
+        {
+          "name": "spark",
+          "from": [
+            -0.3437,
+            -0.3282,
+            -0.3437
+          ],
+          "to": [
+            0.3438,
+            0.3281,
+            0.3438
+          ],
+          "pivot": [
+            0.0,
+            -0.7031,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "inflate": 0.0,
+          "mirror": false,
+          "faces": {
+            "north": {
+              "uv": [
+                25.0,
+                1.0,
+                27.0,
+                3.0
+              ],
+              "rotation": 0
+            },
+            "east": {
+              "uv": [
+                31.0,
+                1.0,
+                33.0,
+                3.0
+              ],
+              "rotation": 0
+            },
+            "south": {
+              "uv": [
+                28.0,
+                1.0,
+                30.0,
+                3.0
+              ],
+              "rotation": 0
+            },
+            "west": {
+              "uv": [
+                34.0,
+                1.0,
+                36.0,
+                3.0
+              ],
+              "rotation": 0
+            },
+            "up": {
+              "uv": [
+                37.0,
+                1.0,
+                39.0,
+                3.0
+              ],
+              "rotation": 0
+            },
+            "down": {
+              "uv": [
+                40.0,
+                1.0,
+                42.0,
+                3.0
+              ],
+              "rotation": 0
+            }
+          }
+        }
+      ],
+      "children": [],
+      "anchor": "head",
+      "hidden_by": "helmet",
+      "animation": "orbit",
+      "full_bright": true
+    }
+  ],
+  "glow_texture": "yggdrasil_origins:textures/visual_parts/blazing_01_floating_coals_glow.png"
+}

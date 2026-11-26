@@ -1,0 +1,805 @@
+{
+  "format_version": 1,
+  "id": "half_giant_03_clan_scarred_pelt",
+  "anchor": "body",
+  "hidden_by": "chest",
+  "animation": "none",
+  "glow": false,
+  "full_bright": false,
+  "skin_colored": false,
+  "detail": false,
+  "double_density": false,
+  "tint_strength": 0.0,
+  "texture": "yggdrasil_origins:textures/visual_parts/half_giant_03_clan_scarred_pelt.png",
+  "texture_width": 128,
+  "texture_height": 128,
+  "groups": [
+    {
+      "name": "brow",
+      "pivot": [
+        0.0,
+        -4.6,
+        -4.1
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "cubes": [
+        {
+          "name": "ridge",
+          "from": [
+            -3.95,
+            -0.675,
+            -0.42
+          ],
+          "to": [
+            3.95,
+            0.675,
+            0.42
+          ],
+          "pivot": [
+            0.0,
+            -0.225,
+            -0.12
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "inflate": 0.0,
+          "mirror": false,
+          "faces": {
+            "north": {
+              "uv": [
+                8.0,
+                9.0,
+                15.0,
+                11.0
+              ],
+              "rotation": 0
+            },
+            "east": {
+              "uv": [
+                8.0,
+                9.0,
+                15.0,
+                11.0
+              ],
+              "rotation": 0
+            },
+            "south": {
+              "uv": [
+                8.0,
+                9.0,
+                15.0,
+                11.0
+              ],
+              "rotation": 0
+            },
+            "west": {
+              "uv": [
+                8.0,
+                9.0,
+                15.0,
+                11.0
+              ],
+              "rotation": 0
+            },
+            "up": {
+              "uv": [
+                8.0,
+                9.0,
+                15.0,
+                11.0
+              ],
+              "rotation": 0
+            },
+            "down": {
+              "uv": [
+                8.0,
+                9.0,
+                15.0,
+                11.0
+              ],
+              "rotation": 0
+            }
+          }
+        },
+        {
+          "name": "arch_r",
+          "from": [
+            -1.225,
+            -0.675,
+            -0.45
+          ],
+          "to": [
+            1.225,
+            0.675,
+            0.45
+          ],
+          "pivot": [
+            -2.825,
+            -0.325,
+            -0.17
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "inflate": 0.0,
+          "mirror": false,
+          "faces": {
+            "north": {
+              "uv": [
+                8.0,
+                9.0,
+                15.0,
+                11.0
+              ],
+              "rotation": 0
+            },
+            "east": {
+              "uv": [
+                8.0,
+                9.0,
+                15.0,
+                11.0
+              ],
+              "rotation": 0
+            },
+            "south": {
+              "uv": [
+                8.0,
+                9.0,
+                15.0,
+                11.0
+              ],
+              "rotation": 0
+            },
+            "west": {
+              "uv": [
+                8.0,
+                9.0,
+                15.0,
+                11.0
+              ],
+              "rotation": 0
+            },
+            "up": {
+              "uv": [
+                8.0,
+                9.0,
+                15.0,
+                11.0
+              ],
+              "rotation": 0
+            },
+            "down": {
+              "uv": [
+                8.0,
+                9.0,
+                15.0,
+                11.0
+              ],
+              "rotation": 0
+            }
+          }
+        },
+        {
+          "name": "arch_l_a",
+          "from": [
+            -0.6,
+            -0.675,
+            -0.45
+          ],
+          "to": [
+            0.6,
+            0.675,
+            0.45
+          ],
+          "pivot": [
+            3.45,
+            -0.325,
+            -0.17
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "inflate": 0.0,
+          "mirror": false,
+          "faces": {
+            "north": {
+              "uv": [
+                8.0,
+                9.0,
+                15.0,
+                11.0
+              ],
+              "rotation": 0
+            },
+            "east": {
+              "uv": [
+                8.0,
+                9.0,
+                15.0,
+                11.0
+              ],
+              "rotation": 0
+            },
+            "south": {
+              "uv": [
+                8.0,
+                9.0,
+                15.0,
+                11.0
+              ],
+              "rotation": 0
+            },
+            "west": {
+              "uv": [
+                8.0,
+                9.0,
+                15.0,
+                11.0
+              ],
+              "rotation": 0
+            },
+            "up": {
+              "uv": [
+                8.0,
+                9.0,
+                15.0,
+                11.0
+              ],
+              "rotation": 0
+            },
+            "down": {
+              "uv": [
+                8.0,
+                9.0,
+                15.0,
+                11.0
+              ],
+              "rotation": 0
+            }
+          }
+        },
+        {
+          "name": "arch_l_b",
+          "from": [
+            -0.4,
+            -0.675,
+            -0.45
+          ],
+          "to": [
+            0.4,
+            0.675,
+            0.45
+          ],
+          "pivot": [
+            1.75,
+            -0.325,
+            -0.17
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "inflate": 0.0,
+          "mirror": false,
+          "faces": {
+            "north": {
+              "uv": [
+                8.0,
+                9.0,
+                15.0,
+                11.0
+              ],
+              "rotation": 0
+            },
+            "east": {
+              "uv": [
+                8.0,
+                9.0,
+                15.0,
+                11.0
+              ],
+              "rotation": 0
+            },
+            "south": {
+              "uv": [
+                8.0,
+                9.0,
+                15.0,
+                11.0
+              ],
+              "rotation": 0
+            },
+            "west": {
+              "uv": [
+                8.0,
+                9.0,
+                15.0,
+                11.0
+              ],
+              "rotation": 0
+            },
+            "up": {
+              "uv": [
+                8.0,
+                9.0,
+                15.0,
+                11.0
+              ],
+              "rotation": 0
+            },
+            "down": {
+              "uv": [
+                8.0,
+                9.0,
+                15.0,
+                11.0
+              ],
+              "rotation": 0
+            }
+          }
+        },
+        {
+          "name": "bridge",
+          "from": [
+            -0.95,
+            -0.425,
+            -0.425
+          ],
+          "to": [
+            0.95,
+            0.425,
+            0.425
+          ],
+          "pivot": [
+            0.0,
+            0.475,
+            -0.175
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "inflate": 0.0,
+          "mirror": false,
+          "faces": {
+            "north": {
+              "uv": [
+                8.0,
+                9.0,
+                15.0,
+                11.0
+              ],
+              "rotation": 0
+            },
+            "east": {
+              "uv": [
+                8.0,
+                9.0,
+                15.0,
+                11.0
+              ],
+              "rotation": 0
+            },
+            "south": {
+              "uv": [
+                8.0,
+                9.0,
+                15.0,
+                11.0
+              ],
+              "rotation": 0
+            },
+            "west": {
+              "uv": [
+                8.0,
+                9.0,
+                15.0,
+                11.0
+              ],
+              "rotation": 0
+            },
+            "up": {
+              "uv": [
+                8.0,
+                9.0,
+                15.0,
+                11.0
+              ],
+              "rotation": 0
+            },
+            "down": {
+              "uv": [
+                8.0,
+                9.0,
+                15.0,
+                11.0
+              ],
+              "rotation": 0
+            }
+          }
+        }
+      ],
+      "children": [],
+      "anchor": "head",
+      "hidden_by": "helmet",
+      "animation": "none",
+      "skin_colored": true
+    },
+    {
+      "name": "pelt_collar",
+      "pivot": [
+        0.0,
+        1.0,
+        0.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "cubes": [
+        {
+          "name": "pelt_top",
+          "from": [
+            -4.45,
+            -1.45,
+            -2.65
+          ],
+          "to": [
+            4.45,
+            1.45,
+            2.65
+          ],
+          "pivot": [
+            0.0,
+            0.15,
+            0.2
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "inflate": 0.0,
+          "mirror": false,
+          "faces": {
+            "north": {
+              "uv": [
+                1.0,
+                1.0,
+                21.0,
+                7.0
+              ],
+              "rotation": 0
+            },
+            "east": {
+              "uv": [
+                43.0,
+                1.0,
+                55.0,
+                7.0
+              ],
+              "rotation": 0
+            },
+            "south": {
+              "uv": [
+                22.0,
+                1.0,
+                42.0,
+                7.0
+              ],
+              "rotation": 0
+            },
+            "west": {
+              "uv": [
+                56.0,
+                1.0,
+                68.0,
+                7.0
+              ],
+              "rotation": 0
+            },
+            "up": {
+              "uv": [
+                69.0,
+                1.0,
+                89.0,
+                13.0
+              ],
+              "rotation": 0
+            },
+            "down": {
+              "uv": [
+                90.0,
+                1.0,
+                110.0,
+                13.0
+              ],
+              "rotation": 0
+            }
+          }
+        },
+        {
+          "name": "belt_strap",
+          "from": [
+            -4.25,
+            -0.65,
+            -0.35
+          ],
+          "to": [
+            4.25,
+            0.65,
+            0.35
+          ],
+          "pivot": [
+            0.0,
+            1.75,
+            -2.2
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "inflate": 0.0,
+          "mirror": false,
+          "faces": {
+            "north": {
+              "uv": [
+                1.0,
+                14.0,
+                20.0,
+                17.0
+              ],
+              "rotation": 0
+            },
+            "east": {
+              "uv": [
+                41.0,
+                14.0,
+                43.0,
+                17.0
+              ],
+              "rotation": 0
+            },
+            "south": {
+              "uv": [
+                21.0,
+                14.0,
+                40.0,
+                17.0
+              ],
+              "rotation": 0
+            },
+            "west": {
+              "uv": [
+                44.0,
+                14.0,
+                46.0,
+                17.0
+              ],
+              "rotation": 0
+            },
+            "up": {
+              "uv": [
+                47.0,
+                14.0,
+                66.0,
+                16.0
+              ],
+              "rotation": 0
+            },
+            "down": {
+              "uv": [
+                67.0,
+                14.0,
+                86.0,
+                16.0
+              ],
+              "rotation": 0
+            }
+          }
+        }
+      ],
+      "children": [],
+      "anchor": "body",
+      "hidden_by": "chest",
+      "animation": "none"
+    },
+    {
+      "name": "back_pelt",
+      "pivot": [
+        0.0,
+        1.4,
+        2.2
+      ],
+      "rotation": [
+        0.1047,
+        0.0,
+        0.0
+      ],
+      "cubes": [
+        {
+          "name": "pelt_fall",
+          "from": [
+            -3.85,
+            -4.3,
+            -0.65
+          ],
+          "to": [
+            3.85,
+            4.3,
+            0.65
+          ],
+          "pivot": [
+            0.0,
+            4.1,
+            0.4
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "inflate": 0.0,
+          "mirror": false,
+          "faces": {
+            "north": {
+              "uv": [
+                87.0,
+                14.0,
+                104.0,
+                33.0
+              ],
+              "rotation": 0
+            },
+            "east": {
+              "uv": [
+                123.0,
+                14.0,
+                126.0,
+                33.0
+              ],
+              "rotation": 0
+            },
+            "south": {
+              "uv": [
+                105.0,
+                14.0,
+                122.0,
+                33.0
+              ],
+              "rotation": 0
+            },
+            "west": {
+              "uv": [
+                1.0,
+                34.0,
+                4.0,
+                53.0
+              ],
+              "rotation": 0
+            },
+            "up": {
+              "uv": [
+                5.0,
+                34.0,
+                22.0,
+                37.0
+              ],
+              "rotation": 0
+            },
+            "down": {
+              "uv": [
+                23.0,
+                34.0,
+                40.0,
+                37.0
+              ],
+              "rotation": 0
+            }
+          }
+        },
+        {
+          "name": "pelt_tip",
+          "from": [
+            -2.8,
+            -1.0,
+            -0.55
+          ],
+          "to": [
+            2.8,
+            1.0,
+            0.55
+          ],
+          "pivot": [
+            0.0,
+            9.0,
+            0.4
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "inflate": 0.0,
+          "mirror": false,
+          "faces": {
+            "north": {
+              "uv": [
+                41.0,
+                34.0,
+                53.0,
+                38.0
+              ],
+              "rotation": 0
+            },
+            "east": {
+              "uv": [
+                67.0,
+                34.0,
+                69.0,
+                38.0
+              ],
+              "rotation": 0
+            },
+            "south": {
+              "uv": [
+                54.0,
+                34.0,
+                66.0,
+                38.0
+              ],
+              "rotation": 0
+            },
+            "west": {
+              "uv": [
+                70.0,
+                34.0,
+                72.0,
+                38.0
+              ],
+              "rotation": 0
+            },
+            "up": {
+              "uv": [
+                73.0,
+                34.0,
+                85.0,
+                36.0
+              ],
+              "rotation": 0
+            },
+            "down": {
+              "uv": [
+                86.0,
+                34.0,
+                98.0,
+                36.0
+              ],
+              "rotation": 0
+            }
+          }
+        }
+      ],
+      "children": [],
+      "anchor": "body",
+      "hidden_by": "chest",
+      "animation": "cape_swing"
+    }
+  ]
+}
