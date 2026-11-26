@@ -118,7 +118,10 @@ public final class ClassManager {
                 // the same choice twice - do nothing, not even a re-grant
                 if (classId.toString().equals(chosen(player).get(layerId.toString()))) return;
                 if (tooOften(player, layerId)) return;
-                choose(player, layerId, classId);
+                if (choose(player, layerId, classId) && pending(player).isEmpty()) {
+                    // All required layers are now picked: hand straight off to the customisation screen
+                    promptCustomise(player, false);
+                }
             }));
 
         ServerPlayNetworking.registerGlobalReceiver(YggPackets.Back.TYPE, (payload, context) ->
@@ -459,17 +462,14 @@ public final class ClassManager {
         return Optional.empty();
     }
 
-    /** Opens the customisation wardrobe for the player (via /ygg look or /ygg skin gui). */
+    /**
+     * Opens the customisation wardrobe for the player.
+     * {@code forced == true}: opened on demand via {@code /ygg look} or {@code /ygg skin gui}.
+     * {@code forced == false}: post-origin onboarding step right after choosing origin (and path).
+     */
     public static void promptCustomise(ServerPlayer player, boolean forced) {
         if (!org.origins_yggdrasil.yggdrasil_origins.visual.VisualStyle.EDITABLE) return;
         if (!canTalk(player, YggPackets.Customise.TYPE)) return;
-        String origin = org.origins_yggdrasil.yggdrasil_origins.visual.StyleManager.currentOriginPath(player);
-        boolean hasSkins = !org.origins_yggdrasil.yggdrasil_origins.visual.SkinCatalog.forOrigin(origin).isEmpty();
-        boolean hasParts = !org.origins_yggdrasil.yggdrasil_origins.visual.Visuals
-            .of(player.getUUID()).parts().isEmpty();
-        if (!forced && !hasParts && !hasSkins) {
-            return;
-        }
         syncNow(player);
         org.origins_yggdrasil.yggdrasil_origins.visual.Visuals.sendSelf(player);
         ServerPlayNetworking.send(player, new YggPackets.Customise(forced));

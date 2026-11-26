@@ -10,6 +10,7 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.HumanoidArm;
 import org.origins_yggdrasil.yggdrasil_origins.YggdrasilOrigins;
+import org.origins_yggdrasil.yggdrasil_origins.client.gui.GuiIcons;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -158,9 +159,9 @@ public final class ClientHud {
 
         if (drawn.isEmpty() && drawnMarks.isEmpty()) return;
 
-        int width = 82;
-        int height = 6;
-        int row = height + 13;
+        int width = 88;
+        int height = 7;
+        int row = height + 14;
         // Never overlap the offhand slot on the left of the hotbar when holding an offhand item
         boolean offhandOnLeft = !minecraft.player.getOffhandItem().isEmpty()
             && minecraft.player.getMainArm() == HumanoidArm.RIGHT;
@@ -222,8 +223,11 @@ public final class ClientHud {
             int filled = (int) (width * fill);
             if (filled > 0) {
                 graphics.fill(x, y, x + filled, y + height, alpha(color, 0.92f * in));
-                graphics.fill(x, y, x + filled, y + 1, alpha(lighten(color), 0.90f * in));
-                graphics.fill(x, y + height - 1, x + filled, y + height, alpha(darken(color), 0.75f * in));
+                graphics.fill(x, y, x + filled, y + 1, alpha(lighten(color), 0.92f * in));
+                graphics.fill(x, y + height - 1, x + filled, y + height, alpha(darken(color), 0.78f * in));
+                if (filled >= 3 && filled < width) {
+                    graphics.fill(x + filled - 2, y, x + filled, y + height, alpha(0xFFFFFF, 0.45f * in));
+                }
             }
             if (anim.flash > 0.01f) {
                 graphics.fill(x - 1, y - 1, x + width + 1, y + height + 1,
@@ -244,7 +248,7 @@ public final class ClientHud {
 
         // Render active conditional status pills stacked cleanly above the bars
         if (!drawnMarks.isEmpty()) {
-            int pillH = 13;
+            int pillH = 16;
             int pillGap = 3;
             int maxPills = Math.min(drawnMarks.size(), 5);
             int py = (drawn.isEmpty() ? graphics.guiHeight() - 28 : barsTop - 4) - maxPills * (pillH + pillGap);
@@ -260,33 +264,42 @@ public final class ClientHud {
 
                 int sense = ClientClasses.powerSense(id);
                 int accent = sense > 0 ? RGB_GAIN : sense < 0 ? RGB_COST : RGB_MIXED;
-                String glyph = sense > 0 ? "+" : sense < 0 ? "!" : "~";
                 String name = Component.translatable("power." + id.getNamespace() + "." + id.getPath() + ".name").getString();
-                int maxTextW = width + 24;
+                int maxTextW = width + 28;
                 if (minecraft.font.width(name) > maxTextW) {
                     name = minecraft.font.plainSubstrByWidth(name, maxTextW - 5) + "…";
                 }
-                int pillW = Math.max(width, minecraft.font.width(name) + 18);
+                int pillW = Math.max(width, minecraft.font.width(name) + 25);
                 int px = Math.max(6, x + width - pillW);
                 int slide = (int) ((1f - in) * 6f);
                 px -= slide;
 
-                float borderBoost = sense < 0 ? (0.45f + 0.45f * dangerPulse) : 0.42f;
+                float borderBoost = sense < 0 ? (0.48f + 0.45f * dangerPulse) : 0.46f;
                 // Rounded pill backdrop
-                graphics.fill(px + 1, py, px + pillW - 1, py + pillH, alpha(RGB_PANEL, 0.84f * in));
-                graphics.fill(px, py + 1, px + pillW, py + pillH - 1, alpha(RGB_PANEL, 0.84f * in));
-                // Subtle sense tint wash
+                graphics.fill(px + 1, py, px + pillW - 1, py + pillH, alpha(RGB_PANEL, 0.88f * in));
+                graphics.fill(px, py + 1, px + pillW, py + pillH - 1, alpha(RGB_PANEL, 0.88f * in));
+                // Subtle sense tint wash + top sheen
                 graphics.fill(px + 2, py + 1, px + pillW - 1, py + pillH - 1,
-                    alpha(accent, (sense < 0 ? 0.10f + 0.06f * dangerPulse : 0.08f) * in));
+                    alpha(accent, (sense < 0 ? 0.11f + 0.06f * dangerPulse : 0.09f) * in));
+                graphics.fill(px + 2, py + 1, px + pillW - 2, py + 2, alpha(0xFFFFFF, 0.05f * in));
                 // Hairline frame + bright left accent bar
                 graphics.fill(px + 1, py, px + pillW - 1, py + 1, alpha(accent, borderBoost * in));
-                graphics.fill(px + 1, py + pillH - 1, px + pillW - 1, py + pillH, alpha(RGB_EDGE, 0.75f * in));
-                graphics.fill(px, py + 1, px + 2, py + pillH - 1, alpha(accent, 0.95f * in));
-                graphics.fill(px + pillW - 1, py + 1, px + pillW, py + pillH - 1, alpha(RGB_EDGE, 0.75f * in));
+                graphics.fill(px + 1, py + pillH - 1, px + pillW - 1, py + pillH, alpha(RGB_EDGE, 0.78f * in));
+                graphics.fill(px, py + 1, px + 2, py + pillH - 1, alpha(accent, 0.96f * in));
+                graphics.fill(px + pillW - 1, py + 1, px + pillW, py + pillH - 1, alpha(RGB_EDGE, 0.78f * in));
 
-                int textAlpha = (int) (0.95f * in * 255f);
-                graphics.drawString(minecraft.font, glyph, px + 5, py + 3, (textAlpha << 24) | accent, false);
-                graphics.drawString(minecraft.font, name, px + 13, py + 3, (textAlpha << 24) | 0xEDF0F8, false);
+                // Crisp 9x9 pixel-art status badge inside subtle icon well
+                int iconX = px + 5;
+                int iconY = py + (pillH - 9) / 2;
+                int iconCol = alpha(accent, 0.96f * in);
+                graphics.fill(iconX - 1, iconY - 1, iconX + 10, iconY + 10, alpha(0x090B12, 0.48f * in));
+                if (sense > 0) GuiIcons.badgeGain(graphics, iconX, iconY, iconCol);
+                else if (sense < 0) GuiIcons.badgeWarn(graphics, iconX, iconY, iconCol);
+                else GuiIcons.badgeMixed(graphics, iconX, iconY, iconCol);
+
+                int textAlpha = (int) (0.96f * in * 255f);
+                graphics.drawString(minecraft.font, name, px + 18, py + (pillH - 8) / 2,
+                    (textAlpha << 24) | 0xEDF0F8, true);
                 py += pillH + pillGap;
             }
         }

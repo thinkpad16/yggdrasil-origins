@@ -130,14 +130,8 @@ public final class CustomVisualModels implements SimpleSynchronousResourceReload
     public record CustomPart(String id, VisualPart.Anchor anchor, HiddenBy hiddenBy, String animation,
                              boolean glow, boolean fullBright, boolean skinColored, boolean detail,
                              float tintStrength, ResourceLocation texture, ResourceLocation glowTexture,
-                             List<BakedGroup> groups) {
-
-        public boolean hasArmGroup() {
-            for (BakedGroup g : groups) {
-                if (g.anchor() == VisualPart.Anchor.ARM) return true;
-            }
-            return false;
-        }
+                             List<BakedGroup> groups, boolean hasHeadGroup, boolean hasBodyGroup,
+                             boolean hasArmGroup, float preferredPreviewYaw) {
     }
 
     // ---------------------------------------------------------------- parsing
@@ -196,8 +190,79 @@ public final class CustomVisualModels implements SimpleSynchronousResourceReload
         }
         if (groups.isEmpty()) return null;
 
+        List<BakedGroup> immutableGroups = List.copyOf(groups);
+        boolean hasHead = false;
+        boolean hasBody = false;
+        boolean hasArm = false;
+        float frontWeight = 0.0F;
+        float backWeight = 0.0F;
+        float armWeight = 0.0F;
+        for (BakedGroup g : immutableGroups) {
+            switch (g.anchor()) {
+                case HEAD -> hasHead = true;
+                case BODY -> hasBody = true;
+                case ARM -> hasArm = true;
+                default -> { }
+            }
+            float[] stats = measureGroupZ(g, 0.0F);
+            if (g.anchor() == VisualPart.Anchor.ARM) {
+                armWeight += stats[0] + stats[1] + stats[2];
+            } else {
+                frontWeight += stats[0];
+                backWeight += stats[1];
+            }
+        }
+        float preferredYaw;
+        if (backWeight > 0.35F && backWeight >= frontWeight * 1.35F) {
+            preferredYaw = 152.0F;
+        } else if (hasArm && armWeight > (frontWeight + backWeight) * 0.85F) {
+            preferredYaw = 40.0F;
+        } else {
+            preferredYaw = 24.0F;
+        }
+
         return new CustomPart(id, anchor, hiddenBy, animation, glow, fullBright, skinColored,
-            detail, tintStrength, texture, glowTexture, List.copyOf(groups));
+            detail, tintStrength, texture, glowTexture, immutableGroups,
+            hasHead, hasBody, hasArm, preferredYaw);
+    }
+
+    /**
+     * Estimates front (-Z), back (+Z), and neutral mass of a baked group in block-units so the
+     * customisation gallery can automatically present back-centric skins (wings, quivers, cloaks,
+     * carapaces, dorsal spines) from a flattering 3/4 rear angle.
+     */
+    private static float[] measureGroupZ(BakedGroup g, float parentZ) {
+        float gz = parentZ + g.pz();
+        float front = 0.0F;
+        float back = 0.0F;
+        float mid = 0.0F;
+        for (BakedCube c : g.cubes()) {
+            float cz = gz + c.pz();
+            float minZ = Float.POSITIVE_INFINITY;
+            float maxZ = Float.NEGATIVE_INFINITY;
+            for (BakedQuad q : c.quads()) {
+                for (float qz : q.z()) {
+                    if (qz < minZ) minZ = qz;
+                    if (qz > maxZ) maxZ = qz;
+                }
+            }
+            float centerZ = (minZ <= maxZ) ? cz + (minZ + maxZ) * 0.5F : cz;
+            float w = Math.max(0.25F, c.quads().size() * 0.25F);
+            if (centerZ > 1.2F / 16.0F) {
+                back += w * (1.0F + Math.min(2.0F, centerZ * 4.0F));
+            } else if (centerZ < -1.0F / 16.0F) {
+                front += w * (1.0F + Math.min(2.0F, -centerZ * 4.0F));
+            } else {
+                mid += w;
+            }
+        }
+        for (BakedGroup child : g.children()) {
+            float[] ch = measureGroupZ(child, gz);
+            front += ch[0];
+            back += ch[1];
+            mid += ch[2];
+        }
+        return new float[]{front, back, mid};
     }
 
     private static BakedGroup parseGroup(JsonObject json, float texW, float texH,
@@ -283,10 +348,17 @@ public final class CustomVisualModels implements SimpleSynchronousResourceReload
         if (!f.has("uv") || !f.get("uv").isJsonArray()) return;
         JsonArray uv = f.getAsJsonArray("uv");
         if (uv.size() < 4) return;
-        float u0 = uv.get(0).getAsFloat() / texW;
-        float v0 = uv.get(1).getAsFloat() / texH;
-        float u1 = uv.get(2).getAsFloat() / texW;
-        float v1 = uv.get(3).getAsFloat() / texH;
+        float rawU0 = uv.get(0).getAsFloat();
+        float rawV0 = uv.get(1).getAsFloat();
+        float rawU1 = uv.get(2).getAsFloat();
+        float rawV1 = uv.get(3).getAsFloat();
+        // Micro-inset UVs inward so OpenGL edge rounding / mipmaps never sample transparent atlas padding
+        float padU = Math.abs(rawU1 - rawU0) >= 0.5F ? 0.03F : 0.0F;
+        float padV = Math.abs(rawV1 - rawV0) >= 0.5F ? 0.03F : 0.0F;
+        float u0 = (rawU0 < rawU1 ? rawU0 + padU : rawU0 - padU) / texW;
+        float v0 = (rawV0 < rawV1 ? rawV0 + padV : rawV0 - padV) / texH;
+        float u1 = (rawU0 < rawU1 ? rawU1 - padU : rawU1 + padU) / texW;
+        float v1 = (rawV0 < rawV1 ? rawV1 - padV : rawV1 + padV) / texH;
         int rot = f.has("rotation") ? Math.floorMod(f.get("rotation").getAsInt(), 360) : 0;
         float[] us = {u0, u1, u1, u0};
         float[] vs = {v0, v0, v1, v1};
@@ -373,11 +445,13 @@ public final class CustomVisualModels implements SimpleSynchronousResourceReload
         }
     }
 
-    /** Renders ARM-anchored groups onto the first-person arm. */
+    /** Renders ARM-anchored groups onto the first-person arm with smooth real-time glow pulse and sway. */
     public static void renderArmFirstPerson(CustomPart part, PoseStack pose, MultiBufferSource buffers,
                                             int light, int overlay, int originTint,
                                             AbstractClientPlayer player, boolean left, boolean chest) {
         String wantedSide = left ? "left" : "right";
+        float age = (net.minecraft.Util.getMillis() % 3_600_000L) / 50.0F;
+        float pulse = 0.78F + 0.22F * (0.5F + 0.5F * Mth.sin(age * 0.08F));
         int count = part.groups().size();
         for (int i = 0; i < count; i++) {
             BakedGroup group = part.groups().get(i);
@@ -385,7 +459,7 @@ public final class CustomVisualModels implements SimpleSynchronousResourceReload
             if (!group.visible(false, chest, false)) continue;
             if (!group.side().isEmpty() && !wantedSide.equals(group.side())) continue;
             renderTopGroup(part, group, i, count, pose, buffers, light, overlay,
-                originTint, 1.0F, player, player.tickCount, 0.0F, 0.0F, 0.0F);
+                originTint, pulse, player, age, 0.0F, 0.0F, 0.0F);
         }
     }
 
@@ -417,12 +491,13 @@ public final class CustomVisualModels implements SimpleSynchronousResourceReload
             int drawColor = 0xFF000000 | (group.fullBright() ? scaleRgb(tint, pulse) : tint);
 
             VertexConsumer base = buffers.getBuffer(RenderType.entityCutoutNoCull(tex));
-            drawCubes(group.cubes(), pose, base, drawLight, overlay, drawColor);
+            drawCubes(group.cubes(), pose, base, drawLight, overlay, drawColor, 0.0F);
 
             if (!group.skinColored() && !group.fullBright() && part.glow() && part.glowTexture() != null) {
                 VertexConsumer lit = buffers.getBuffer(RenderType.entityCutoutNoCull(part.glowTexture()));
                 int glowColor = 0xFF000000 | scaleRgb(0xFFFFFF, Math.min(1.0F, 0.85F + 0.15F * pulse));
-                drawCubes(group.cubes(), pose, lit, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, glowColor);
+                // Push emissive overlay slightly along each face normal to prevent depth Z-fighting
+                drawCubes(group.cubes(), pose, lit, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, glowColor, 0.0025F);
             }
         }
 
@@ -435,7 +510,7 @@ public final class CustomVisualModels implements SimpleSynchronousResourceReload
     }
 
     private static void drawCubes(List<BakedCube> cubes, PoseStack pose, VertexConsumer consumer,
-                                  int light, int overlay, int color) {
+                                  int light, int overlay, int color, float normalOffset) {
         for (BakedCube cube : cubes) {
             pose.pushPose();
             if (cube.px() != 0.0F || cube.py() != 0.0F || cube.pz() != 0.0F) {
@@ -447,8 +522,11 @@ public final class CustomVisualModels implements SimpleSynchronousResourceReload
 
             PoseStack.Pose last = pose.last();
             for (BakedQuad q : cube.quads()) {
+                float ox = normalOffset * q.nx();
+                float oy = normalOffset * q.ny();
+                float oz = normalOffset * q.nz();
                 for (int vi = 0; vi < 4; vi++) {
-                    consumer.addVertex(last, q.x()[vi], q.y()[vi], q.z()[vi])
+                    consumer.addVertex(last, q.x()[vi] + ox, q.y()[vi] + oy, q.z()[vi] + oz)
                         .setColor(color)
                         .setUv(q.u()[vi], q.v()[vi])
                         .setOverlay(overlay)
@@ -572,7 +650,8 @@ public final class CustomVisualModels implements SimpleSynchronousResourceReload
             case "cape_swing" -> {
                 if (depth == 0) {
                     if (ClientVisuals.previewing()) {
-                        pose.mulPose(Axis.XP.rotation(0.06F + Mth.sin(age * 0.062F) * 0.04F));
+                        float runBillow = limbSwingAmount * 0.32F + (player.isCrouching() ? 0.24F : 0.0F);
+                        pose.mulPose(Axis.XP.rotation(0.06F + runBillow + Mth.sin(age * 0.062F) * (0.04F + limbSwingAmount * 0.05F)));
                     } else {
                         double dx = Mth.lerp(partialTick, player.xCloakO, player.xCloak) - Mth.lerp(partialTick, player.xo, player.getX());
                         double dy = Mth.lerp(partialTick, player.yCloakO, player.yCloak) - Mth.lerp(partialTick, player.yo, player.getY());

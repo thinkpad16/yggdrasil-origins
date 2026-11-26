@@ -19,7 +19,7 @@ import java.util.Optional;
 import java.util.Set;
 
 /**
- * Shared registry of all unlockable Blockbench customization skins (25 origins × 5 variants = 125).
+ * Shared registry of all unlockable Blockbench customization skins across all 25 origins.
  * <p>
  * Loaded from the mod's bundled {@code data/yggdrasil_origins/skins_catalog.json} on both server
  * and client so unlock commands, server validation, and the Customise GUI always agree.
@@ -108,6 +108,15 @@ public final class SkinCatalog {
 
     public static Set<String> origins() {
         return Collections.unmodifiableSet(BY_ORIGIN.keySet());
+    }
+
+    /** Highest variant index present in the catalog (e.g. {@code 10}). */
+    public static int maxIndex() {
+        int max = 1;
+        for (Entry e : BY_ID.values()) {
+            if (e.index() > max) max = e.index();
+        }
+        return max;
     }
 
     /** Extracts the short origin path (e.g. {@code "elf"}) from {@code "yggdrasil_origins:elf"} or {@code "elf"}. */

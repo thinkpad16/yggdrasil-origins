@@ -1,0 +1,525 @@
+{
+  "format_version": 1,
+  "id": "lunaris_06_vertical_crescent",
+  "anchor": "head",
+  "hidden_by": "helmet",
+  "animation": "bob",
+  "glow": true,
+  "full_bright": false,
+  "skin_colored": false,
+  "detail": false,
+  "double_density": false,
+  "tint_strength": 0.0,
+  "texture": "yggdrasil_origins:textures/visual_parts/lunaris_06_vertical_crescent.png",
+  "texture_width": 128,
+  "texture_height": 128,
+  "groups": [
+    {
+      "name": "crescent_back",
+      "pivot": [
+        0.0,
+        -6.2,
+        4.55
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "cubes": [
+        {
+          "name": "arc_top",
+          "from": [
+            -1.1,
+            -0.275,
+            -0.225
+          ],
+          "to": [
+            1.1,
+            0.275,
+            0.225
+          ],
+          "pivot": [
+            0.3,
+            -2.5,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.32
+          ],
+          "inflate": 0.0,
+          "mirror": false,
+          "faces": {
+            "north": {
+              "uv": [
+                49.0,
+                1.0,
+                58.0,
+                4.0
+              ],
+              "rotation": 0
+            },
+            "east": {
+              "uv": [
+                11.0,
+                11.0,
+                14.0,
+                14.0
+              ],
+              "rotation": 0
+            },
+            "south": {
+              "uv": [
+                59.0,
+                1.0,
+                68.0,
+                4.0
+              ],
+              "rotation": 0
+            },
+            "west": {
+              "uv": [
+                15.0,
+                11.0,
+                18.0,
+                14.0
+              ],
+              "rotation": 0
+            },
+            "up": {
+              "uv": [
+                69.0,
+                1.0,
+                78.0,
+                4.0
+              ],
+              "rotation": 0
+            },
+            "down": {
+              "uv": [
+                79.0,
+                1.0,
+                88.0,
+                4.0
+              ],
+              "rotation": 0
+            }
+          }
+        },
+        {
+          "name": "arc_hi",
+          "from": [
+            -0.325,
+            -0.95,
+            -0.225
+          ],
+          "to": [
+            0.325,
+            0.95,
+            0.225
+          ],
+          "pivot": [
+            -1.1,
+            -1.4,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.35
+          ],
+          "inflate": 0.0,
+          "mirror": false,
+          "faces": {
+            "north": {
+              "uv": [
+                17.0,
+                1.0,
+                20.0,
+                9.0
+              ],
+              "rotation": 0
+            },
+            "east": {
+              "uv": [
+                25.0,
+                1.0,
+                28.0,
+                9.0
+              ],
+              "rotation": 0
+            },
+            "south": {
+              "uv": [
+                21.0,
+                1.0,
+                24.0,
+                9.0
+              ],
+              "rotation": 0
+            },
+            "west": {
+              "uv": [
+                29.0,
+                1.0,
+                32.0,
+                9.0
+              ],
+              "rotation": 0
+            },
+            "up": {
+              "uv": [
+                19.0,
+                11.0,
+                22.0,
+                14.0
+              ],
+              "rotation": 0
+            },
+            "down": {
+              "uv": [
+                23.0,
+                11.0,
+                26.0,
+                14.0
+              ],
+              "rotation": 0
+            }
+          }
+        },
+        {
+          "name": "arc_mid",
+          "from": [
+            -0.375,
+            -1.1,
+            -0.225
+          ],
+          "to": [
+            0.375,
+            1.1,
+            0.225
+          ],
+          "pivot": [
+            -1.65,
+            0.2,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "inflate": 0.0,
+          "mirror": false,
+          "faces": {
+            "north": {
+              "uv": [
+                1.0,
+                1.0,
+                4.0,
+                10.0
+              ],
+              "rotation": 0
+            },
+            "east": {
+              "uv": [
+                9.0,
+                1.0,
+                12.0,
+                10.0
+              ],
+              "rotation": 0
+            },
+            "south": {
+              "uv": [
+                5.0,
+                1.0,
+                8.0,
+                10.0
+              ],
+              "rotation": 0
+            },
+            "west": {
+              "uv": [
+                13.0,
+                1.0,
+                16.0,
+                10.0
+              ],
+              "rotation": 0
+            },
+            "up": {
+              "uv": [
+                27.0,
+                11.0,
+                30.0,
+                14.0
+              ],
+              "rotation": 0
+            },
+            "down": {
+              "uv": [
+                31.0,
+                11.0,
+                34.0,
+                14.0
+              ],
+              "rotation": 0
+            }
+          }
+        },
+        {
+          "name": "arc_lo",
+          "from": [
+            -0.325,
+            -0.95,
+            -0.225
+          ],
+          "to": [
+            0.325,
+            0.95,
+            0.225
+          ],
+          "pivot": [
+            -1.1,
+            1.8,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            -0.35
+          ],
+          "inflate": 0.0,
+          "mirror": false,
+          "faces": {
+            "north": {
+              "uv": [
+                33.0,
+                1.0,
+                36.0,
+                9.0
+              ],
+              "rotation": 0
+            },
+            "east": {
+              "uv": [
+                41.0,
+                1.0,
+                44.0,
+                9.0
+              ],
+              "rotation": 0
+            },
+            "south": {
+              "uv": [
+                37.0,
+                1.0,
+                40.0,
+                9.0
+              ],
+              "rotation": 0
+            },
+            "west": {
+              "uv": [
+                45.0,
+                1.0,
+                48.0,
+                9.0
+              ],
+              "rotation": 0
+            },
+            "up": {
+              "uv": [
+                35.0,
+                11.0,
+                38.0,
+                14.0
+              ],
+              "rotation": 0
+            },
+            "down": {
+              "uv": [
+                39.0,
+                11.0,
+                42.0,
+                14.0
+              ],
+              "rotation": 0
+            }
+          }
+        },
+        {
+          "name": "arc_bot",
+          "from": [
+            -1.1,
+            -0.275,
+            -0.225
+          ],
+          "to": [
+            1.1,
+            0.275,
+            0.225
+          ],
+          "pivot": [
+            0.3,
+            2.8,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            -0.32
+          ],
+          "inflate": 0.0,
+          "mirror": false,
+          "faces": {
+            "north": {
+              "uv": [
+                89.0,
+                1.0,
+                98.0,
+                4.0
+              ],
+              "rotation": 0
+            },
+            "east": {
+              "uv": [
+                43.0,
+                11.0,
+                46.0,
+                14.0
+              ],
+              "rotation": 0
+            },
+            "south": {
+              "uv": [
+                99.0,
+                1.0,
+                108.0,
+                4.0
+              ],
+              "rotation": 0
+            },
+            "west": {
+              "uv": [
+                47.0,
+                11.0,
+                50.0,
+                14.0
+              ],
+              "rotation": 0
+            },
+            "up": {
+              "uv": [
+                109.0,
+                1.0,
+                118.0,
+                4.0
+              ],
+              "rotation": 0
+            },
+            "down": {
+              "uv": [
+                1.0,
+                11.0,
+                10.0,
+                14.0
+              ],
+              "rotation": 0
+            }
+          }
+        },
+        {
+          "name": "orb_star",
+          "from": [
+            -0.425,
+            -0.425,
+            -0.275
+          ],
+          "to": [
+            0.425,
+            0.425,
+            0.275
+          ],
+          "pivot": [
+            1.4,
+            -0.2,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.785
+          ],
+          "inflate": 0.0,
+          "mirror": false,
+          "faces": {
+            "north": {
+              "uv": [
+                51.0,
+                11.0,
+                54.0,
+                14.0
+              ],
+              "rotation": 0
+            },
+            "east": {
+              "uv": [
+                59.0,
+                11.0,
+                62.0,
+                14.0
+              ],
+              "rotation": 0
+            },
+            "south": {
+              "uv": [
+                55.0,
+                11.0,
+                58.0,
+                14.0
+              ],
+              "rotation": 0
+            },
+            "west": {
+              "uv": [
+                63.0,
+                11.0,
+                66.0,
+                14.0
+              ],
+              "rotation": 0
+            },
+            "up": {
+              "uv": [
+                67.0,
+                11.0,
+                70.0,
+                14.0
+              ],
+              "rotation": 0
+            },
+            "down": {
+              "uv": [
+                71.0,
+                11.0,
+                74.0,
+                14.0
+              ],
+              "rotation": 0
+            }
+          }
+        }
+      ],
+      "children": [],
+      "anchor": "head",
+      "hidden_by": "helmet",
+      "animation": "bob",
+      "full_bright": true
+    }
+  ],
+  "glow_texture": "yggdrasil_origins:textures/visual_parts/lunaris_06_vertical_crescent_glow.png"
+}

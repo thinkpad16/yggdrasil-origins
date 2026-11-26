@@ -61,13 +61,20 @@ public class YggdrasilOriginsClient implements ClientModInitializer {
         ClientPlayNetworking.registerGlobalReceiver(YggPackets.Customise.TYPE, (payload, context) ->
             context.client().execute(() -> {
                 if (org.origins_yggdrasil.yggdrasil_origins.visual.VisualStyle.EDITABLE) {
-                    context.client().setScreen(
-                        org.origins_yggdrasil.yggdrasil_origins.client.gui.CustomiseScreen.create());
+                    boolean onboarding = !payload.forced();
+                    context.client().setScreen(onboarding
+                        ? org.origins_yggdrasil.yggdrasil_origins.client.gui.CustomiseScreen.createOnboarding()
+                        : org.origins_yggdrasil.yggdrasil_origins.client.gui.CustomiseScreen.create());
                 }
             }));
 
         ClientPlayNetworking.registerGlobalReceiver(YggPackets.Visuals.TYPE, (payload, context) ->
-            context.client().execute(() -> ClientVisuals.accept(payload.json())));
+            context.client().execute(() -> {
+                ClientVisuals.accept(payload.json());
+                if (context.client().screen instanceof org.origins_yggdrasil.yggdrasil_origins.client.gui.CustomiseScreen custom) {
+                    custom.synced();
+                }
+            }));
         org.origins_yggdrasil.yggdrasil_origins.visual.VisualSource.bindClient(ClientVisuals::raw);
         VisualToggle.register();
         ClassScreenKey.register();

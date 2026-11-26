@@ -28,11 +28,11 @@ import java.util.Set;
  *   <li>{@code /ygg skin gui} — opens your own customisation wardrobe</li>
  *   <li>{@code /ygg skin list [player]} — shows unlocked skins and active skin</li>
  *   <li>{@code /ygg skin unlock <players> <skin_id>} (OP 2)</li>
- *   <li>{@code /ygg skin unlock <players> <origin> <1..5>} (OP 2)</li>
+ *   <li>{@code /ygg skin unlock <players> <origin> <1..10>} (OP 2)</li>
  *   <li>{@code /ygg skin unlock <players> origin <origin>} (OP 2)</li>
  *   <li>{@code /ygg skin unlock <players> all} (OP 2)</li>
- *   <li>{@code /ygg skin lock <players> <skin_id | origin <origin> | <origin> <1..5> | all>} (OP 2)</li>
- *   <li>{@code /ygg skin equip <players> <standard | skin_id | <origin> <1..5>>} (OP 2)</li>
+ *   <li>{@code /ygg skin lock <players> <skin_id | origin <origin> | <origin> <1..10> | all>} (OP 2)</li>
+ *   <li>{@code /ygg skin equip <players> <standard | skin_id | <origin> <1..10>>} (OP 2)</li>
  * </ul>
  */
 public final class SkinCommands {
@@ -48,8 +48,12 @@ public final class SkinCommands {
             all.addAll(SkinCatalog.allIds());
             return SharedSuggestionProvider.suggest(all, builder);
         };
-        SuggestionProvider<CommandSourceStack> variantNumbers = (ctx, builder) ->
-            SharedSuggestionProvider.suggest(List.of("1", "2", "3", "4", "5"), builder);
+        int maxVariant = Math.max(10, SkinCatalog.maxIndex());
+        SuggestionProvider<CommandSourceStack> variantNumbers = (ctx, builder) -> {
+            List<String> nums = new ArrayList<>(maxVariant);
+            for (int i = 1; i <= maxVariant; i++) nums.add(Integer.toString(i));
+            return SharedSuggestionProvider.suggest(nums, builder);
+        };
 
         return Commands.literal("skin")
             .then(Commands.literal("gui")
@@ -76,7 +80,7 @@ public final class SkinCommands {
                         .executes(ctx -> unlockSingle(ctx.getSource(),
                             EntityArgument.getPlayers(ctx, "players"),
                             StringArgumentType.getString(ctx, "target"), null))
-                        .then(Commands.argument("variant", IntegerArgumentType.integer(1, 5)).suggests(variantNumbers)
+                        .then(Commands.argument("variant", IntegerArgumentType.integer(1, maxVariant)).suggests(variantNumbers)
                             .executes(ctx -> unlockSingle(ctx.getSource(),
                                 EntityArgument.getPlayers(ctx, "players"),
                                 StringArgumentType.getString(ctx, "target"),
@@ -95,7 +99,7 @@ public final class SkinCommands {
                         .executes(ctx -> lockSingle(ctx.getSource(),
                             EntityArgument.getPlayers(ctx, "players"),
                             StringArgumentType.getString(ctx, "target"), null))
-                        .then(Commands.argument("variant", IntegerArgumentType.integer(1, 5)).suggests(variantNumbers)
+                        .then(Commands.argument("variant", IntegerArgumentType.integer(1, maxVariant)).suggests(variantNumbers)
                             .executes(ctx -> lockSingle(ctx.getSource(),
                                 EntityArgument.getPlayers(ctx, "players"),
                                 StringArgumentType.getString(ctx, "target"),
@@ -109,7 +113,7 @@ public final class SkinCommands {
                         .executes(ctx -> equipSkin(ctx.getSource(),
                             EntityArgument.getPlayers(ctx, "players"),
                             StringArgumentType.getString(ctx, "target"), null))
-                        .then(Commands.argument("variant", IntegerArgumentType.integer(1, 5)).suggests(variantNumbers)
+                        .then(Commands.argument("variant", IntegerArgumentType.integer(1, maxVariant)).suggests(variantNumbers)
                             .executes(ctx -> equipSkin(ctx.getSource(),
                                 EntityArgument.getPlayers(ctx, "players"),
                                 StringArgumentType.getString(ctx, "target"),

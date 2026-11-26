@@ -9,8 +9,9 @@ import net.minecraft.util.Mth;
 import net.minecraft.Util;
 
 /**
- * A search field in the screen style: its own frame, a lens icon, a clickable clear button
- * and a smooth focus highlight instead of the vanilla grey border.
+ * A search field in the screen style: its own frame, a crisp 10x10 magnifying lens icon,
+ * a subtle Ctrl+F hint pill when unfocused, a clickable pixel-art clear button, and a smooth
+ * focus highlight instead of the vanilla grey border.
  */
 public class YggSearchBox extends EditBox {
 
@@ -28,7 +29,7 @@ public class YggSearchBox extends EditBox {
     /** The coordinates are the frame; the text field sits inside, leaving room for lens and clear button. */
     @SuppressWarnings("this-escape")
     public YggSearchBox(Font font, int x, int y, int width, int height, Component message) {
-        super(font, x + 16, y + (height - 8) / 2, Math.max(24, width - 32), 8, message);
+        super(font, x + 21, y + (height - 8) / 2, Math.max(24, width - 39), 8, message);
         this.frameX = x;
         this.frameY = y;
         this.frameW = width;
@@ -43,7 +44,7 @@ public class YggSearchBox extends EditBox {
 
     private boolean overClear(double mouseX, double mouseY) {
         if (getValue().isEmpty()) return false;
-        int cx = frameX + frameW - 14;
+        int cx = frameX + frameW - 17;
         return mouseX >= cx && mouseX <= frameX + frameW && mouseY >= frameY && mouseY <= frameY + frameH;
     }
 
@@ -74,15 +75,6 @@ public class YggSearchBox extends EditBox {
         graphics.fill(x1 - 1, y0 + 1, x1, y1 - 1, color);
     }
 
-    /** The lens is a few fills, so no texture is needed. */
-    private void lens(GuiGraphics graphics, int x, int y, int color) {
-        graphics.fill(x + 1, y, x + 4, y + 1, color);
-        graphics.fill(x + 1, y + 4, x + 4, y + 5, color);
-        graphics.fill(x, y + 1, x + 1, y + 4, color);
-        graphics.fill(x + 4, y + 1, x + 5, y + 4, color);
-        graphics.fill(x + 5, y + 5, x + 7, y + 7, color);
-    }
-
     @Override
     public void renderWidget(GuiGraphics graphics, int mouseX, int mouseY, float delta) {
         long now = Util.getMillis();
@@ -96,31 +88,53 @@ public class YggSearchBox extends EditBox {
         int x1 = frameX + frameW;
         int y1 = frameY + frameH;
 
-        graphics.fill(x0 + 1, y0, x1 - 1, y1, alpha(0x0B0D15, 0.78f));
-        graphics.fill(x0, y0 + 1, x0 + 1, y1 - 1, alpha(0x0B0D15, 0.78f));
-        graphics.fill(x1 - 1, y0 + 1, x1, y1 - 1, alpha(0x0B0D15, 0.78f));
+        graphics.fill(x0 + 1, y0, x1 - 1, y1, alpha(0x0B0D15, 0.82f + 0.08f * focus));
+        graphics.fill(x0, y0 + 1, x0 + 1, y1 - 1, alpha(0x0B0D15, 0.82f + 0.08f * focus));
+        graphics.fill(x1 - 1, y0 + 1, x1, y1 - 1, alpha(0x0B0D15, 0.82f + 0.08f * focus));
+        if (focus > 0.02f) {
+            graphics.fill(x0 + 2, y0 + 1, x1 - 2, y0 + 2, alpha(ClassSelectScreen.RGB_ACCENT2, 0.25f * focus));
+        }
         frame(graphics, x0, y0, x1, y1,
-            alpha(focus > 0.02f ? ClassSelectScreen.RGB_ACCENT2 : ClassSelectScreen.RGB_EDGE, 0.52f + 0.45f * focus));
-        lens(graphics, x0 + 5, y0 + (y1 - y0 - 7) / 2,
-            alpha(focus > 0.02f ? ClassSelectScreen.RGB_ACCENT2 : ClassSelectScreen.RGB_DIM, 0.65f + 0.35f * focus));
+            alpha(focus > 0.02f ? ClassSelectScreen.RGB_ACCENT2 : ClassSelectScreen.RGB_EDGE, 0.56f + 0.42f * focus));
 
+        // Larger crisp 10x10 magnifying lens icon
+        GuiIcons.searchLens(graphics, x0 + 6, y0 + (frameH - 10) / 2,
+            alpha(focus > 0.02f ? ClassSelectScreen.RGB_ACCENT2 : ClassSelectScreen.RGB_DIM, 0.72f + 0.28f * focus));
+
+        var font = Minecraft.getInstance().font;
         if (placeholder != null && getValue().isEmpty()) {
-            graphics.drawString(Minecraft.getInstance().font, placeholder,
-                getX(), getY(), alpha(ClassSelectScreen.RGB_DIM, 0.45f + 0.18f * focus), false);
+            boolean showHintPill = frameW >= 152 && focus < 0.5f;
+            int maxPlaceholderW = width - (showHintPill ? 36 : 2);
+            String ph = placeholder.getString();
+            if (font.width(ph) > maxPlaceholderW) {
+                ph = font.plainSubstrByWidth(ph, Math.max(8, maxPlaceholderW - 6)) + "…";
+            }
+            graphics.drawString(font, ph,
+                getX(), getY(), alpha(ClassSelectScreen.RGB_DIM, 0.48f + 0.18f * focus), false);
+
+            if (showHintPill) {
+                float pillA = 1f - focus * 2f;
+                String hint = "Ctrl+F";
+                int pw = font.width(hint) + 6;
+                int px = x1 - pw - 4;
+                int py = y0 + (frameH - 12) / 2;
+                graphics.fill(px, py, px + pw, py + 12, alpha(ClassSelectScreen.RGB_CARD, 0.80f * pillA));
+                frame(graphics, px, py, px + pw, py + 12, alpha(ClassSelectScreen.RGB_EDGE, 0.75f * pillA));
+                graphics.drawString(font, hint, px + 3, py + 2, alpha(ClassSelectScreen.RGB_DIM, 0.72f * pillA), false);
+            }
         }
 
         super.renderWidget(graphics, mouseX, mouseY, delta);
 
-        // Clickable clear button when the query is non-empty
+        // Clickable pixel-art clear button when the query is non-empty
         if (!getValue().isEmpty()) {
-            int cx = x1 - 13;
-            int cy = y0 + (frameH - 10) / 2;
+            int cx = x1 - 15;
+            int cy = y0 + (frameH - 13) / 2;
             if (clearHover > 0.02f) {
-                graphics.fill(cx, cy, cx + 10, cy + 10, alpha(ClassSelectScreen.RGB_ACCENT2, 0.22f * clearHover));
+                graphics.fill(cx, cy, cx + 13, cy + 13, alpha(ClassSelectScreen.RGB_ACCENT2, 0.24f * clearHover));
             }
             int crossCol = clearHover > 0.02f ? ClassSelectScreen.RGB_TEXT : ClassSelectScreen.RGB_DIM;
-            graphics.drawString(Minecraft.getInstance().font, "×", cx + 2, cy + 1,
-                alpha(crossCol, 0.75f + 0.25f * clearHover), false);
+            GuiIcons.closeX(graphics, cx + 2, cy + 2, alpha(crossCol, 0.78f + 0.22f * clearHover));
         }
     }
 }

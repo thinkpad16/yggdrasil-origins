@@ -91,12 +91,13 @@ public class VisualPartsLayer extends RenderLayer<AbstractClientPlayer, PlayerMo
 
         // the picker portrait never ticks, so its age stands still and every element froze;
         // there the clock runs on real time instead (twenty ticks a second, as in the world)
-        if (ClientVisuals.previewing()) age = (net.minecraft.Util.getMillis() % 3_600_000L) / 50.0F;
+        boolean previewing = ClientVisuals.previewing();
+        if (previewing) age = (net.minecraft.Util.getMillis() % 3_600_000L) / 50.0F;
 
         double distance = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition()
             .distanceToSqr(player.getX(), player.getY(), player.getZ());
-        if (distance > ANY_DISTANCE_SQR) return;
-        boolean details = distance <= DETAIL_DISTANCE_SQR;
+        if (!previewing && distance > ANY_DISTANCE_SQR) return;
+        boolean details = previewing || distance <= DETAIL_DISTANCE_SQR;
 
         // glowing parts breathe slightly - one factor per frame, no extra maths
         float pulse = 0.78F + 0.22F * (0.5F + 0.5F * Mth.sin(age * 0.08F));

@@ -1,0 +1,923 @@
+{
+  "format_version": 1,
+  "id": "orc_06_jaw_piercings",
+  "anchor": "head",
+  "hidden_by": "helmet",
+  "animation": "none",
+  "glow": false,
+  "full_bright": false,
+  "skin_colored": false,
+  "detail": false,
+  "double_density": false,
+  "tint_strength": 0.0,
+  "texture": "yggdrasil_origins:textures/visual_parts/orc_06_jaw_piercings.png",
+  "texture_width": 128,
+  "texture_height": 128,
+  "groups": [
+    {
+      "name": "tusk_right",
+      "pivot": [
+        -1.75,
+        -0.8,
+        -4.2
+      ],
+      "rotation": [
+        0.1745,
+        0.0,
+        -0.1047
+      ],
+      "cubes": [
+        {
+          "name": "base_r",
+          "from": [
+            -0.46,
+            -0.693,
+            -0.45
+          ],
+          "to": [
+            0.46,
+            0.693,
+            0.45
+          ],
+          "pivot": [
+            0.0,
+            -0.193,
+            -0.13
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "inflate": 0.0,
+          "mirror": false,
+          "faces": {
+            "north": {
+              "uv": [
+                1.0,
+                1.0,
+                5.0,
+                7.0
+              ],
+              "rotation": 0
+            },
+            "east": {
+              "uv": [
+                11.0,
+                1.0,
+                15.0,
+                7.0
+              ],
+              "rotation": 0
+            },
+            "south": {
+              "uv": [
+                6.0,
+                1.0,
+                10.0,
+                7.0
+              ],
+              "rotation": 0
+            },
+            "west": {
+              "uv": [
+                16.0,
+                1.0,
+                20.0,
+                7.0
+              ],
+              "rotation": 0
+            },
+            "up": {
+              "uv": [
+                41.0,
+                1.0,
+                45.0,
+                5.0
+              ],
+              "rotation": 0
+            },
+            "down": {
+              "uv": [
+                46.0,
+                1.0,
+                50.0,
+                5.0
+              ],
+              "rotation": 0
+            }
+          }
+        },
+        {
+          "name": "tip_r",
+          "from": [
+            -0.3128,
+            -0.441,
+            -0.35
+          ],
+          "to": [
+            0.3128,
+            0.441,
+            0.35
+          ],
+          "pivot": [
+            0.0,
+            -1.159,
+            -0.13
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "inflate": 0.0,
+          "mirror": false,
+          "faces": {
+            "north": {
+              "uv": [
+                81.0,
+                1.0,
+                84.0,
+                5.0
+              ],
+              "rotation": 0
+            },
+            "east": {
+              "uv": [
+                89.0,
+                1.0,
+                92.0,
+                5.0
+              ],
+              "rotation": 0
+            },
+            "south": {
+              "uv": [
+                85.0,
+                1.0,
+                88.0,
+                5.0
+              ],
+              "rotation": 0
+            },
+            "west": {
+              "uv": [
+                93.0,
+                1.0,
+                96.0,
+                5.0
+              ],
+              "rotation": 0
+            },
+            "up": {
+              "uv": [
+                93.0,
+                8.0,
+                96.0,
+                11.0
+              ],
+              "rotation": 0
+            },
+            "down": {
+              "uv": [
+                97.0,
+                8.0,
+                100.0,
+                11.0
+              ],
+              "rotation": 0
+            }
+          }
+        }
+      ],
+      "children": [],
+      "anchor": "head",
+      "hidden_by": "helmet",
+      "animation": "none"
+    },
+    {
+      "name": "tusk_left",
+      "pivot": [
+        1.75,
+        -0.8,
+        -4.2
+      ],
+      "rotation": [
+        0.1745,
+        0.0,
+        0.1047
+      ],
+      "cubes": [
+        {
+          "name": "base_l",
+          "from": [
+            -0.46,
+            -0.693,
+            -0.45
+          ],
+          "to": [
+            0.46,
+            0.693,
+            0.45
+          ],
+          "pivot": [
+            0.0,
+            -0.193,
+            -0.13
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "inflate": 0.0,
+          "mirror": false,
+          "faces": {
+            "north": {
+              "uv": [
+                21.0,
+                1.0,
+                25.0,
+                7.0
+              ],
+              "rotation": 0
+            },
+            "east": {
+              "uv": [
+                31.0,
+                1.0,
+                35.0,
+                7.0
+              ],
+              "rotation": 0
+            },
+            "south": {
+              "uv": [
+                26.0,
+                1.0,
+                30.0,
+                7.0
+              ],
+              "rotation": 0
+            },
+            "west": {
+              "uv": [
+                36.0,
+                1.0,
+                40.0,
+                7.0
+              ],
+              "rotation": 0
+            },
+            "up": {
+              "uv": [
+                51.0,
+                1.0,
+                55.0,
+                5.0
+              ],
+              "rotation": 0
+            },
+            "down": {
+              "uv": [
+                56.0,
+                1.0,
+                60.0,
+                5.0
+              ],
+              "rotation": 0
+            }
+          }
+        },
+        {
+          "name": "tip_l",
+          "from": [
+            -0.3128,
+            -0.441,
+            -0.35
+          ],
+          "to": [
+            0.3128,
+            0.441,
+            0.35
+          ],
+          "pivot": [
+            0.0,
+            -1.159,
+            -0.13
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "inflate": 0.0,
+          "mirror": false,
+          "faces": {
+            "north": {
+              "uv": [
+                97.0,
+                1.0,
+                100.0,
+                5.0
+              ],
+              "rotation": 0
+            },
+            "east": {
+              "uv": [
+                105.0,
+                1.0,
+                108.0,
+                5.0
+              ],
+              "rotation": 0
+            },
+            "south": {
+              "uv": [
+                101.0,
+                1.0,
+                104.0,
+                5.0
+              ],
+              "rotation": 0
+            },
+            "west": {
+              "uv": [
+                109.0,
+                1.0,
+                112.0,
+                5.0
+              ],
+              "rotation": 0
+            },
+            "up": {
+              "uv": [
+                101.0,
+                8.0,
+                104.0,
+                11.0
+              ],
+              "rotation": 0
+            },
+            "down": {
+              "uv": [
+                105.0,
+                8.0,
+                108.0,
+                11.0
+              ],
+              "rotation": 0
+            }
+          }
+        }
+      ],
+      "children": [],
+      "anchor": "head",
+      "hidden_by": "helmet",
+      "animation": "none"
+    },
+    {
+      "name": "markings",
+      "pivot": [
+        0.0,
+        -2.2,
+        -4.2
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "cubes": [
+        {
+          "name": "cheek_r",
+          "from": [
+            -1.05,
+            -0.375,
+            -0.34
+          ],
+          "to": [
+            1.05,
+            0.375,
+            0.34
+          ],
+          "pivot": [
+            -2.8,
+            0.075,
+            -0.04
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "inflate": 0.0,
+          "mirror": false,
+          "faces": {
+            "north": {
+              "uv": [
+                21.0,
+                8.0,
+                29.0,
+                11.0
+              ],
+              "rotation": 0
+            },
+            "east": {
+              "uv": [
+                109.0,
+                8.0,
+                112.0,
+                11.0
+              ],
+              "rotation": 0
+            },
+            "south": {
+              "uv": [
+                30.0,
+                8.0,
+                38.0,
+                11.0
+              ],
+              "rotation": 0
+            },
+            "west": {
+              "uv": [
+                113.0,
+                8.0,
+                116.0,
+                11.0
+              ],
+              "rotation": 0
+            },
+            "up": {
+              "uv": [
+                39.0,
+                8.0,
+                47.0,
+                11.0
+              ],
+              "rotation": 0
+            },
+            "down": {
+              "uv": [
+                48.0,
+                8.0,
+                56.0,
+                11.0
+              ],
+              "rotation": 0
+            }
+          }
+        },
+        {
+          "name": "cheek_l",
+          "from": [
+            -1.05,
+            -0.375,
+            -0.34
+          ],
+          "to": [
+            1.05,
+            0.375,
+            0.34
+          ],
+          "pivot": [
+            2.8,
+            0.075,
+            -0.04
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "inflate": 0.0,
+          "mirror": false,
+          "faces": {
+            "north": {
+              "uv": [
+                57.0,
+                8.0,
+                65.0,
+                11.0
+              ],
+              "rotation": 0
+            },
+            "east": {
+              "uv": [
+                117.0,
+                8.0,
+                120.0,
+                11.0
+              ],
+              "rotation": 0
+            },
+            "south": {
+              "uv": [
+                66.0,
+                8.0,
+                74.0,
+                11.0
+              ],
+              "rotation": 0
+            },
+            "west": {
+              "uv": [
+                121.0,
+                8.0,
+                124.0,
+                11.0
+              ],
+              "rotation": 0
+            },
+            "up": {
+              "uv": [
+                75.0,
+                8.0,
+                83.0,
+                11.0
+              ],
+              "rotation": 0
+            },
+            "down": {
+              "uv": [
+                84.0,
+                8.0,
+                92.0,
+                11.0
+              ],
+              "rotation": 0
+            }
+          }
+        }
+      ],
+      "children": [],
+      "anchor": "head",
+      "hidden_by": "helmet",
+      "animation": "none"
+    },
+    {
+      "name": "ear_rings_right",
+      "pivot": [
+        -4.48,
+        -3.2,
+        0.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "cubes": [
+        {
+          "name": "ring_1",
+          "from": [
+            -0.29,
+            -0.44,
+            -0.44
+          ],
+          "to": [
+            0.29,
+            0.44,
+            0.44
+          ],
+          "pivot": [
+            -0.25,
+            0.0,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "inflate": 0.0,
+          "mirror": false,
+          "faces": {
+            "north": {
+              "uv": [
+                113.0,
+                1.0,
+                116.0,
+                5.0
+              ],
+              "rotation": 0
+            },
+            "east": {
+              "uv": [
+                61.0,
+                1.0,
+                65.0,
+                5.0
+              ],
+              "rotation": 0
+            },
+            "south": {
+              "uv": [
+                117.0,
+                1.0,
+                120.0,
+                5.0
+              ],
+              "rotation": 0
+            },
+            "west": {
+              "uv": [
+                66.0,
+                1.0,
+                70.0,
+                5.0
+              ],
+              "rotation": 0
+            },
+            "up": {
+              "uv": [
+                121.0,
+                1.0,
+                124.0,
+                5.0
+              ],
+              "rotation": 0
+            },
+            "down": {
+              "uv": [
+                1.0,
+                8.0,
+                4.0,
+                12.0
+              ],
+              "rotation": 0
+            }
+          }
+        },
+        {
+          "name": "ring_2",
+          "from": [
+            -0.25,
+            -0.375,
+            -0.375
+          ],
+          "to": [
+            0.25,
+            0.375,
+            0.375
+          ],
+          "pivot": [
+            -0.3,
+            0.95,
+            0.35
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "inflate": 0.0,
+          "mirror": false,
+          "faces": {
+            "north": {
+              "uv": [
+                1.0,
+                13.0,
+                4.0,
+                16.0
+              ],
+              "rotation": 0
+            },
+            "east": {
+              "uv": [
+                9.0,
+                13.0,
+                12.0,
+                16.0
+              ],
+              "rotation": 0
+            },
+            "south": {
+              "uv": [
+                5.0,
+                13.0,
+                8.0,
+                16.0
+              ],
+              "rotation": 0
+            },
+            "west": {
+              "uv": [
+                13.0,
+                13.0,
+                16.0,
+                16.0
+              ],
+              "rotation": 0
+            },
+            "up": {
+              "uv": [
+                17.0,
+                13.0,
+                20.0,
+                16.0
+              ],
+              "rotation": 0
+            },
+            "down": {
+              "uv": [
+                21.0,
+                13.0,
+                24.0,
+                16.0
+              ],
+              "rotation": 0
+            }
+          }
+        }
+      ],
+      "children": [],
+      "anchor": "head",
+      "hidden_by": "helmet",
+      "animation": "none"
+    },
+    {
+      "name": "ear_rings_left",
+      "pivot": [
+        4.48,
+        -3.2,
+        0.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "cubes": [
+        {
+          "name": "ring_1",
+          "from": [
+            -0.29,
+            -0.44,
+            -0.44
+          ],
+          "to": [
+            0.29,
+            0.44,
+            0.44
+          ],
+          "pivot": [
+            0.25,
+            0.0,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "inflate": 0.0,
+          "mirror": false,
+          "faces": {
+            "north": {
+              "uv": [
+                5.0,
+                8.0,
+                8.0,
+                12.0
+              ],
+              "rotation": 0
+            },
+            "east": {
+              "uv": [
+                71.0,
+                1.0,
+                75.0,
+                5.0
+              ],
+              "rotation": 0
+            },
+            "south": {
+              "uv": [
+                9.0,
+                8.0,
+                12.0,
+                12.0
+              ],
+              "rotation": 0
+            },
+            "west": {
+              "uv": [
+                76.0,
+                1.0,
+                80.0,
+                5.0
+              ],
+              "rotation": 0
+            },
+            "up": {
+              "uv": [
+                13.0,
+                8.0,
+                16.0,
+                12.0
+              ],
+              "rotation": 0
+            },
+            "down": {
+              "uv": [
+                17.0,
+                8.0,
+                20.0,
+                12.0
+              ],
+              "rotation": 0
+            }
+          }
+        },
+        {
+          "name": "ring_2",
+          "from": [
+            -0.25,
+            -0.375,
+            -0.375
+          ],
+          "to": [
+            0.25,
+            0.375,
+            0.375
+          ],
+          "pivot": [
+            0.3,
+            0.95,
+            0.35
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "inflate": 0.0,
+          "mirror": false,
+          "faces": {
+            "north": {
+              "uv": [
+                25.0,
+                13.0,
+                28.0,
+                16.0
+              ],
+              "rotation": 0
+            },
+            "east": {
+              "uv": [
+                33.0,
+                13.0,
+                36.0,
+                16.0
+              ],
+              "rotation": 0
+            },
+            "south": {
+              "uv": [
+                29.0,
+                13.0,
+                32.0,
+                16.0
+              ],
+              "rotation": 0
+            },
+            "west": {
+              "uv": [
+                37.0,
+                13.0,
+                40.0,
+                16.0
+              ],
+              "rotation": 0
+            },
+            "up": {
+              "uv": [
+                41.0,
+                13.0,
+                44.0,
+                16.0
+              ],
+              "rotation": 0
+            },
+            "down": {
+              "uv": [
+                45.0,
+                13.0,
+                48.0,
+                16.0
+              ],
+              "rotation": 0
+            }
+          }
+        }
+      ],
+      "children": [],
+      "anchor": "head",
+      "hidden_by": "helmet",
+      "animation": "none"
+    }
+  ]
+}

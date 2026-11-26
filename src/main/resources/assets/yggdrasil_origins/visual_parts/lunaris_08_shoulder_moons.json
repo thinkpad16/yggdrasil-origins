@@ -1,0 +1,808 @@
+{
+  "format_version": 1,
+  "id": "lunaris_08_shoulder_moons",
+  "anchor": "head",
+  "hidden_by": "helmet",
+  "animation": "bob",
+  "glow": true,
+  "full_bright": false,
+  "skin_colored": false,
+  "detail": false,
+  "double_density": false,
+  "tint_strength": 0.0,
+  "texture": "yggdrasil_origins:textures/visual_parts/lunaris_08_shoulder_moons.png",
+  "texture_width": 128,
+  "texture_height": 128,
+  "groups": [
+    {
+      "name": "crescent",
+      "pivot": [
+        0.0,
+        -9.7,
+        0.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "cubes": [
+        {
+          "name": "mid",
+          "from": [
+            -1.35,
+            -0.35,
+            -0.35
+          ],
+          "to": [
+            1.35,
+            0.35,
+            0.35
+          ],
+          "pivot": [
+            0.0,
+            0.1,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "inflate": 0.0,
+          "mirror": false,
+          "faces": {
+            "north": {
+              "uv": [
+                37.0,
+                1.0,
+                48.0,
+                4.0
+              ],
+              "rotation": 0
+            },
+            "east": {
+              "uv": [
+                105.0,
+                1.0,
+                108.0,
+                4.0
+              ],
+              "rotation": 0
+            },
+            "south": {
+              "uv": [
+                49.0,
+                1.0,
+                60.0,
+                4.0
+              ],
+              "rotation": 0
+            },
+            "west": {
+              "uv": [
+                109.0,
+                1.0,
+                112.0,
+                4.0
+              ],
+              "rotation": 0
+            },
+            "up": {
+              "uv": [
+                61.0,
+                1.0,
+                72.0,
+                4.0
+              ],
+              "rotation": 0
+            },
+            "down": {
+              "uv": [
+                73.0,
+                1.0,
+                84.0,
+                4.0
+              ],
+              "rotation": 0
+            }
+          }
+        },
+        {
+          "name": "ar_r",
+          "from": [
+            -0.8,
+            -0.95,
+            -0.34
+          ],
+          "to": [
+            0.2,
+            0.15,
+            0.34
+          ],
+          "pivot": [
+            -1.4,
+            -0.1,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            -0.3142
+          ],
+          "inflate": 0.0,
+          "mirror": false,
+          "faces": {
+            "north": {
+              "uv": [
+                1.0,
+                1.0,
+                5.0,
+                5.0
+              ],
+              "rotation": 0
+            },
+            "east": {
+              "uv": [
+                21.0,
+                1.0,
+                24.0,
+                5.0
+              ],
+              "rotation": 0
+            },
+            "south": {
+              "uv": [
+                6.0,
+                1.0,
+                10.0,
+                5.0
+              ],
+              "rotation": 0
+            },
+            "west": {
+              "uv": [
+                25.0,
+                1.0,
+                28.0,
+                5.0
+              ],
+              "rotation": 0
+            },
+            "up": {
+              "uv": [
+                85.0,
+                1.0,
+                89.0,
+                4.0
+              ],
+              "rotation": 0
+            },
+            "down": {
+              "uv": [
+                90.0,
+                1.0,
+                94.0,
+                4.0
+              ],
+              "rotation": 0
+            }
+          }
+        },
+        {
+          "name": "ar_l",
+          "from": [
+            -0.2,
+            -0.95,
+            -0.34
+          ],
+          "to": [
+            0.8,
+            0.15,
+            0.34
+          ],
+          "pivot": [
+            1.4,
+            -0.1,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.3142
+          ],
+          "inflate": 0.0,
+          "mirror": false,
+          "faces": {
+            "north": {
+              "uv": [
+                11.0,
+                1.0,
+                15.0,
+                5.0
+              ],
+              "rotation": 0
+            },
+            "east": {
+              "uv": [
+                29.0,
+                1.0,
+                32.0,
+                5.0
+              ],
+              "rotation": 0
+            },
+            "south": {
+              "uv": [
+                16.0,
+                1.0,
+                20.0,
+                5.0
+              ],
+              "rotation": 0
+            },
+            "west": {
+              "uv": [
+                33.0,
+                1.0,
+                36.0,
+                5.0
+              ],
+              "rotation": 0
+            },
+            "up": {
+              "uv": [
+                95.0,
+                1.0,
+                99.0,
+                4.0
+              ],
+              "rotation": 0
+            },
+            "down": {
+              "uv": [
+                100.0,
+                1.0,
+                104.0,
+                4.0
+              ],
+              "rotation": 0
+            }
+          }
+        },
+        {
+          "name": "tp_r",
+          "from": [
+            -0.45,
+            -0.65,
+            -0.28
+          ],
+          "to": [
+            0.15,
+            0.15,
+            0.28
+          ],
+          "pivot": [
+            -2.1,
+            -1.0,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            -0.4887
+          ],
+          "inflate": 0.0,
+          "mirror": false,
+          "faces": {
+            "north": {
+              "uv": [
+                113.0,
+                1.0,
+                116.0,
+                4.0
+              ],
+              "rotation": 0
+            },
+            "east": {
+              "uv": [
+                121.0,
+                1.0,
+                124.0,
+                4.0
+              ],
+              "rotation": 0
+            },
+            "south": {
+              "uv": [
+                117.0,
+                1.0,
+                120.0,
+                4.0
+              ],
+              "rotation": 0
+            },
+            "west": {
+              "uv": [
+                1.0,
+                6.0,
+                4.0,
+                9.0
+              ],
+              "rotation": 0
+            },
+            "up": {
+              "uv": [
+                5.0,
+                6.0,
+                8.0,
+                9.0
+              ],
+              "rotation": 0
+            },
+            "down": {
+              "uv": [
+                9.0,
+                6.0,
+                12.0,
+                9.0
+              ],
+              "rotation": 0
+            }
+          }
+        },
+        {
+          "name": "tp_l",
+          "from": [
+            -0.15,
+            -0.65,
+            -0.28
+          ],
+          "to": [
+            0.45,
+            0.15,
+            0.28
+          ],
+          "pivot": [
+            2.1,
+            -1.0,
+            0.0
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.4887
+          ],
+          "inflate": 0.0,
+          "mirror": false,
+          "faces": {
+            "north": {
+              "uv": [
+                13.0,
+                6.0,
+                16.0,
+                9.0
+              ],
+              "rotation": 0
+            },
+            "east": {
+              "uv": [
+                21.0,
+                6.0,
+                24.0,
+                9.0
+              ],
+              "rotation": 0
+            },
+            "south": {
+              "uv": [
+                17.0,
+                6.0,
+                20.0,
+                9.0
+              ],
+              "rotation": 0
+            },
+            "west": {
+              "uv": [
+                25.0,
+                6.0,
+                28.0,
+                9.0
+              ],
+              "rotation": 0
+            },
+            "up": {
+              "uv": [
+                29.0,
+                6.0,
+                32.0,
+                9.0
+              ],
+              "rotation": 0
+            },
+            "down": {
+              "uv": [
+                33.0,
+                6.0,
+                36.0,
+                9.0
+              ],
+              "rotation": 0
+            }
+          }
+        }
+      ],
+      "children": [],
+      "anchor": "head",
+      "hidden_by": "helmet",
+      "animation": "bob",
+      "full_bright": true
+    },
+    {
+      "name": "moon_orb_right",
+      "pivot": [
+        -5.1,
+        -0.6,
+        0.6
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "cubes": [
+        {
+          "name": "orb_main",
+          "from": [
+            -0.4,
+            -0.4,
+            -0.4
+          ],
+          "to": [
+            0.4,
+            0.4,
+            0.4
+          ],
+          "pivot": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "rotation": [
+            0.5,
+            0.7,
+            0.2
+          ],
+          "inflate": 0.0,
+          "mirror": false,
+          "faces": {
+            "north": {
+              "uv": [
+                37.0,
+                6.0,
+                40.0,
+                9.0
+              ],
+              "rotation": 0
+            },
+            "east": {
+              "uv": [
+                45.0,
+                6.0,
+                48.0,
+                9.0
+              ],
+              "rotation": 0
+            },
+            "south": {
+              "uv": [
+                41.0,
+                6.0,
+                44.0,
+                9.0
+              ],
+              "rotation": 0
+            },
+            "west": {
+              "uv": [
+                49.0,
+                6.0,
+                52.0,
+                9.0
+              ],
+              "rotation": 0
+            },
+            "up": {
+              "uv": [
+                53.0,
+                6.0,
+                56.0,
+                9.0
+              ],
+              "rotation": 0
+            },
+            "down": {
+              "uv": [
+                57.0,
+                6.0,
+                60.0,
+                9.0
+              ],
+              "rotation": 0
+            }
+          }
+        },
+        {
+          "name": "orb_glint",
+          "from": [
+            -0.18,
+            -0.18,
+            -0.18
+          ],
+          "to": [
+            0.18,
+            0.18,
+            0.18
+          ],
+          "pivot": [
+            -0.65,
+            -0.75,
+            0.2
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "inflate": 0.0,
+          "mirror": false,
+          "faces": {
+            "north": {
+              "uv": [
+                61.0,
+                6.0,
+                64.0,
+                9.0
+              ],
+              "rotation": 0
+            },
+            "east": {
+              "uv": [
+                69.0,
+                6.0,
+                72.0,
+                9.0
+              ],
+              "rotation": 0
+            },
+            "south": {
+              "uv": [
+                65.0,
+                6.0,
+                68.0,
+                9.0
+              ],
+              "rotation": 0
+            },
+            "west": {
+              "uv": [
+                73.0,
+                6.0,
+                76.0,
+                9.0
+              ],
+              "rotation": 0
+            },
+            "up": {
+              "uv": [
+                77.0,
+                6.0,
+                80.0,
+                9.0
+              ],
+              "rotation": 0
+            },
+            "down": {
+              "uv": [
+                81.0,
+                6.0,
+                84.0,
+                9.0
+              ],
+              "rotation": 0
+            }
+          }
+        }
+      ],
+      "children": [],
+      "anchor": "body",
+      "hidden_by": "none",
+      "animation": "bob",
+      "full_bright": true
+    },
+    {
+      "name": "moon_orb_left",
+      "pivot": [
+        5.1,
+        -0.6,
+        0.6
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "cubes": [
+        {
+          "name": "orb_main",
+          "from": [
+            -0.4,
+            -0.4,
+            -0.4
+          ],
+          "to": [
+            0.4,
+            0.4,
+            0.4
+          ],
+          "pivot": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "rotation": [
+            0.5,
+            0.7,
+            0.2
+          ],
+          "inflate": 0.0,
+          "mirror": false,
+          "faces": {
+            "north": {
+              "uv": [
+                85.0,
+                6.0,
+                88.0,
+                9.0
+              ],
+              "rotation": 0
+            },
+            "east": {
+              "uv": [
+                93.0,
+                6.0,
+                96.0,
+                9.0
+              ],
+              "rotation": 0
+            },
+            "south": {
+              "uv": [
+                89.0,
+                6.0,
+                92.0,
+                9.0
+              ],
+              "rotation": 0
+            },
+            "west": {
+              "uv": [
+                97.0,
+                6.0,
+                100.0,
+                9.0
+              ],
+              "rotation": 0
+            },
+            "up": {
+              "uv": [
+                101.0,
+                6.0,
+                104.0,
+                9.0
+              ],
+              "rotation": 0
+            },
+            "down": {
+              "uv": [
+                105.0,
+                6.0,
+                108.0,
+                9.0
+              ],
+              "rotation": 0
+            }
+          }
+        },
+        {
+          "name": "orb_glint",
+          "from": [
+            -0.18,
+            -0.18,
+            -0.18
+          ],
+          "to": [
+            0.18,
+            0.18,
+            0.18
+          ],
+          "pivot": [
+            0.65,
+            -0.75,
+            0.2
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "inflate": 0.0,
+          "mirror": false,
+          "faces": {
+            "north": {
+              "uv": [
+                109.0,
+                6.0,
+                112.0,
+                9.0
+              ],
+              "rotation": 0
+            },
+            "east": {
+              "uv": [
+                117.0,
+                6.0,
+                120.0,
+                9.0
+              ],
+              "rotation": 0
+            },
+            "south": {
+              "uv": [
+                113.0,
+                6.0,
+                116.0,
+                9.0
+              ],
+              "rotation": 0
+            },
+            "west": {
+              "uv": [
+                121.0,
+                6.0,
+                124.0,
+                9.0
+              ],
+              "rotation": 0
+            },
+            "up": {
+              "uv": [
+                1.0,
+                10.0,
+                4.0,
+                13.0
+              ],
+              "rotation": 0
+            },
+            "down": {
+              "uv": [
+                5.0,
+                10.0,
+                8.0,
+                13.0
+              ],
+              "rotation": 0
+            }
+          }
+        }
+      ],
+      "children": [],
+      "anchor": "body",
+      "hidden_by": "none",
+      "animation": "bob",
+      "full_bright": true
+    }
+  ],
+  "glow_texture": "yggdrasil_origins:textures/visual_parts/lunaris_08_shoulder_moons_glow.png"
+}

@@ -183,8 +183,10 @@ public class YggButton extends AbstractButton {
         int block = (icon != null ? iconSize + gap : 0) + textW;
         int cursor = x0 + (width - block) / 2;
         if (icon != null) {
-            icon.paint(graphics, cursor, y0 + (height - iconSize) / 2,
-                alpha(selected || lit > 0.02f ? 0xFFFFFF : ClassSelectScreen.RGB_DIM, textAlpha));
+            int iconRgb = variant == Variant.PRIMARY
+                ? (lit > 0.02f ? 0xFFFFFF : (active ? ClassSelectScreen.RGB_ACCENT : ClassSelectScreen.RGB_DIM))
+                : (selected || lit > 0.02f ? 0xFFFFFF : ClassSelectScreen.RGB_DIM);
+            icon.paint(graphics, cursor, y0 + (height - iconSize) / 2, alpha(iconRgb, textAlpha));
             cursor += iconSize + gap;
         }
         if (!text.isEmpty()) {

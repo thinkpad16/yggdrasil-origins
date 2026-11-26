@@ -551,6 +551,7 @@ public final class ColourScreen extends Screen {
         frame(graphics, viewLeft, viewTop - 3, viewRight, viewBottom + 3, in);
         int x = (viewLeft + viewRight) / 2;
         int y = (viewTop + viewBottom) / 2 + Math.round(zoom * 0.62F);
+        graphics.enableScissor(viewLeft + 1, viewTop - 2, viewRight - 1, viewBottom + 2);
         // a pool of light behind the figure and a shadow under its feet
         for (int ring = 5; ring >= 1; ring--) {
             int half = Math.round(zoom * (0.22F + ring * 0.16F));
@@ -563,20 +564,9 @@ public final class ColourScreen extends Screen {
             graphics.fill(x - half, y - 1 + step, x + half, y + step,
                 withAlpha(0x05070C, (0.30f - step * 0.07f) * in));
         }
-        org.joml.Quaternionf spin = new org.joml.Quaternionf()
-            .rotateY((float) Math.toRadians(orbited ? viewYaw : idleYaw()))
-            .rotateX((float) Math.toRadians(viewPitch));
-        org.joml.Quaternionf tilt = new org.joml.Quaternionf().rotateZ((float) Math.PI);
-        tilt.mul(spin);
-        boolean names = minecraft.options.hideGui;
-        minecraft.options.hideGui = true;
-        try {
-            net.minecraft.client.gui.screens.inventory.InventoryScreen.renderEntityInInventory(
-                graphics, x, y, Math.round(zoom), new org.joml.Vector3f(), tilt, null,
-                minecraft.player);
-        } finally {
-            minecraft.options.hideGui = names;
-        }
+        PreviewStudio.renderEntity(graphics, x, y, Math.round(zoom),
+            orbited ? viewYaw : idleYaw(), viewPitch, minecraft.player);
+        graphics.disableScissor();
         String turn = font.plainSubstrByWidth(
             Component.translatable("gui.yggdrasil_origins.customise.turn").getString(),
             viewRight - viewLeft - 8);

@@ -1,0 +1,585 @@
+{
+  "format_version": 1,
+  "id": "blazing_06_ember_horns",
+  "anchor": "head",
+  "hidden_by": "helmet",
+  "animation": "flame",
+  "glow": true,
+  "full_bright": false,
+  "skin_colored": false,
+  "detail": false,
+  "double_density": false,
+  "tint_strength": 0.0,
+  "texture": "yggdrasil_origins:textures/visual_parts/blazing_06_ember_horns.png",
+  "texture_width": 128,
+  "texture_height": 128,
+  "groups": [
+    {
+      "name": "ember_horn_right",
+      "pivot": [
+        -2.25,
+        -7.6,
+        -2.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "cubes": [
+        {
+          "name": "coal_base",
+          "from": [
+            -0.525,
+            -0.775,
+            -0.525
+          ],
+          "to": [
+            0.525,
+            0.775,
+            0.525
+          ],
+          "pivot": [
+            0.0,
+            -0.65,
+            0.0
+          ],
+          "rotation": [
+            -0.24,
+            0.0,
+            -0.26
+          ],
+          "inflate": 0.0,
+          "mirror": false,
+          "faces": {
+            "north": {
+              "uv": [
+                1.0,
+                1.0,
+                5.0,
+                7.0
+              ],
+              "rotation": 0
+            },
+            "east": {
+              "uv": [
+                11.0,
+                1.0,
+                15.0,
+                7.0
+              ],
+              "rotation": 0
+            },
+            "south": {
+              "uv": [
+                6.0,
+                1.0,
+                10.0,
+                7.0
+              ],
+              "rotation": 0
+            },
+            "west": {
+              "uv": [
+                16.0,
+                1.0,
+                20.0,
+                7.0
+              ],
+              "rotation": 0
+            },
+            "up": {
+              "uv": [
+                105.0,
+                1.0,
+                109.0,
+                5.0
+              ],
+              "rotation": 0
+            },
+            "down": {
+              "uv": [
+                110.0,
+                1.0,
+                114.0,
+                5.0
+              ],
+              "rotation": 0
+            }
+          }
+        },
+        {
+          "name": "coal_mid",
+          "from": [
+            -0.4,
+            -0.65,
+            -0.4
+          ],
+          "to": [
+            0.4,
+            0.65,
+            0.4
+          ],
+          "pivot": [
+            -0.38,
+            -1.85,
+            0.38
+          ],
+          "rotation": [
+            -0.4,
+            0.0,
+            -0.18
+          ],
+          "inflate": 0.0,
+          "mirror": false,
+          "faces": {
+            "north": {
+              "uv": [
+                41.0,
+                1.0,
+                44.0,
+                6.0
+              ],
+              "rotation": 0
+            },
+            "east": {
+              "uv": [
+                49.0,
+                1.0,
+                52.0,
+                6.0
+              ],
+              "rotation": 0
+            },
+            "south": {
+              "uv": [
+                45.0,
+                1.0,
+                48.0,
+                6.0
+              ],
+              "rotation": 0
+            },
+            "west": {
+              "uv": [
+                53.0,
+                1.0,
+                56.0,
+                6.0
+              ],
+              "rotation": 0
+            },
+            "up": {
+              "uv": [
+                1.0,
+                8.0,
+                4.0,
+                11.0
+              ],
+              "rotation": 0
+            },
+            "down": {
+              "uv": [
+                5.0,
+                8.0,
+                8.0,
+                11.0
+              ],
+              "rotation": 0
+            }
+          }
+        }
+      ],
+      "children": [
+        {
+          "name": "flame_tip_right",
+          "pivot": [
+            -0.55,
+            -2.45,
+            0.65
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "cubes": [
+            {
+              "name": "spark_tip",
+              "from": [
+                -0.29,
+                -0.675,
+                -0.29
+              ],
+              "to": [
+                0.29,
+                0.675,
+                0.29
+              ],
+              "pivot": [
+                0.0,
+                -0.55,
+                0.0
+              ],
+              "rotation": [
+                -0.15,
+                0.0,
+                0.0
+              ],
+              "inflate": 0.0,
+              "mirror": false,
+              "faces": {
+                "north": {
+                  "uv": [
+                    57.0,
+                    1.0,
+                    60.0,
+                    6.0
+                  ],
+                  "rotation": 0
+                },
+                "east": {
+                  "uv": [
+                    65.0,
+                    1.0,
+                    68.0,
+                    6.0
+                  ],
+                  "rotation": 0
+                },
+                "south": {
+                  "uv": [
+                    61.0,
+                    1.0,
+                    64.0,
+                    6.0
+                  ],
+                  "rotation": 0
+                },
+                "west": {
+                  "uv": [
+                    69.0,
+                    1.0,
+                    72.0,
+                    6.0
+                  ],
+                  "rotation": 0
+                },
+                "up": {
+                  "uv": [
+                    9.0,
+                    8.0,
+                    12.0,
+                    11.0
+                  ],
+                  "rotation": 0
+                },
+                "down": {
+                  "uv": [
+                    13.0,
+                    8.0,
+                    16.0,
+                    11.0
+                  ],
+                  "rotation": 0
+                }
+              }
+            }
+          ],
+          "children": [],
+          "anchor": "head",
+          "hidden_by": "helmet",
+          "animation": "flame",
+          "full_bright": true
+        }
+      ],
+      "anchor": "head",
+      "hidden_by": "helmet",
+      "animation": "none"
+    },
+    {
+      "name": "ember_horn_left",
+      "pivot": [
+        2.25,
+        -7.6,
+        -2.0
+      ],
+      "rotation": [
+        0.0,
+        0.0,
+        0.0
+      ],
+      "cubes": [
+        {
+          "name": "coal_base",
+          "from": [
+            -0.525,
+            -0.775,
+            -0.525
+          ],
+          "to": [
+            0.525,
+            0.775,
+            0.525
+          ],
+          "pivot": [
+            0.0,
+            -0.65,
+            0.0
+          ],
+          "rotation": [
+            -0.24,
+            0.0,
+            0.26
+          ],
+          "inflate": 0.0,
+          "mirror": false,
+          "faces": {
+            "north": {
+              "uv": [
+                21.0,
+                1.0,
+                25.0,
+                7.0
+              ],
+              "rotation": 0
+            },
+            "east": {
+              "uv": [
+                31.0,
+                1.0,
+                35.0,
+                7.0
+              ],
+              "rotation": 0
+            },
+            "south": {
+              "uv": [
+                26.0,
+                1.0,
+                30.0,
+                7.0
+              ],
+              "rotation": 0
+            },
+            "west": {
+              "uv": [
+                36.0,
+                1.0,
+                40.0,
+                7.0
+              ],
+              "rotation": 0
+            },
+            "up": {
+              "uv": [
+                115.0,
+                1.0,
+                119.0,
+                5.0
+              ],
+              "rotation": 0
+            },
+            "down": {
+              "uv": [
+                120.0,
+                1.0,
+                124.0,
+                5.0
+              ],
+              "rotation": 0
+            }
+          }
+        },
+        {
+          "name": "coal_mid",
+          "from": [
+            -0.4,
+            -0.65,
+            -0.4
+          ],
+          "to": [
+            0.4,
+            0.65,
+            0.4
+          ],
+          "pivot": [
+            0.38,
+            -1.85,
+            0.38
+          ],
+          "rotation": [
+            -0.4,
+            0.0,
+            0.18
+          ],
+          "inflate": 0.0,
+          "mirror": false,
+          "faces": {
+            "north": {
+              "uv": [
+                73.0,
+                1.0,
+                76.0,
+                6.0
+              ],
+              "rotation": 0
+            },
+            "east": {
+              "uv": [
+                81.0,
+                1.0,
+                84.0,
+                6.0
+              ],
+              "rotation": 0
+            },
+            "south": {
+              "uv": [
+                77.0,
+                1.0,
+                80.0,
+                6.0
+              ],
+              "rotation": 0
+            },
+            "west": {
+              "uv": [
+                85.0,
+                1.0,
+                88.0,
+                6.0
+              ],
+              "rotation": 0
+            },
+            "up": {
+              "uv": [
+                17.0,
+                8.0,
+                20.0,
+                11.0
+              ],
+              "rotation": 0
+            },
+            "down": {
+              "uv": [
+                21.0,
+                8.0,
+                24.0,
+                11.0
+              ],
+              "rotation": 0
+            }
+          }
+        }
+      ],
+      "children": [
+        {
+          "name": "flame_tip_left",
+          "pivot": [
+            0.55,
+            -2.45,
+            0.65
+          ],
+          "rotation": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "cubes": [
+            {
+              "name": "spark_tip",
+              "from": [
+                -0.29,
+                -0.675,
+                -0.29
+              ],
+              "to": [
+                0.29,
+                0.675,
+                0.29
+              ],
+              "pivot": [
+                0.0,
+                -0.55,
+                0.0
+              ],
+              "rotation": [
+                -0.15,
+                0.0,
+                0.0
+              ],
+              "inflate": 0.0,
+              "mirror": false,
+              "faces": {
+                "north": {
+                  "uv": [
+                    89.0,
+                    1.0,
+                    92.0,
+                    6.0
+                  ],
+                  "rotation": 0
+                },
+                "east": {
+                  "uv": [
+                    97.0,
+                    1.0,
+                    100.0,
+                    6.0
+                  ],
+                  "rotation": 0
+                },
+                "south": {
+                  "uv": [
+                    93.0,
+                    1.0,
+                    96.0,
+                    6.0
+                  ],
+                  "rotation": 0
+                },
+                "west": {
+                  "uv": [
+                    101.0,
+                    1.0,
+                    104.0,
+                    6.0
+                  ],
+                  "rotation": 0
+                },
+                "up": {
+                  "uv": [
+                    25.0,
+                    8.0,
+                    28.0,
+                    11.0
+                  ],
+                  "rotation": 0
+                },
+                "down": {
+                  "uv": [
+                    29.0,
+                    8.0,
+                    32.0,
+                    11.0
+                  ],
+                  "rotation": 0
+                }
+              }
+            }
+          ],
+          "children": [],
+          "anchor": "head",
+          "hidden_by": "helmet",
+          "animation": "flame",
+          "full_bright": true
+        }
+      ],
+      "anchor": "head",
+      "hidden_by": "helmet",
+      "animation": "none"
+    }
+  ],
+  "glow_texture": "yggdrasil_origins:textures/visual_parts/blazing_06_ember_horns_glow.png"
+}

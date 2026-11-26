@@ -37,6 +37,41 @@
       "glow": true
     },
     {
+      "id": "elf_06_moon_silver",
+      "origin": "elf",
+      "index": 6,
+      "slug": "moon_silver",
+      "glow": true
+    },
+    {
+      "id": "elf_07_emerald_vine",
+      "origin": "elf",
+      "index": 7,
+      "slug": "emerald_vine",
+      "glow": true
+    },
+    {
+      "id": "elf_08_venom_jade",
+      "origin": "elf",
+      "index": 8,
+      "slug": "venom_jade",
+      "glow": true
+    },
+    {
+      "id": "elf_09_frost_sapphire",
+      "origin": "elf",
+      "index": 9,
+      "slug": "frost_sapphire",
+      "glow": true
+    },
+    {
+      "id": "elf_10_crimson_ruby",
+      "origin": "elf",
+      "index": 10,
+      "slug": "crimson_ruby",
+      "glow": true
+    },
+    {
       "id": "angel_01_classic_seraph",
       "origin": "angel",
       "index": 1,
@@ -72,6 +107,41 @@
       "glow": true
     },
     {
+      "id": "angel_06_folded_vigil",
+      "origin": "angel",
+      "index": 6,
+      "slug": "folded_vigil",
+      "glow": true
+    },
+    {
+      "id": "angel_07_open_crescent_halo",
+      "origin": "angel",
+      "index": 7,
+      "slug": "open_crescent_halo",
+      "glow": true
+    },
+    {
+      "id": "angel_08_laurel_seraph",
+      "origin": "angel",
+      "index": 8,
+      "slug": "laurel_seraph",
+      "glow": true
+    },
+    {
+      "id": "angel_09_six_wing_compact",
+      "origin": "angel",
+      "index": 9,
+      "slug": "six_wing_compact",
+      "glow": true
+    },
+    {
+      "id": "angel_10_feathered_mantle",
+      "origin": "angel",
+      "index": 10,
+      "slug": "feathered_mantle",
+      "glow": false
+    },
+    {
       "id": "aurelite_01_meadow_chamomile",
       "origin": "aurelite",
       "index": 1,
@@ -104,6 +174,41 @@
       "origin": "aurelite",
       "index": 5,
       "slug": "harvest_berry",
+      "glow": true
+    },
+    {
+      "id": "aurelite_06_poppy_kalyna",
+      "origin": "aurelite",
+      "index": 6,
+      "slug": "poppy_kalyna",
+      "glow": false
+    },
+    {
+      "id": "aurelite_07_braided_ear_sprigs",
+      "origin": "aurelite",
+      "index": 7,
+      "slug": "braided_ear_sprigs",
+      "glow": true
+    },
+    {
+      "id": "aurelite_08_wide_ribbon_bow",
+      "origin": "aurelite",
+      "index": 8,
+      "slug": "wide_ribbon_bow",
+      "glow": false
+    },
+    {
+      "id": "aurelite_09_wreath_and_necklace",
+      "origin": "aurelite",
+      "index": 9,
+      "slug": "wreath_and_necklace",
+      "glow": false
+    },
+    {
+      "id": "aurelite_10_sun_crest_vinok",
+      "origin": "aurelite",
+      "index": 10,
+      "slug": "sun_crest_vinok",
       "glow": true
     },
     {
@@ -142,6 +247,34 @@
       "glow": true
     },
     {
+      "id": "amberborn_06_shoulder_crystals",
+      "origin": "amberborn",
+      "index": 6,
+      "slug": "shoulder_crystals",
+      "glow": true
+    },
+    {
+      "id": "amberborn_07_back_cluster",
+      "origin": "amberborn",
+      "index": 7,
+      "slug": "back_cluster",
+      "glow": true
+    },
+    {
+      "id": "amberborn_08_knuckle_amber",
+      "origin": "amberborn",
+      "index": 8,
+      "slug": "knuckle_amber",
+      "glow": false
+    },
+    {
+      "id": "amberborn_09_fossil_mantle",
+      "origin": "amberborn",
+      "index": 9,
+      "slug": "fossil_mantle",
+      "glow": true
+    },
+    {
       "id": "blazing_01_floating_coals",
       "origin": "blazing",
       "index": 1,
@@ -174,6 +307,27 @@
       "origin": "blazing",
       "index": 5,
       "slug": "solar_flare_halo",
+      "glow": true
+    },
+    {
+      "id": "blazing_06_ember_horns",
+      "origin": "blazing",
+      "index": 6,
+      "slug": "ember_horns",
+      "glow": true
+    },
+    {
+      "id": "blazing_07_back_halo_sparks",
+      "origin": "blazing",
+      "index": 7,
+      "slug": "back_halo_sparks",
+      "glow": true
+    },
+    {
+      "id": "blazing_08_hearth_crown",
+      "origin": "blazing",
+      "index": 8,
+      "slug": "hearth_crown",
       "glow": true
     },
     {
@@ -212,6 +366,34 @@
       "glow": true
     },
     {
+      "id": "cantharis_06_swept_moth_wings",
+      "origin": "cantharis",
+      "index": 6,
+      "slug": "swept_moth_wings",
+      "glow": true
+    },
+    {
+      "id": "cantharis_07_leaf_mantis_collar",
+      "origin": "cantharis",
+      "index": 7,
+      "slug": "leaf_mantis_collar",
+      "glow": false
+    },
+    {
+      "id": "cantharis_08_ridged_cicada",
+      "origin": "cantharis",
+      "index": 8,
+      "slug": "ridged_cicada",
+      "glow": false
+    },
+    {
+      "id": "cantharis_09_song_crest_shell",
+      "origin": "cantharis",
+      "index": 9,
+      "slug": "song_crest_shell",
+      "glow": true
+    },
+    {
       "id": "dragonborn_01_jade_drake",
       "origin": "dragonborn",
       "index": 1,
@@ -244,6 +426,34 @@
       "origin": "dragonborn",
       "index": 5,
       "slug": "moss_elder",
+      "glow": false
+    },
+    {
+      "id": "dragonborn_06_swept_horns",
+      "origin": "dragonborn",
+      "index": 6,
+      "slug": "swept_horns",
+      "glow": false
+    },
+    {
+      "id": "dragonborn_07_cheek_frills",
+      "origin": "dragonborn",
+      "index": 7,
+      "slug": "cheek_frills",
+      "glow": false
+    },
+    {
+      "id": "dragonborn_08_spined_back_tail",
+      "origin": "dragonborn",
+      "index": 8,
+      "slug": "spined_back_tail",
+      "glow": true
+    },
+    {
+      "id": "dragonborn_09_elder_chin_scales",
+      "origin": "dragonborn",
+      "index": 9,
+      "slug": "elder_chin_scales",
       "glow": false
     },
     {
@@ -282,6 +492,41 @@
       "glow": false
     },
     {
+      "id": "dwarf_06_forked_royal",
+      "origin": "dwarf",
+      "index": 6,
+      "slug": "forked_royal",
+      "glow": false
+    },
+    {
+      "id": "dwarf_07_smith_brows",
+      "origin": "dwarf",
+      "index": 7,
+      "slug": "smith_brows",
+      "glow": false
+    },
+    {
+      "id": "dwarf_08_walrus_side_plaits",
+      "origin": "dwarf",
+      "index": 8,
+      "slug": "walrus_side_plaits",
+      "glow": false
+    },
+    {
+      "id": "dwarf_09_brow_circlet_beard",
+      "origin": "dwarf",
+      "index": 9,
+      "slug": "brow_circlet_beard",
+      "glow": false
+    },
+    {
+      "id": "dwarf_10_beaded_warrior",
+      "origin": "dwarf",
+      "index": 10,
+      "slug": "beaded_warrior",
+      "glow": false
+    },
+    {
       "id": "ferrine_01_riveted_steel",
       "origin": "ferrine",
       "index": 1,
@@ -314,6 +559,41 @@
       "origin": "ferrine",
       "index": 5,
       "slug": "bulwark_bastion",
+      "glow": false
+    },
+    {
+      "id": "ferrine_06_forearm_vambraces",
+      "origin": "ferrine",
+      "index": 6,
+      "slug": "forearm_vambraces",
+      "glow": false
+    },
+    {
+      "id": "ferrine_07_collar_gorget",
+      "origin": "ferrine",
+      "index": 7,
+      "slug": "collar_gorget",
+      "glow": false
+    },
+    {
+      "id": "ferrine_08_chain_pauldrons",
+      "origin": "ferrine",
+      "index": 8,
+      "slug": "chain_pauldrons",
+      "glow": false
+    },
+    {
+      "id": "ferrine_09_runic_spine_crest",
+      "origin": "ferrine",
+      "index": 9,
+      "slug": "runic_spine_crest",
+      "glow": true
+    },
+    {
+      "id": "ferrine_10_iron_brow_guard",
+      "origin": "ferrine",
+      "index": 10,
+      "slug": "iron_brow_guard",
       "glow": false
     },
     {
@@ -352,6 +632,34 @@
       "glow": true
     },
     {
+      "id": "geonite_06_back_boulders",
+      "origin": "geonite",
+      "index": 6,
+      "slug": "back_boulders",
+      "glow": true
+    },
+    {
+      "id": "geonite_07_crystal_knuckles",
+      "origin": "geonite",
+      "index": 7,
+      "slug": "crystal_knuckles",
+      "glow": true
+    },
+    {
+      "id": "geonite_08_layered_shale",
+      "origin": "geonite",
+      "index": 8,
+      "slug": "layered_shale",
+      "glow": false
+    },
+    {
+      "id": "geonite_09_moss_geode_collar",
+      "origin": "geonite",
+      "index": 9,
+      "slug": "moss_geode_collar",
+      "glow": true
+    },
+    {
       "id": "half_giant_01_classic_mantle",
       "origin": "half_giant",
       "index": 1,
@@ -384,6 +692,41 @@
       "origin": "half_giant",
       "index": 5,
       "slug": "chieftain_torc",
+      "glow": false
+    },
+    {
+      "id": "half_giant_06_bone_pauldron",
+      "origin": "half_giant",
+      "index": 6,
+      "slug": "bone_pauldron",
+      "glow": false
+    },
+    {
+      "id": "half_giant_07_leather_harness",
+      "origin": "half_giant",
+      "index": 7,
+      "slug": "leather_harness",
+      "glow": false
+    },
+    {
+      "id": "half_giant_08_fur_bracers",
+      "origin": "half_giant",
+      "index": 8,
+      "slug": "fur_bracers",
+      "glow": false
+    },
+    {
+      "id": "half_giant_09_braided_belt_pelt",
+      "origin": "half_giant",
+      "index": 9,
+      "slug": "braided_belt_pelt",
+      "glow": false
+    },
+    {
+      "id": "half_giant_10_horn_clasp_cloak",
+      "origin": "half_giant",
+      "index": 10,
+      "slug": "horn_clasp_cloak",
       "glow": false
     },
     {
@@ -422,6 +765,41 @@
       "glow": false
     },
     {
+      "id": "halfling_06_front_tucked_scarf",
+      "origin": "halfling",
+      "index": 6,
+      "slug": "front_tucked_scarf",
+      "glow": false
+    },
+    {
+      "id": "halfling_07_shoulder_capelet",
+      "origin": "halfling",
+      "index": 7,
+      "slug": "shoulder_capelet",
+      "glow": false
+    },
+    {
+      "id": "halfling_08_satchel_scarf",
+      "origin": "halfling",
+      "index": 8,
+      "slug": "satchel_scarf",
+      "glow": false
+    },
+    {
+      "id": "halfling_09_hooded_cowl",
+      "origin": "halfling",
+      "index": 9,
+      "slug": "hooded_cowl",
+      "glow": false
+    },
+    {
+      "id": "halfling_10_ribbon_tuft_scarf",
+      "origin": "halfling",
+      "index": 10,
+      "slug": "ribbon_tuft_scarf",
+      "glow": false
+    },
+    {
       "id": "human_01_woven_linen",
       "origin": "human",
       "index": 1,
@@ -454,6 +832,41 @@
       "origin": "human",
       "index": 5,
       "slug": "wayfarer_pack",
+      "glow": false
+    },
+    {
+      "id": "human_06_utility_belt",
+      "origin": "human",
+      "index": 6,
+      "slug": "utility_belt",
+      "glow": false
+    },
+    {
+      "id": "human_07_leather_pauldron",
+      "origin": "human",
+      "index": 7,
+      "slug": "leather_pauldron",
+      "glow": false
+    },
+    {
+      "id": "human_08_hooded_scarf",
+      "origin": "human",
+      "index": 8,
+      "slug": "hooded_scarf",
+      "glow": false
+    },
+    {
+      "id": "human_09_scroll_quiver",
+      "origin": "human",
+      "index": 9,
+      "slug": "scroll_quiver",
+      "glow": false
+    },
+    {
+      "id": "human_10_scout_capelet",
+      "origin": "human",
+      "index": 10,
+      "slug": "scout_capelet",
       "glow": false
     },
     {
@@ -492,6 +905,34 @@
       "glow": false
     },
     {
+      "id": "hydroletilus_06_forearm_fins",
+      "origin": "hydroletilus",
+      "index": 6,
+      "slug": "forearm_fins",
+      "glow": true
+    },
+    {
+      "id": "hydroletilus_07_back_dorsal_fin",
+      "origin": "hydroletilus",
+      "index": 7,
+      "slug": "back_dorsal_fin",
+      "glow": true
+    },
+    {
+      "id": "hydroletilus_08_barbel_whiskers",
+      "origin": "hydroletilus",
+      "index": 8,
+      "slug": "barbel_whiskers",
+      "glow": true
+    },
+    {
+      "id": "hydroletilus_09_shell_pauldrons",
+      "origin": "hydroletilus",
+      "index": 9,
+      "slug": "shell_pauldrons",
+      "glow": false
+    },
+    {
       "id": "lisovyk_01_classic_stag",
       "origin": "lisovyk",
       "index": 1,
@@ -524,6 +965,41 @@
       "origin": "lisovyk",
       "index": 5,
       "slug": "dryad_lanterns",
+      "glow": true
+    },
+    {
+      "id": "lisovyk_06_shoulder_roots",
+      "origin": "lisovyk",
+      "index": 6,
+      "slug": "shoulder_roots",
+      "glow": false
+    },
+    {
+      "id": "lisovyk_07_hanging_vines",
+      "origin": "lisovyk",
+      "index": 7,
+      "slug": "hanging_vines",
+      "glow": true
+    },
+    {
+      "id": "lisovyk_08_bark_bracers",
+      "origin": "lisovyk",
+      "index": 8,
+      "slug": "bark_bracers",
+      "glow": false
+    },
+    {
+      "id": "lisovyk_09_crown_thicket",
+      "origin": "lisovyk",
+      "index": 9,
+      "slug": "crown_thicket",
+      "glow": true
+    },
+    {
+      "id": "lisovyk_10_hollow_lantern_back",
+      "origin": "lisovyk",
+      "index": 10,
+      "slug": "hollow_lantern_back",
       "glow": true
     },
     {
@@ -562,6 +1038,41 @@
       "glow": true
     },
     {
+      "id": "lunaris_06_vertical_crescent",
+      "origin": "lunaris",
+      "index": 6,
+      "slug": "vertical_crescent",
+      "glow": true
+    },
+    {
+      "id": "lunaris_07_star_pendant_crown",
+      "origin": "lunaris",
+      "index": 7,
+      "slug": "star_pendant_crown",
+      "glow": true
+    },
+    {
+      "id": "lunaris_08_shoulder_moons",
+      "origin": "lunaris",
+      "index": 8,
+      "slug": "shoulder_moons",
+      "glow": true
+    },
+    {
+      "id": "lunaris_09_astrolabe_ring",
+      "origin": "lunaris",
+      "index": 9,
+      "slug": "astrolabe_ring",
+      "glow": true
+    },
+    {
+      "id": "lunaris_10_crescent_cape_clasp",
+      "origin": "lunaris",
+      "index": 10,
+      "slug": "crescent_cape_clasp",
+      "glow": true
+    },
+    {
       "id": "mara_01_classic_river_braid",
       "origin": "mara",
       "index": 1,
@@ -594,6 +1105,41 @@
       "origin": "mara",
       "index": 5,
       "slug": "braided_crown",
+      "glow": true
+    },
+    {
+      "id": "mara_06_side_swept_braid",
+      "origin": "mara",
+      "index": 6,
+      "slug": "side_swept_braid",
+      "glow": false
+    },
+    {
+      "id": "mara_07_shroud_collar",
+      "origin": "mara",
+      "index": 7,
+      "slug": "shroud_collar",
+      "glow": true
+    },
+    {
+      "id": "mara_08_twin_low_tails",
+      "origin": "mara",
+      "index": 8,
+      "slug": "twin_low_tails",
+      "glow": false
+    },
+    {
+      "id": "mara_09_willow_comb",
+      "origin": "mara",
+      "index": 9,
+      "slug": "willow_comb",
+      "glow": true
+    },
+    {
+      "id": "mara_10_wisp_orb_shroud",
+      "origin": "mara",
+      "index": 10,
+      "slug": "wisp_orb_shroud",
       "glow": true
     },
     {
@@ -632,6 +1178,41 @@
       "glow": false
     },
     {
+      "id": "orc_06_jaw_piercings",
+      "origin": "orc",
+      "index": 6,
+      "slug": "jaw_piercings",
+      "glow": false
+    },
+    {
+      "id": "orc_07_bone_necklace",
+      "origin": "orc",
+      "index": 7,
+      "slug": "bone_necklace",
+      "glow": false
+    },
+    {
+      "id": "orc_08_war_bracers",
+      "origin": "orc",
+      "index": 8,
+      "slug": "war_bracers",
+      "glow": false
+    },
+    {
+      "id": "orc_09_shoulder_tusk_strap",
+      "origin": "orc",
+      "index": 9,
+      "slug": "shoulder_tusk_strap",
+      "glow": false
+    },
+    {
+      "id": "orc_10_elder_braid_tusks",
+      "origin": "orc",
+      "index": 10,
+      "slug": "elder_braid_tusks",
+      "glow": false
+    },
+    {
       "id": "serpentfolk_01_emerald_viper",
       "origin": "serpentfolk",
       "index": 1,
@@ -667,6 +1248,34 @@
       "glow": false
     },
     {
+      "id": "serpentfolk_06_swept_hood_fins",
+      "origin": "serpentfolk",
+      "index": 6,
+      "slug": "swept_hood_fins",
+      "glow": false
+    },
+    {
+      "id": "serpentfolk_07_forearm_scales",
+      "origin": "serpentfolk",
+      "index": 7,
+      "slug": "forearm_scales",
+      "glow": false
+    },
+    {
+      "id": "serpentfolk_08_crowned_viper",
+      "origin": "serpentfolk",
+      "index": 8,
+      "slug": "crowned_viper",
+      "glow": true
+    },
+    {
+      "id": "serpentfolk_09_venom_glands",
+      "origin": "serpentfolk",
+      "index": 9,
+      "slug": "venom_glands",
+      "glow": true
+    },
+    {
       "id": "sylph_01_sky_ribbons",
       "origin": "sylph",
       "index": 1,
@@ -699,6 +1308,41 @@
       "origin": "sylph",
       "index": 5,
       "slug": "cirrus_veils",
+      "glow": true
+    },
+    {
+      "id": "sylph_06_hair_wind_ribbons",
+      "origin": "sylph",
+      "index": 6,
+      "slug": "hair_wind_ribbons",
+      "glow": false
+    },
+    {
+      "id": "sylph_07_wrist_streamers",
+      "origin": "sylph",
+      "index": 7,
+      "slug": "wrist_streamers",
+      "glow": false
+    },
+    {
+      "id": "sylph_08_cloud_shoulder_wisps",
+      "origin": "sylph",
+      "index": 8,
+      "slug": "cloud_shoulder_wisps",
+      "glow": true
+    },
+    {
+      "id": "sylph_09_pinwheel_crest",
+      "origin": "sylph",
+      "index": 9,
+      "slug": "pinwheel_crest",
+      "glow": true
+    },
+    {
+      "id": "sylph_10_storm_feather_fan",
+      "origin": "sylph",
+      "index": 10,
+      "slug": "storm_feather_fan",
       "glow": true
     },
     {
@@ -737,6 +1381,41 @@
       "glow": true
     },
     {
+      "id": "tiefling_06_swept_crown",
+      "origin": "tiefling",
+      "index": 6,
+      "slug": "swept_crown",
+      "glow": false
+    },
+    {
+      "id": "tiefling_07_quad_brow_horns",
+      "origin": "tiefling",
+      "index": 7,
+      "slug": "quad_brow_horns",
+      "glow": false
+    },
+    {
+      "id": "tiefling_08_broken_veteran",
+      "origin": "tiefling",
+      "index": 8,
+      "slug": "broken_veteran",
+      "glow": false
+    },
+    {
+      "id": "tiefling_09_chained_horns",
+      "origin": "tiefling",
+      "index": 9,
+      "slug": "chained_horns",
+      "glow": true
+    },
+    {
+      "id": "tiefling_10_back_spine_tail",
+      "origin": "tiefling",
+      "index": 10,
+      "slug": "back_spine_tail",
+      "glow": true
+    },
+    {
       "id": "undead_01_classic_ribs_spur",
       "origin": "undead",
       "index": 1,
@@ -772,6 +1451,34 @@
       "glow": false
     },
     {
+      "id": "undead_06_jaw_collar",
+      "origin": "undead",
+      "index": 6,
+      "slug": "jaw_collar",
+      "glow": false
+    },
+    {
+      "id": "undead_07_forearm_bones",
+      "origin": "undead",
+      "index": 7,
+      "slug": "forearm_bones",
+      "glow": false
+    },
+    {
+      "id": "undead_08_bone_shoulder_cage",
+      "origin": "undead",
+      "index": 8,
+      "slug": "bone_shoulder_cage",
+      "glow": false
+    },
+    {
+      "id": "undead_09_spectral_wisps",
+      "origin": "undead",
+      "index": 9,
+      "slug": "spectral_wisps",
+      "glow": true
+    },
+    {
       "id": "undine_01_classic_pearl_drop",
       "origin": "undine",
       "index": 1,
@@ -804,6 +1511,41 @@
       "origin": "undine",
       "index": 5,
       "slug": "silver_wave_diadem",
+      "glow": true
+    },
+    {
+      "id": "undine_06_pearl_necklace",
+      "origin": "undine",
+      "index": 6,
+      "slug": "pearl_necklace",
+      "glow": true
+    },
+    {
+      "id": "undine_07_temple_shells",
+      "origin": "undine",
+      "index": 7,
+      "slug": "temple_shells",
+      "glow": true
+    },
+    {
+      "id": "undine_08_water_ribbons",
+      "origin": "undine",
+      "index": 8,
+      "slug": "water_ribbons",
+      "glow": true
+    },
+    {
+      "id": "undine_09_wrist_gills",
+      "origin": "undine",
+      "index": 9,
+      "slug": "wrist_gills",
+      "glow": true
+    },
+    {
+      "id": "undine_10_lily_pearl_crown",
+      "origin": "undine",
+      "index": 10,
+      "slug": "lily_pearl_crown",
       "glow": true
     },
     {
@@ -842,6 +1584,41 @@
       "glow": true
     },
     {
+      "id": "vortan_06_knuckle_wraps",
+      "origin": "vortan",
+      "index": 6,
+      "slug": "knuckle_wraps",
+      "glow": false
+    },
+    {
+      "id": "vortan_07_shoulder_oseledets",
+      "origin": "vortan",
+      "index": 7,
+      "slug": "shoulder_oseledets",
+      "glow": false
+    },
+    {
+      "id": "vortan_08_steppe_bandolier",
+      "origin": "vortan",
+      "index": 8,
+      "slug": "steppe_bandolier",
+      "glow": false
+    },
+    {
+      "id": "vortan_09_iron_shirt_collar",
+      "origin": "vortan",
+      "index": 9,
+      "slug": "iron_shirt_collar",
+      "glow": true
+    },
+    {
+      "id": "vortan_10_hetman_pouch_sash",
+      "origin": "vortan",
+      "index": 10,
+      "slug": "hetman_pouch_sash",
+      "glow": true
+    },
+    {
       "id": "werewolf_01_timber_wolf",
       "origin": "werewolf",
       "index": 1,
@@ -874,6 +1651,41 @@
       "origin": "werewolf",
       "index": 5,
       "slug": "russet_bobtail",
+      "glow": false
+    },
+    {
+      "id": "werewolf_06_notched_veteran",
+      "origin": "werewolf",
+      "index": 6,
+      "slug": "notched_veteran",
+      "glow": false
+    },
+    {
+      "id": "werewolf_07_tufted_lynx_wolf",
+      "origin": "werewolf",
+      "index": 7,
+      "slug": "tufted_lynx_wolf",
+      "glow": false
+    },
+    {
+      "id": "werewolf_08_neck_ruff_mane",
+      "origin": "werewolf",
+      "index": 8,
+      "slug": "neck_ruff_mane",
+      "glow": false
+    },
+    {
+      "id": "werewolf_09_bent_ear_cub",
+      "origin": "werewolf",
+      "index": 9,
+      "slug": "bent_ear_cub",
+      "glow": false
+    },
+    {
+      "id": "werewolf_10_alpha_claws",
+      "origin": "werewolf",
+      "index": 10,
+      "slug": "alpha_claws",
       "glow": false
     }
   ]
