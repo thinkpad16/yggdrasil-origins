@@ -16,6 +16,8 @@ public final class ClientVisuals {
     private static final Map<UUID, VisualProfile> PROFILES = new HashMap<>();
     private static final Map<UUID, org.origins_yggdrasil.yggdrasil_origins.visual.VisualStyle>
         STYLES = new HashMap<>();
+    /** Synced primary origin ID per tracked player for overhead nameplate icons. */
+    private static final Map<UUID, net.minecraft.resources.ResourceLocation> ORIGINS = new HashMap<>();
     /** Set while the picker previews a look that is not on anybody yet. */
     private static org.origins_yggdrasil.yggdrasil_origins.visual.VisualStyle previewStyle;
 
@@ -81,6 +83,11 @@ public final class ClientVisuals {
         return profile == null ? VisualProfile.NONE : profile;
     }
 
+    /** Primary origin ID synced for {@code player}, or {@code null} if unset/unknown. */
+    public static net.minecraft.resources.ResourceLocation originOf(UUID player) {
+        return player == null ? null : ORIGINS.get(player);
+    }
+
     public static void accept(String json) {
         try {
             JsonObject root = GSON.fromJson(json, JsonObject.class);
@@ -94,6 +101,13 @@ public final class ClientVisuals {
                     ? org.origins_yggdrasil.yggdrasil_origins.visual.VisualStyle
                         .fromJson(entry.getAsJsonObject("s"))
                     : org.origins_yggdrasil.yggdrasil_origins.visual.VisualStyle.EMPTY);
+                if (entry.has("o") && entry.get("o").isJsonPrimitive()) {
+                    var parsedOrigin = net.minecraft.resources.ResourceLocation.tryParse(entry.get("o").getAsString());
+                    if (parsedOrigin != null) ORIGINS.put(id, parsedOrigin);
+                    else ORIGINS.remove(id);
+                } else {
+                    ORIGINS.remove(id);
+                }
                 applyToEntity(id, profile);
             }
         } catch (Exception e) {
@@ -115,11 +129,13 @@ public final class ClientVisuals {
     public static void forget(UUID id) {
         PROFILES.remove(id);
         STYLES.remove(id);
+        ORIGINS.remove(id);
     }
 
     public static void clear() {
         PROFILES.clear();
         STYLES.clear();
+        ORIGINS.clear();
         preview = null;
         localPreview = null;
         previewStyle = null;

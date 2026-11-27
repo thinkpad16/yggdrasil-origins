@@ -40,6 +40,8 @@ public final class ClientFlags {
     public static boolean visualParts = true;
     public static boolean firstPersonParts = true;
     public static boolean ambientParticlesServer = true;
+    public static boolean skinParticlesServer = true;
+    public static boolean nameplateIconsServer = true;
 
     /** Bound on the client so common mixins can identify the local player without importing client classes. */
     private static volatile Predicate<Player> localPlayerCheck = player -> false;
@@ -58,7 +60,7 @@ public final class ClientFlags {
     /** Back to defaults - on leaving a server. */
     public static void reset() {
         set(false, false, false, 1f, 1f, false, false, false, 1f, false);
-        setFeatures(true, true, true, true, true, true, true, true);
+        setFeatures(true, true, true, true, true, true, true, true, true, true);
     }
 
     public static void set(boolean lava, boolean water, boolean glow, float nightVision, float swim,
@@ -79,6 +81,14 @@ public final class ClientFlags {
     public static void setFeatures(boolean wardrobe, boolean skins, boolean pieceUnlocks,
                                    boolean wholeOnly, boolean scaling, boolean parts,
                                    boolean firstPerson, boolean particlesServer) {
+        setFeatures(wardrobe, skins, pieceUnlocks, wholeOnly, scaling, parts,
+            firstPerson, particlesServer, true, true);
+    }
+
+    public static void setFeatures(boolean wardrobe, boolean skins, boolean pieceUnlocks,
+                                   boolean wholeOnly, boolean scaling, boolean parts,
+                                   boolean firstPerson, boolean particlesServer,
+                                   boolean skinParticles, boolean nameplateIcons) {
         wardrobeEnabled = wardrobe;
         skinsEnabled = skins;
         pieceByPieceUnlocks = pieceUnlocks;
@@ -87,6 +97,8 @@ public final class ClientFlags {
         visualParts = parts;
         firstPersonParts = firstPerson;
         ambientParticlesServer = particlesServer;
+        skinParticlesServer = skinParticles;
+        nameplateIconsServer = nameplateIcons;
     }
 
     /**

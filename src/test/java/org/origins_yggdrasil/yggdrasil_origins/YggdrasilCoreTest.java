@@ -168,7 +168,7 @@ class YggdrasilCoreTest {
     }
 
     @Test
-    void offlineSkinStorageGrantRevokeAndZipBackup(@TempDir Path tempServerDir) {
+    void offlineSkinStorageGrantRevokeAndZipBackup(@TempDir Path tempServerDir) throws Exception {
         SkinStorage.init(tempServerDir);
         UUID playerId = UUID.randomUUID();
         SkinCatalog.Entry sample = SkinCatalog.all().stream()
@@ -199,6 +199,26 @@ class YggdrasilCoreTest {
         assertTrue(SkinStorage.revokeOffline(playerId, "TestHero", sample.id(), null));
         var afterRevoke = SkinStorage.load(playerId).orElseThrow();
         assertFalse(SkinUnlocks.hasAnyPiece(afterRevoke.unlockedSkins(), sample.id()));
+
+        // Undo recovery restores revoked tokens cleanly
+        assertTrue(SkinStorage.restoreOfflineUnlocks(playerId, "TestHero", Set.of(sample.id())));
+        var afterUndo = SkinStorage.load(playerId).orElseThrow();
+        assertTrue(SkinUnlocks.hasFullSet(afterUndo.unlockedSkins(), sample.id()));
+
+        // Prefixed pre-wipe backup auto-prunes older pre-wipe archives to maxKeep
+        Path backupsDir = tempServerDir.resolve("yggdrasil_skins").resolve("backups");
+        Files.writeString(backupsDir.resolve("pre-wipe-20250101-000001.zip"), "old1");
+        Files.writeString(backupsDir.resolve("pre-wipe-20250101-000002.zip"), "old2");
+        Files.writeString(backupsDir.resolve("pre-wipe-20250101-000003.zip"), "old3");
+        var preWipe = SkinStorage.createBackup("pre-wipe", 2);
+        assertTrue(preWipe.success(), "Pre-wipe safety backup should succeed: " + preWipe.error());
+        try (var stream = Files.list(backupsDir)) {
+            long preWipeCount = stream
+                .filter(p -> p.getFileName().toString().startsWith("pre-wipe-")
+                    && p.getFileName().toString().endsWith(".zip"))
+                .count();
+            assertEquals(2L, preWipeCount, "Pre-wipe backups must prune to maxKeep");
+        }
     }
 
     @Test
@@ -207,17 +227,23 @@ class YggdrasilCoreTest {
         assertNotNull(flags);
         org.origins_yggdrasil.yggdrasil_origins.power.ClientFlags.set(
             true, true, true, 0.45f, 1.35f, true, true, true, 1.25f, true);
+        org.origins_yggdrasil.yggdrasil_origins.power.ClientFlags.setFeatures(
+            true, true, true, true, true, true, true, true, false, false);
         assertTrue(org.origins_yggdrasil.yggdrasil_origins.power.ClientFlags.walkOnLava);
         assertTrue(org.origins_yggdrasil.yggdrasil_origins.power.ClientFlags.lavaSwim);
         assertTrue(org.origins_yggdrasil.yggdrasil_origins.power.ClientFlags.lavaSight);
         assertTrue(org.origins_yggdrasil.yggdrasil_origins.power.ClientFlags.lavaImmune);
         assertTrue(org.origins_yggdrasil.yggdrasil_origins.power.ClientFlags.ignoreWaterPush);
+        assertFalse(org.origins_yggdrasil.yggdrasil_origins.power.ClientFlags.skinParticlesServer);
+        assertFalse(org.origins_yggdrasil.yggdrasil_origins.power.ClientFlags.nameplateIconsServer);
         assertEquals(1.25f, org.origins_yggdrasil.yggdrasil_origins.power.ClientFlags.lavaSwimSpeed, 0.001f);
 
         org.origins_yggdrasil.yggdrasil_origins.power.ClientFlags.reset();
         assertFalse(org.origins_yggdrasil.yggdrasil_origins.power.ClientFlags.walkOnLava);
         assertFalse(org.origins_yggdrasil.yggdrasil_origins.power.ClientFlags.lavaSwim);
         assertFalse(org.origins_yggdrasil.yggdrasil_origins.power.ClientFlags.ignoreWaterPush);
+        assertTrue(org.origins_yggdrasil.yggdrasil_origins.power.ClientFlags.skinParticlesServer);
+        assertTrue(org.origins_yggdrasil.yggdrasil_origins.power.ClientFlags.nameplateIconsServer);
         assertEquals(1.0f, org.origins_yggdrasil.yggdrasil_origins.power.ClientFlags.swimSpeed, 0.001f);
         assertEquals(1.0f, org.origins_yggdrasil.yggdrasil_origins.power.ClientFlags.lavaSwimSpeed, 0.001f);
     }
@@ -225,7 +251,12 @@ class YggdrasilCoreTest {
     @Test
     void configDefaultsAndSurvivalRewardModesWorkCleanly() {
         YggdrasilOriginsConfig cfg = new YggdrasilOriginsConfig();
-        assertTrue(cfg.unlockSkinsInCreative);
+        assertFalse(cfg.unlockAllSkinsByDefault, "Must never unlock all skins by default");
+        assertFalse(cfg.unlockSkinsInCreative, "Creative auto-unlock must default to false for server safety");
+        assertTrue(cfg.requireConfirmForBulkSkinRevoke, "Bulk skin revoke safeguard must default to true");
+        assertTrue(cfg.enableSkinParticles, "Skin particles must default to true");
+        assertTrue(cfg.enableNameplateIcons, "Server nameplate origin icons must default to true");
+        assertTrue(cfg.showNameplateIcons, "Client nameplate origin icons must default to true");
         assertEquals("singleplayer", cfg.survivalSkinRewards);
         assertFalse(cfg.survivalSkinRewardsActive(null));
 
@@ -238,6 +269,41 @@ class YggdrasilCoreTest {
         cfg.enableSkins = true;
         cfg.survivalSkinRewards = "off";
         assertFalse(cfg.survivalSkinRewardsActive(null));
+    }
+
+    @Test
+    void strictSkinIsolationGuaranteesNoAccidentalUnlocks() {
+        Set<String> empty = Set.of();
+        for (SkinCatalog.Entry entry : SkinCatalog.all()) {
+            assertFalse(SkinUnlocks.hasFullSet(empty, entry.id()),
+                "Fresh player must never own full set " + entry.id());
+            assertFalse(SkinUnlocks.hasAnyPiece(empty, entry.id()),
+                "Fresh player must never own any piece of " + entry.id());
+            for (CosmeticSlot slot : entry.slots()) {
+                assertFalse(SkinUnlocks.hasSlot(empty, entry.id(), slot),
+                    "Fresh player must never own slot " + slot + " of " + entry.id());
+            }
+        }
+
+        // Granting one piece of one multi-slot skin must unlock ONLY that exact slot of that exact skin
+        SkinCatalog.Entry target = SkinCatalog.all().stream()
+            .filter(e -> e.slotCount() >= 2 && !e.isWholeSetOnly())
+            .findFirst()
+            .orElseThrow();
+        CosmeticSlot grantedSlot = target.slots().iterator().next();
+        Set<String> onePiece = SkinUnlocks.addPiece(empty, target.id(), grantedSlot);
+
+        for (SkinCatalog.Entry entry : SkinCatalog.all()) {
+            if (entry.id().equals(target.id())) {
+                assertFalse(SkinUnlocks.hasFullSet(onePiece, entry.id()));
+                for (CosmeticSlot slot : entry.slots()) {
+                    assertEquals(slot == grantedSlot, SkinUnlocks.hasSlot(onePiece, entry.id(), slot));
+                }
+            } else {
+                assertFalse(SkinUnlocks.hasAnyPiece(onePiece, entry.id()),
+                    "Granting a piece of " + target.id() + " must never unlock " + entry.id());
+            }
+        }
     }
 
     @Test

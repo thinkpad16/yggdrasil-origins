@@ -69,6 +69,12 @@ public final class VisualToggle {
                 .executes(context -> badges(!YggdrasilOrigins.config().showConditionBadges))
                 .then(ClientCommandManager.literal("on").executes(context -> badges(true)))
                 .then(ClientCommandManager.literal("off").executes(context -> badges(false)))));
+
+        ClientCommandRegistrationCallback.EVENT.register((dispatcher, registry) ->
+            dispatcher.register(ClientCommandManager.literal("yggnameplates")
+                .executes(context -> nameplates(!YggdrasilOrigins.config().showNameplateIcons))
+                .then(ClientCommandManager.literal("on").executes(context -> nameplates(true)))
+                .then(ClientCommandManager.literal("off").executes(context -> nameplates(false)))));
     }
 
     /** Public quick toggles called from both commands and the "My Origin" UI toolbar. */
@@ -122,6 +128,20 @@ public final class VisualToggle {
                 Component.translatable(on
                         ? "message.yggdrasil_origins.badges_on"
                         : "message.yggdrasil_origins.badges_off")
+                    .withStyle(on ? ChatFormatting.GREEN : ChatFormatting.GRAY), true);
+        }
+        return 1;
+    }
+
+    private static int nameplates(boolean on) {
+        YggdrasilOrigins.config().showNameplateIcons = on;
+        YggdrasilOrigins.config().save();
+        Minecraft client = Minecraft.getInstance();
+        if (client.player != null) {
+            client.player.displayClientMessage(
+                Component.translatable(on
+                        ? "message.yggdrasil_origins.nameplates_on"
+                        : "message.yggdrasil_origins.nameplates_off")
                     .withStyle(on ? ChatFormatting.GREEN : ChatFormatting.GRAY), true);
         }
         return 1;

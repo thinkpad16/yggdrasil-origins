@@ -18,14 +18,20 @@ import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import org.origins_yggdrasil.yggdrasil_origins.clazz.ClassManager;
 
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Deque;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Random;
 import java.util.Set;
+import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.function.Function;
 
 /**
  * Server commands for granting, revoking, inspecting, configuring, and equipping origin skins —
@@ -48,8 +54,27 @@ import java.util.Set;
 public final class SkinCommands {
 
     private static final Random RNG = new Random();
+    private static final long CONFIRM_TTL_MS = 30_000L;
+    private static final int MAX_UNDO_HISTORY = 5;
+    private static final int MAX_PRE_WIPE_BACKUPS = 10;
+
+    private record SavedPlayerSkins(UUID uuid, String name, Set<String> unlocks, VisualStyle style) { }
+    private record UndoSnapshot(String summary, List<SavedPlayerSkins> players, long createdAtMs) { }
+    private record PendingBulkRevoke(String summary, long expiresAtMs, Function<CommandSourceStack, Integer> executor) { }
+
+    /** Zero-overhead safeguard state: populated only when an admin runs a bulk revoke command. */
+    private static final Map<String, PendingBulkRevoke> PENDING_CONFIRM = new ConcurrentHashMap<>();
+    private static final Deque<UndoSnapshot> UNDO_STACK = new ArrayDeque<>();
 
     private SkinCommands() { }
+
+    /** Clears pending confirmations and in-memory undo history on server shutdown. */
+    public static void clearRuntimeState() {
+        PENDING_CONFIRM.clear();
+        synchronized (UNDO_STACK) {
+            UNDO_STACK.clear();
+        }
+    }
 
     public static LiteralArgumentBuilder<CommandSourceStack> branch() {
         SuggestionProvider<CommandSourceStack> originIds = (ctx, builder) ->
@@ -180,6 +205,15 @@ public final class SkinCommands {
             .then(Commands.literal("backup")
                 .requires(source -> source.hasPermission(org.origins_yggdrasil.yggdrasil_origins.YggdrasilOrigins.config().adminPermissionLevel))
                 .executes(ctx -> createSkinBackup(ctx.getSource())))
+            .then(Commands.literal("confirm")
+                .requires(source -> source.hasPermission(org.origins_yggdrasil.yggdrasil_origins.YggdrasilOrigins.config().adminPermissionLevel))
+                .executes(ctx -> confirmPendingRevoke(ctx.getSource())))
+            .then(Commands.literal("cancel")
+                .requires(source -> source.hasPermission(org.origins_yggdrasil.yggdrasil_origins.YggdrasilOrigins.config().adminPermissionLevel))
+                .executes(ctx -> cancelPendingRevoke(ctx.getSource())))
+            .then(Commands.literal("undo")
+                .requires(source -> source.hasPermission(org.origins_yggdrasil.yggdrasil_origins.YggdrasilOrigins.config().adminPermissionLevel))
+                .executes(ctx -> undoLastBulkRevoke(ctx.getSource())))
             .then(Commands.literal("offline")
                 .requires(source -> source.hasPermission(org.origins_yggdrasil.yggdrasil_origins.YggdrasilOrigins.config().adminPermissionLevel))
                 .then(Commands.literal("list")
@@ -727,11 +761,33 @@ public final class SkinCommands {
             source.sendFailure(Component.translatable("command.yggdrasil_origins.skin.unknown", desc));
             return 0;
         }
-        return revokeEntryWithMode(source, targets, resolved.get().entry(), resolved.get().pieceMode());
+        SkinCatalog.Entry entry = resolved.get().entry();
+        String pieceMode = resolved.get().pieceMode();
+        if (targets.size() > 1) {
+            return guardBulkRevoke(source, targets, entry.id() + " (" + pieceMode + ")",
+                player -> countMatchingEntry(player, entry, pieceMode),
+                (src, players) -> revokeEntryWithMode(src, players, entry, pieceMode));
+        }
+        return revokeEntryWithMode(source, targets, entry, pieceMode);
     }
 
     private static int lockForCurrentOrigin(CommandSourceStack source, Collection<ServerPlayer> targets,
                                             String selector, String pieceMode) {
+        if (targets.size() > 1) {
+            return guardBulkRevoke(source, targets, "current " + selector + " (" + pieceMode + ")",
+                player -> {
+                    String origin = StyleManager.currentOriginPath(player);
+                    Optional<SkinCatalog.Entry> entryOpt = origin.isEmpty()
+                        ? Optional.empty() : resolveByOriginAndToken(origin, selector);
+                    return entryOpt.map(e -> countMatchingEntry(player, e, pieceMode)).orElse(0);
+                },
+                (src, players) -> executeLockForCurrentOrigin(src, players, selector, pieceMode));
+        }
+        return executeLockForCurrentOrigin(source, targets, selector, pieceMode);
+    }
+
+    private static int executeLockForCurrentOrigin(CommandSourceStack source, Collection<ServerPlayer> targets,
+                                                   String selector, String pieceMode) {
         int total = 0;
         for (ServerPlayer player : targets) {
             String origin = StyleManager.currentOriginPath(player);
@@ -749,6 +805,17 @@ public final class SkinCommands {
             total += revokeEntryWithMode(source, List.of(player), entryOpt.get(), pieceMode);
         }
         return total;
+    }
+
+    private static int countMatchingEntry(ServerPlayer player, SkinCatalog.Entry entry, String rawMode) {
+        Set<String> owned = StyleManager.storedUnlocks(player);
+        if (owned.isEmpty()) return 0;
+        String mode = rawMode == null ? "full" : rawMode.trim().toLowerCase(Locale.ROOT);
+        if ("full".equals(mode) || "set".equals(mode) || "all".equals(mode)) {
+            return SkinUnlocks.hasAnyPiece(owned, entry.id()) ? 1 : 0;
+        }
+        CosmeticSlot slot = CosmeticSlot.parse(mode);
+        return (slot != null && SkinUnlocks.hasSlot(owned, entry.id(), slot)) ? 1 : 0;
     }
 
     private static int revokeEntryWithMode(CommandSourceStack source, Collection<ServerPlayer> targets,
@@ -788,16 +855,27 @@ public final class SkinCommands {
     private static int lockByRarity(CommandSourceStack source, Collection<ServerPlayer> targets,
                                     SkinCatalog.Rarity rarity) {
         List<SkinCatalog.Entry> entries = SkinCatalog.byRarity(rarity);
-        int totalRemoved = 0;
-        for (ServerPlayer player : targets) {
-            for (SkinCatalog.Entry entry : entries) {
-                if (StyleManager.lockSkin(player, entry.id())) totalRemoved++;
-            }
-        }
-        int sum = totalRemoved;
-        source.sendSuccess(() -> Component.translatable("command.yggdrasil_origins.skin.lock.all",
-            sum, targets.size()), true);
-        return Math.max(1, sum);
+        return guardBulkRevoke(source, targets, "rarity:" + rarity.key(),
+            player -> {
+                Set<String> owned = StyleManager.storedUnlocks(player);
+                int hits = 0;
+                for (SkinCatalog.Entry entry : entries) {
+                    if (SkinUnlocks.hasAnyPiece(owned, entry.id())) hits++;
+                }
+                return hits;
+            },
+            (src, players) -> {
+                int totalRemoved = 0;
+                for (ServerPlayer player : players) {
+                    for (SkinCatalog.Entry entry : entries) {
+                        if (StyleManager.lockSkin(player, entry.id())) totalRemoved++;
+                    }
+                }
+                int sum = totalRemoved;
+                src.sendSuccess(() -> Component.translatable("command.yggdrasil_origins.skin.lock.all",
+                    sum, players.size()), true);
+                return Math.max(1, sum);
+            });
     }
 
     private static int lockOrigin(CommandSourceStack source, Collection<ServerPlayer> targets, String originKey) {
@@ -807,25 +885,229 @@ public final class SkinCommands {
             return 0;
         }
         String cleanOrigin = SkinCatalog.originPathOf(originKey);
-        int totalRemoved = 0;
-        for (ServerPlayer player : targets) {
-            totalRemoved += StyleManager.lockOriginSkins(player, cleanOrigin);
-        }
-        int sum = totalRemoved;
-        source.sendSuccess(() -> Component.translatable("command.yggdrasil_origins.skin.lock.origin",
-            cleanOrigin, sum, targets.size()), true);
-        return Math.max(1, sum);
+        return guardBulkRevoke(source, targets, "origin:" + cleanOrigin,
+            player -> {
+                Set<String> owned = StyleManager.storedUnlocks(player);
+                int hits = 0;
+                for (SkinCatalog.Entry entry : entries) {
+                    if (SkinUnlocks.hasAnyPiece(owned, entry.id())) hits++;
+                }
+                return hits;
+            },
+            (src, players) -> {
+                int totalRemoved = 0;
+                for (ServerPlayer player : players) {
+                    totalRemoved += StyleManager.lockOriginSkins(player, cleanOrigin);
+                }
+                int sum = totalRemoved;
+                src.sendSuccess(() -> Component.translatable("command.yggdrasil_origins.skin.lock.origin",
+                    cleanOrigin, sum, players.size()), true);
+                return Math.max(1, sum);
+            });
     }
 
     private static int lockAll(CommandSourceStack source, Collection<ServerPlayer> targets) {
-        int totalRemoved = 0;
-        for (ServerPlayer player : targets) {
-            totalRemoved += StyleManager.lockAllSkins(player);
+        return guardBulkRevoke(source, targets, "all",
+            player -> StyleManager.storedUnlocks(player).size(),
+            (src, players) -> {
+                int totalRemoved = 0;
+                for (ServerPlayer player : players) {
+                    totalRemoved += StyleManager.lockAllSkins(player);
+                }
+                int sum = totalRemoved;
+                src.sendSuccess(() -> Component.translatable("command.yggdrasil_origins.skin.lock.all",
+                    sum, players.size()), true);
+                return Math.max(1, sum);
+            });
+    }
+
+    // ---------------------------------------------------------------- bulk revoke safeguard & undo
+
+    @FunctionalInterface
+    private interface BulkRevokeAction {
+        int run(CommandSourceStack source, List<ServerPlayer> players);
+    }
+
+    private static String senderKey(CommandSourceStack source) {
+        if (source.getEntity() instanceof ServerPlayer player) {
+            return "player:" + player.getUUID();
         }
-        int sum = totalRemoved;
-        source.sendSuccess(() -> Component.translatable("command.yggdrasil_origins.skin.lock.all",
-            sum, targets.size()), true);
-        return Math.max(1, sum);
+        return "source:" + source.getTextName();
+    }
+
+    /**
+     * Zero-overhead safeguard for destructive mass/all skin revokes:
+     * <ol>
+     *   <li>If nothing would be removed, skips confirmation and backup completely.</li>
+     *   <li>When {@code require_confirm_for_bulk_skin_revoke} is enabled, requires {@code /ygg skin confirm}
+     *       within 30 seconds before deleting any player unlocks.</li>
+     *   <li>Right before executing, snapshots every affected player into a bounded undo stack (max 5)
+     *       and creates an automatic {@code pre-wipe} ZIP backup in {@code yggdrasil_skins/backups/}.</li>
+     * </ol>
+     */
+    private static int guardBulkRevoke(CommandSourceStack source,
+                                       Collection<ServerPlayer> targets,
+                                       String scopeLabel,
+                                       java.util.function.ToIntFunction<ServerPlayer> impactCounter,
+                                       BulkRevokeAction action) {
+        int affectedPlayers = 0;
+        int affectedTokens = 0;
+        List<UUID> targetIds = new ArrayList<>(targets.size());
+        for (ServerPlayer player : targets) {
+            targetIds.add(player.getUUID());
+            int count = impactCounter.applyAsInt(player);
+            if (count > 0) {
+                affectedPlayers++;
+                affectedTokens += count;
+            }
+        }
+        if (affectedTokens == 0) {
+            source.sendSuccess(() -> Component.translatable(
+                "command.yggdrasil_origins.skin.safeguard.nothing", targets.size())
+                .withStyle(ChatFormatting.GRAY), false);
+            return 0;
+        }
+
+        List<UUID> frozenIds = List.copyOf(targetIds);
+        Function<CommandSourceStack, Integer> runner = confirmSource -> {
+            List<ServerPlayer> liveTargets = new ArrayList<>(frozenIds.size());
+            for (UUID id : frozenIds) {
+                ServerPlayer online = confirmSource.getServer().getPlayerList().getPlayer(id);
+                if (online != null) liveTargets.add(online);
+            }
+            if (liveTargets.isEmpty()) {
+                confirmSource.sendFailure(Component.translatable(
+                    "command.yggdrasil_origins.skin.safeguard.targets_gone"));
+                return 0;
+            }
+            return executeWithSafetyBackup(confirmSource, liveTargets, scopeLabel, action);
+        };
+
+        if (!org.origins_yggdrasil.yggdrasil_origins.YggdrasilOrigins.config().requireConfirmForBulkSkinRevoke) {
+            return runner.apply(source);
+        }
+
+        long now = System.currentTimeMillis();
+        PENDING_CONFIRM.entrySet().removeIf(e -> e.getValue().expiresAtMs() <= now);
+        PENDING_CONFIRM.put(senderKey(source), new PendingBulkRevoke(scopeLabel, now + CONFIRM_TTL_MS, runner));
+
+        int pCount = affectedPlayers;
+        int tCount = affectedTokens;
+        MutableComponent warning = Component.translatable(
+                "command.yggdrasil_origins.skin.safeguard.prompt",
+                scopeLabel, tCount, pCount, (int) (CONFIRM_TTL_MS / 1000L))
+            .withStyle(ChatFormatting.GOLD);
+        warning.append(Component.literal("\n  "))
+            .append(clickChip(
+                Component.translatable("command.yggdrasil_origins.skin.safeguard.confirm_btn"),
+                ChatFormatting.RED,
+                ClickEvent.Action.RUN_COMMAND,
+                "/ygg skin confirm",
+                Component.literal("/ygg skin confirm")))
+            .append(Component.literal(" "))
+            .append(clickChip(
+                Component.translatable("command.yggdrasil_origins.skin.safeguard.cancel_btn"),
+                ChatFormatting.GRAY,
+                ClickEvent.Action.RUN_COMMAND,
+                "/ygg skin cancel",
+                Component.literal("/ygg skin cancel")));
+        source.sendSuccess(() -> warning, false);
+        return 0;
+    }
+
+    private static int executeWithSafetyBackup(CommandSourceStack source,
+                                               List<ServerPlayer> liveTargets,
+                                               String scopeLabel,
+                                               BulkRevokeAction action) {
+        List<SavedPlayerSkins> saved = new ArrayList<>();
+        for (ServerPlayer player : liveTargets) {
+            Set<String> current = StyleManager.storedUnlocks(player);
+            if (!current.isEmpty()) {
+                saved.add(new SavedPlayerSkins(
+                    player.getUUID(),
+                    player.getGameProfile().getName(),
+                    Set.copyOf(current),
+                    StyleManager.read(player)));
+            }
+        }
+        if (!saved.isEmpty()) {
+            synchronized (UNDO_STACK) {
+                UNDO_STACK.push(new UndoSnapshot(scopeLabel, List.copyOf(saved), System.currentTimeMillis()));
+                while (UNDO_STACK.size() > MAX_UNDO_HISTORY) {
+                    UNDO_STACK.removeLast();
+                }
+            }
+            if (org.origins_yggdrasil.yggdrasil_origins.YggdrasilOrigins.config().enableExternalSkinStorage) {
+                SkinStorage.createBackup("pre-wipe", MAX_PRE_WIPE_BACKUPS);
+            }
+        }
+
+        int result = action.run(source, liveTargets);
+        if (!saved.isEmpty()) {
+            MutableComponent hint = Component.translatable(
+                    "command.yggdrasil_origins.skin.safeguard.undo_hint")
+                .withStyle(ChatFormatting.GRAY)
+                .append(Component.literal(" "))
+                .append(clickChip(
+                    Component.translatable("command.yggdrasil_origins.skin.safeguard.undo_btn"),
+                    ChatFormatting.GREEN,
+                    ClickEvent.Action.RUN_COMMAND,
+                    "/ygg skin undo",
+                    Component.literal("/ygg skin undo")));
+            source.sendSuccess(() -> hint, false);
+        }
+        return result;
+    }
+
+    private static int confirmPendingRevoke(CommandSourceStack source) {
+        long now = System.currentTimeMillis();
+        PENDING_CONFIRM.entrySet().removeIf(e -> e.getValue().expiresAtMs() <= now);
+        PendingBulkRevoke pending = PENDING_CONFIRM.remove(senderKey(source));
+        if (pending == null) {
+            source.sendFailure(Component.translatable("command.yggdrasil_origins.skin.safeguard.no_pending"));
+            return 0;
+        }
+        return pending.executor().apply(source);
+    }
+
+    private static int cancelPendingRevoke(CommandSourceStack source) {
+        PendingBulkRevoke removed = PENDING_CONFIRM.remove(senderKey(source));
+        if (removed == null) {
+            source.sendFailure(Component.translatable("command.yggdrasil_origins.skin.safeguard.no_pending"));
+            return 0;
+        }
+        source.sendSuccess(() -> Component.translatable(
+            "command.yggdrasil_origins.skin.safeguard.cancelled", removed.summary())
+            .withStyle(ChatFormatting.GREEN), false);
+        return 1;
+    }
+
+    private static int undoLastBulkRevoke(CommandSourceStack source) {
+        UndoSnapshot snapshot;
+        synchronized (UNDO_STACK) {
+            snapshot = UNDO_STACK.pollFirst();
+        }
+        if (snapshot == null) {
+            source.sendFailure(Component.translatable("command.yggdrasil_origins.skin.safeguard.no_undo"));
+            return 0;
+        }
+        int restoredOnline = 0;
+        int restoredOffline = 0;
+        for (SavedPlayerSkins entry : snapshot.players()) {
+            ServerPlayer online = source.getServer().getPlayerList().getPlayer(entry.uuid());
+            if (online != null) {
+                StyleManager.restoreUnlocks(online, entry.unlocks(), entry.style());
+                restoredOnline++;
+            } else if (SkinStorage.restoreOfflineUnlocks(entry.uuid(), entry.name(), entry.unlocks())) {
+                restoredOffline++;
+            }
+        }
+        int totalRestored = restoredOnline + restoredOffline;
+        source.sendSuccess(() -> Component.translatable(
+            "command.yggdrasil_origins.skin.safeguard.undo_done",
+            snapshot.summary(), totalRestored, snapshot.players().size())
+            .withStyle(ChatFormatting.GREEN), true);
+        return Math.max(1, totalRestored);
     }
 
     // ---------------------------------------------------------------- skin info & backup (server admin)

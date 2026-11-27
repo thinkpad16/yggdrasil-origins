@@ -195,6 +195,7 @@ public class YggdrasilOrigins implements ModInitializer {
             org.origins_yggdrasil.yggdrasil_origins.visual.Visuals.clear();
             org.origins_yggdrasil.yggdrasil_origins.power.HudSync.clear();
             org.origins_yggdrasil.yggdrasil_origins.visual.SkinCatalog.clearRuntimeOverrides();
+            org.origins_yggdrasil.yggdrasil_origins.visual.SkinCommands.clearRuntimeState();
         });
 
         ServerLifecycleEvents.END_DATA_PACK_RELOAD.register((server, manager, success) -> {
@@ -739,7 +740,13 @@ public class YggdrasilOrigins implements ModInitializer {
             .append(Component.literal(" "))
             .append(flagChip("parts", c.enableVisualParts))
             .append(Component.literal(" "))
+            .append(flagChip("skin_particles", c.enableSkinParticles))
+            .append(Component.literal(" "))
+            .append(flagChip("nameplates", c.enableNameplateIcons))
+            .append(Component.literal(" "))
             .append(flagChip("ext_storage", c.enableExternalSkinStorage))
+            .append(Component.literal(" "))
+            .append(flagChip("revoke_guard", c.requireConfirmForBulkSkinRevoke))
             .append(Component.literal(" "))
             .append(flagChip("creative_skins", c.unlockSkinsInCreative))
             .append(Component.literal(" "))

@@ -140,7 +140,16 @@ public final class StyleManager {
 
     public static void write(ServerPlayer player, VisualStyle style) {
         VisualStyle previous = VisualStyle.fromStorage(player.getAttachedOrElse(STYLE, Map.of()));
-        VisualStyle clean = sanitizeForPlayer(player, style == null ? VisualStyle.EMPTY : style);
+        VisualStyle requested = style == null ? VisualStyle.EMPTY : style;
+        VisualStyle clean = sanitizeForPlayer(player, requested);
+        for (CosmeticSlot slot : CosmeticSlot.values()) {
+            String req = requested.slotSkin(slot);
+            if (!req.isEmpty() && !req.equals(clean.slotSkin(slot))) {
+                SkinStorage.logEvent("REJECT_EQUIP",
+                    player.getGameProfile().getName() + " (" + player.getUUID() + ") slot=" + slot.key()
+                        + " requested=" + req + " (locked/invalid)", false);
+            }
+        }
         setAttachmentStyle(player, clean);
         Visuals.setStyle(player, clean);
 
@@ -567,6 +576,29 @@ public final class StyleManager {
         }
         revalidateEquipped(player);
         return count;
+    }
+
+    /**
+     * Restores previously unlocked skin tokens (merging with any grants received since) and
+     * re-applies the previous loadout if still valid — used by {@code /ygg skin undo}.
+     */
+    public static int restoreUnlocks(ServerPlayer player, Set<String> restoredTokens, VisualStyle previousStyle) {
+        if (player == null) return 0;
+        Set<String> current = storedUnlocks(player);
+        Set<String> merged = new LinkedHashSet<>(current);
+        if (restoredTokens != null) merged.addAll(restoredTokens);
+        Set<String> normalized = SkinUnlocks.normalize(merged);
+        int added = Math.max(0, normalized.size() - current.size());
+        persistUnlocks(player, normalized);
+        if (previousStyle != null && !previousStyle.isEmpty()) {
+            write(player, previousStyle);
+        } else {
+            revalidateEquipped(player);
+        }
+        SkinStorage.logEvent("UNDO_RESTORE",
+            player.getGameProfile().getName() + " (" + player.getUUID() + ") +" + added
+                + " tokens=" + normalized.size(), true);
+        return added;
     }
 
     /**

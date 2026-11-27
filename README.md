@@ -63,9 +63,9 @@ All mixins target **vanilla Minecraft classes only**, never third-party mods.
   - Any skin can be flagged as an indivisible **Whole-Only** outfit (in datapack JSON, model JSON, or live via `/ygg skin mode <skin> whole|parts`). Whole-Only sets equip as a complete, unmixable outfit and lock individual slot/tint overrides while worn.
 - **Multi-Season External Persistence (`SkinStorage`):**
   - Player unlocks and per-origin 5-slot loadouts are persisted outside `world/` in `<server_root>/yggdrasil_skins/players/<uuid>.json` (with runtime Whole-Only overrides in `yggdrasil_skins/skin_modes.json`, an auto-rotated audit log in `yggdrasil_skins/skins.log`, and one-command atomic ZIP backups in `yggdrasil_skins/backups/`), surviving seasonal world resets automatically.
-- **Built-In Solo / Survival Progression & Creative Wardrobe Preview:**
-  - In **Singleplayer / LAN**, completing visible vanilla advancements (`Task` → Common/Uncommon piece, `Goal` → Rare/Epic piece, `Challenge` → Legendary piece) and defeating major bosses (`Ender Dragon`, `Wither`, `Warden`, `Elder Guardian` → Legendary piece/set) naturally rewards cosmetic pieces for your origin — no cheats needed! On dedicated servers this defaults to **OFF** (`survival_skin_rewards: "singleplayer"`) so server owners retain full control over shops/events (set `"always"` to enable on servers too).
-  - In **Creative mode** (`unlock_skins_in_creative: true`), every catalog skin is temporarily unlocked for previewing and equipping without modifying your real Survival unlock file.
+- **Built-In Solo / Survival Progression & Optional Creative Wardrobe Preview:**
+  - In **private Singleplayer**, completing visible vanilla advancements (`Task` → Common/Uncommon piece, `Goal` → Rare/Epic piece, `Challenge` → Legendary piece) and defeating major bosses (`Ender Dragon`, `Wither`, `Warden`, `Elder Guardian` → Legendary piece/set) naturally rewards cosmetic pieces for your origin — no cheats needed! On dedicated servers and LAN/multiplayer worlds this is **OFF by default** (`survival_skin_rewards: "singleplayer"` checks `!isDedicatedServer() && !isPublished()`) so server owners retain 100% control over drops, crates, shops, and events (set `"always"` to enable on servers too, or `"off"` to disable everywhere).
+  - Optional **Creative mode preview** (`unlock_skins_in_creative`, default **`false`** for multiplayer safety): when explicitly set to `true`, Creative players can temporarily preview and equip all catalog skins without modifying their real Survival unlock file.
 
 ### 4. Synchronized Body Proportions, Visual Parts, Ambient Particles & HUD
 - **Unified Model & Hitbox Scaling (`VisualSource`, `PlayerDimensionsMixin`, `PlayerScaleMixin`):** Height (capped at `1.11x` = `1.998` blocks so every origin fits under 2-block ceilings) and width scale identically on server and client, preserving boat/mount seat heights.
@@ -92,6 +92,7 @@ All mixins target **vanilla Minecraft classes only**, never third-party mods.
 | *None* | Toggle HUD ability cooldown/resource bars on this client | `/ygghud [on\|off]` |
 | *None* | Toggle client ambient origin/skin particles | `/yggparticles [on\|off]` |
 | *None* | Toggle `[When: ...]` ability condition badges in Picker & My Origin | `/yggbadges [on\|off]` |
+| *None* | Toggle overhead origin crest icons before player nicknames | `/yggnameplates [on\|off]` |
 | *None* | Live-preview any Blockbench `visual_parts/*.json` model (`F3+T` reloads) | `/yggpreview <id\|list\|clear>` |
 
 Inside **Picker / My Origin**: `↑↓` select, `Enter` / double-click confirm, `Backspace` previous layer, `F` flip 3D portrait, `Esc` close.  
@@ -133,6 +134,8 @@ All admin subcommands respect `admin_permission_level` from `config/yggdrasil_or
 /ygg skin catalog [origin|all]              Interactive clickable chat catalog with one-click grant & mode buttons (Admin)
 /ygg skin info <skin_id | origin variant>   Inspect full metadata (rarity, slots, mode, glow, particle, key) (Admin)
 /ygg skin backup                            Create an atomic ZIP backup of yggdrasil_skins/ under backups/ (Admin)
+/ygg skin confirm | cancel                  Confirm or cancel a pending bulk skin revoke within 30s (Admin)
+/ygg skin undo                              Instantly restore unlocked skins from the last bulk revoke (Admin)
 
 # Grant / Unlock (alias: give | unlock) — Admin
 /ygg skin give <players> <origin> <1..11|legendary> [full|next|random|<slot>]
@@ -183,11 +186,12 @@ Created automatically on first launch with inline documentation. Every server-au
 | `enable_piece_by_piece_unlocks` | `true` | Allow unlocking and mixing individual cosmetic slot pieces (`skin@slot`). When `false`, skins work as full sets only. |
 | `enable_whole_only_sets` | `true` | Enforce indivisible Whole-Only sets (`whole_set_only` / `/ygg skin mode`). When `false`, all sets can be mixed freely. |
 | `unlock_all_skins_by_default` | `false` | Treat every skin in the catalog as unlocked for all players (ideal for creative/sandbox servers). |
-| `unlock_skins_in_creative` | `true` | Temporarily unlock every catalog skin while a player is in Creative mode without altering their saved Survival unlocks. |
-| `survival_skin_rewards` | `"singleplayer"` | Automatic piece/set rewards from visible Advancements & Boss kills (`"singleplayer"` = solo/LAN only, `"always"` = everywhere, `"off"` = disabled). |
+| `unlock_skins_in_creative` | `false` | Optional: temporarily unlock every catalog skin while a player is in Creative mode without altering saved Survival unlocks (defaults to `false` for multiplayer server safety). |
+| `survival_skin_rewards` | `"singleplayer"` | Automatic piece/set rewards from visible Advancements & Boss kills (`"singleplayer"` = private solo worlds only, OFF on dedicated & LAN servers; `"always"` = everywhere; `"off"` = disabled). |
 | `enable_external_skin_storage` | `true` | Save player unlocks & per-origin loadouts in `<server_root>/yggdrasil_skins/` so they survive world resets. |
 | `enable_skin_audit_log` | `true` | Write skin unlock/equip/mode audit lines to `yggdrasil_skins/skins.log`. |
 | `enable_datapack_skins` | `true` | Load and sync custom skins from datapack `data/<ns>/skins_catalog.json` and `data/<ns>/skins/*.json`. |
+| `require_confirm_for_bulk_skin_revoke` | `true` | Require `/ygg skin confirm` (30s) before mass/all skin revokes, and capture an automatic `pre-wipe` ZIP backup + `/ygg skin undo` snapshot. |
 
 ### Physics & Power Subsystems
 
@@ -199,6 +203,7 @@ Created automatically on first launch with inline documentation. Every server-au
 | `enable_night_vision_dimming` | `true` | Partial night vision brightness scaling (`apoli:night_vision.strength`). |
 | `enable_wounded_glow` | `true` | Wounded-target outline highlight (`apoli:entity_glow`). |
 | `enable_ambient_particles_server` | `true` | Server switch allowing ambient origin and skin particles. |
+| `enable_skin_particles` | `true` | Allow ambient particles emitted by equipped 3D skins (including Legendary sets; respects both server and client config). |
 
 ### Visuals, Scaling & Client UI
 
@@ -208,7 +213,9 @@ Created automatically on first launch with inline documentation. Every server-au
 | `enable_body_scaling` | `true` | Scale player model & matching hitbox height/width (`false` keeps vanilla hitbox while keeping 3D parts/skins). |
 | `enable_visual_parts` | `true` | Render built-in origin 3D parts (ears, horns, tails, wings, etc.). |
 | `enable_first_person_parts` | `true` | Render arm cosmetics and claws on first-person hands. |
+| `enable_nameplate_icons` | `true` | Server switch allowing each player's origin crest icon before their overhead nickname (visible only when the nickname itself is visible). |
 | `show_visuals` | `true` | Personal client switch (`/yggvisuals`); never alters server hitboxes. |
+| `show_nameplate_icons` | `true` | Personal client switch (`/yggnameplates`) for overhead origin icons before player nicknames. |
 | `enable_hud` | `true` | Personal client switch for ability cooldown/resource bars (`/ygghud`). |
 | `enable_particles` | `true` | Personal client switch for ambient particles (`/yggparticles`). |
 | `show_condition_badges` | `true` | Show `[When: ...]` condition badges on conditional power cards in the Picker & My Origin screen. |

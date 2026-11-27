@@ -85,11 +85,22 @@ public final class AmbientParticles {
                 }
             }
 
-            emitSlotParticle(client, player, rng, h, headSkin,     style.headSkin(),     0.92, 16);
-            emitSlotParticle(client, player, rng, h, torsoSkin,    style.torsoSkin(),    0.62, 18);
-            emitSlotParticle(client, player, rng, h, backSkin,     style.backSkin(),     0.60, 16);
-            emitSlotParticle(client, player, rng, h, rightArmSkin, style.rightArmSkin(), 0.56, 22);
-            emitSlotParticle(client, player, rng, h, leftArmSkin,  style.leftArmSkin(),  0.56, 22);
+            boolean allowSkinParticles = allowCustom
+                && cfg.enableSkinParticles
+                && org.origins_yggdrasil.yggdrasil_origins.power.ClientFlags.skinParticlesServer;
+            boolean wearingLegendary = isLegendarySkin(style.headSkin())
+                || isLegendarySkin(style.torsoSkin())
+                || isLegendarySkin(style.backSkin())
+                || isLegendarySkin(style.rightArmSkin())
+                || isLegendarySkin(style.leftArmSkin());
+
+            if (allowSkinParticles) {
+                emitSlotParticle(client, player, rng, h, headSkin,     style.headSkin(),     0.92, 16);
+                emitSlotParticle(client, player, rng, h, torsoSkin,    style.torsoSkin(),    0.62, 18);
+                emitSlotParticle(client, player, rng, h, backSkin,     style.backSkin(),     0.60, 16);
+                emitSlotParticle(client, player, rng, h, rightArmSkin, style.rightArmSkin(), 0.56, 22);
+                emitSlotParticle(client, player, rng, h, leftArmSkin,  style.leftArmSkin(),  0.56, 22);
+            }
 
             if (org.origins_yggdrasil.yggdrasil_origins.power.ClientFlags.visualParts) {
                 for (VisualPart part : profile.parts()) {
@@ -120,7 +131,7 @@ public final class AmbientParticles {
                             }
                         }
                         case HALO, MOTES -> {
-                            if (rng.nextInt(18) == 0) {
+                            if (!wearingLegendary && rng.nextInt(18) == 0) {
                                 spawn(client, ParticleTypes.END_ROD,
                                     player.getX() + (rng.nextDouble() - 0.5) * 0.75,
                                     player.getY() + h * 0.82 + (rng.nextDouble() - 0.5) * 0.35,
@@ -147,7 +158,7 @@ public final class AmbientParticles {
                             }
                         }
                         case STREAMERS, VANES -> {
-                            if ((player.isSprinting() || !player.onGround()) && rng.nextInt(10) == 0) {
+                            if (!wearingLegendary && (player.isSprinting() || !player.onGround()) && rng.nextInt(10) == 0) {
                                 spawn(client, ParticleTypes.WHITE_ASH,
                                     player.getX() + (rng.nextDouble() - 0.5) * 0.6,
                                     player.getY() + h * 0.55 + (rng.nextDouble() - 0.5) * 0.35,
@@ -192,6 +203,11 @@ public final class AmbientParticles {
         return (part != null && part.hasSlot(slot)) ? part : null;
     }
 
+    private static boolean isLegendarySkin(String skinId) {
+        return skinId != null && !skinId.isEmpty()
+            && SkinCatalog.byId(skinId).map(SkinCatalog.Entry::isLegendary).orElse(false);
+    }
+
     private static void emitSlotParticle(Minecraft client, AbstractClientPlayer player,
                                          RandomSource rng, double h,
                                          CustomVisualModels.CustomPart part, String skinId,
@@ -205,7 +221,7 @@ public final class AmbientParticles {
         boolean legendary = entry != null && entry.isLegendary();
         int effChance = legendary ? Math.max(8, chance - 5) : chance;
         if (rng.nextInt(effChance) != 0) return;
-        ParticleOptions type = explicit != null ? explicit : skinParticle(skinId, rng);
+        ParticleOptions type = explicit != null ? explicit : skinParticle(skinId, legendary, rng);
         spawn(client, type,
             player.getX() + (rng.nextDouble() - 0.5) * 0.76,
             player.getY() + h * yOff + (rng.nextDouble() - 0.5) * 0.30,
@@ -222,8 +238,12 @@ public final class AmbientParticles {
         return type instanceof ParticleOptions options ? options : null;
     }
 
-    /** Picks a subtle lore-accurate particle for glowing Blockbench skins based on their origin & theme. */
-    private static ParticleOptions skinParticle(String skinId, RandomSource rng) {
+    /**
+     * Picks a subtle lore-accurate colored particle for glowing Blockbench skins based on their
+     * origin & theme — avoiding white particles ({@code END_ROD}, {@code WAX_OFF}, {@code WHITE_ASH})
+     * on Legendary sets.
+     */
+    private static ParticleOptions skinParticle(String skinId, boolean legendary, RandomSource rng) {
         if (skinId.startsWith("blazing_")) {
             return rng.nextInt(3) != 0 ? ParticleTypes.SMALL_FLAME : ParticleTypes.SMOKE;
         }
@@ -231,28 +251,28 @@ public final class AmbientParticles {
             return rng.nextInt(4) != 0 ? ParticleTypes.SMALL_FLAME : ParticleTypes.SMOKE;
         }
         if (skinId.startsWith("amberborn_") || skinId.startsWith("vortan_")) {
-            return rng.nextBoolean() ? ParticleTypes.WAX_ON : ParticleTypes.END_ROD;
+            return ParticleTypes.WAX_ON;
         }
         if (skinId.startsWith("dragonborn_") || skinId.startsWith("serpentfolk_")) {
             return rng.nextBoolean() ? ParticleTypes.SPORE_BLOSSOM_AIR : ParticleTypes.GLOW;
         }
         if (skinId.startsWith("hydroletilus_")) {
-            if (skinId.contains("frost") || skinId.contains("ice")) {
+            if (!legendary && (skinId.contains("frost") || skinId.contains("ice"))) {
                 return ParticleTypes.SNOWFLAKE;
             }
             return rng.nextBoolean() ? ParticleTypes.GLOW : ParticleTypes.BUBBLE_POP;
         }
         if (skinId.startsWith("undine_")) {
-            return rng.nextBoolean() ? ParticleTypes.GLOW : ParticleTypes.END_ROD;
+            return rng.nextBoolean() ? ParticleTypes.GLOW : ParticleTypes.BUBBLE_POP;
         }
         if (skinId.startsWith("angel_")) {
-            return ParticleTypes.END_ROD;
+            return ParticleTypes.WAX_ON;
         }
         if (skinId.startsWith("aurelite_")) {
             return rng.nextBoolean() ? ParticleTypes.SPORE_BLOSSOM_AIR : ParticleTypes.WAX_ON;
         }
         if (skinId.startsWith("lunaris_")) {
-            return rng.nextBoolean() ? ParticleTypes.END_ROD : ParticleTypes.GLOW;
+            return rng.nextBoolean() ? ParticleTypes.GLOW : ParticleTypes.ENCHANT;
         }
         if (skinId.startsWith("mara_")) {
             return rng.nextInt(3) == 0 ? ParticleTypes.SMOKE : ParticleTypes.GLOW;
@@ -264,23 +284,27 @@ public final class AmbientParticles {
             return ParticleTypes.GLOW;
         }
         if (skinId.startsWith("lisovyk_")) {
-            return skinId.contains("lantern")
-                ? (rng.nextBoolean() ? ParticleTypes.END_ROD : ParticleTypes.SPORE_BLOSSOM_AIR)
-                : ParticleTypes.SPORE_BLOSSOM_AIR;
+            return ParticleTypes.SPORE_BLOSSOM_AIR;
         }
         if (skinId.startsWith("geonite_")) {
-            return rng.nextBoolean() ? ParticleTypes.WAX_OFF : ParticleTypes.END_ROD;
+            return rng.nextBoolean() ? ParticleTypes.WAX_ON : ParticleTypes.GLOW;
         }
         if (skinId.startsWith("ferrine_")) {
-            return rng.nextBoolean() ? ParticleTypes.ELECTRIC_SPARK : ParticleTypes.WAX_OFF;
+            return rng.nextBoolean() ? ParticleTypes.ELECTRIC_SPARK : ParticleTypes.SCRAPE;
         }
         if (skinId.startsWith("sylph_")) {
-            return ParticleTypes.WHITE_ASH;
+            return rng.nextBoolean() ? ParticleTypes.GLOW : ParticleTypes.SPORE_BLOSSOM_AIR;
         }
         if (skinId.startsWith("elf_")) {
-            return rng.nextBoolean() ? ParticleTypes.SPORE_BLOSSOM_AIR : ParticleTypes.END_ROD;
+            return rng.nextBoolean() ? ParticleTypes.SPORE_BLOSSOM_AIR : ParticleTypes.GLOW;
         }
-        return ParticleTypes.END_ROD;
+        if (skinId.startsWith("dwarf_") || skinId.startsWith("orc_") || skinId.startsWith("half_giant_")) {
+            return rng.nextBoolean() ? ParticleTypes.WAX_ON : ParticleTypes.SMALL_FLAME;
+        }
+        if (skinId.startsWith("werewolf_")) {
+            return rng.nextBoolean() ? ParticleTypes.SMOKE : ParticleTypes.GLOW;
+        }
+        return ParticleTypes.WAX_ON;
     }
 
     private static void spawn(Minecraft client, ParticleOptions type,

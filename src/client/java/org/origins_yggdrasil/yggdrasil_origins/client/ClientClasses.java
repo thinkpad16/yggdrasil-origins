@@ -77,6 +77,7 @@ public final class ClientClasses {
     }
 
     private static final Map<ResourceLocation, LayerInfo> LAYERS = new LinkedHashMap<>();
+    private static final Map<ResourceLocation, ClassInfo> BY_ID = new LinkedHashMap<>();
     private static final Map<String, String> CHOSEN = new LinkedHashMap<>();
     private static final Map<ResourceLocation, Integer> POWER_SENSE = new LinkedHashMap<>();
     private static final java.util.Set<String> UNLOCKED_SKINS = new java.util.LinkedHashSet<>();
@@ -155,7 +156,9 @@ public final class ClientClasses {
                 !flags.has("body_scaling") || flags.get("body_scaling").getAsBoolean(),
                 !flags.has("visual_parts") || flags.get("visual_parts").getAsBoolean(),
                 !flags.has("first_person_parts") || flags.get("first_person_parts").getAsBoolean(),
-                !flags.has("particles_server") || flags.get("particles_server").getAsBoolean());
+                !flags.has("particles_server") || flags.get("particles_server").getAsBoolean(),
+                !flags.has("skin_particles") || flags.get("skin_particles").getAsBoolean(),
+                !flags.has("nameplate_icons") || flags.get("nameplate_icons").getAsBoolean());
             if (prevBodyScaling != org.origins_yggdrasil.yggdrasil_origins.power.ClientFlags.bodyScaling) {
                 var level = net.minecraft.client.Minecraft.getInstance().level;
                 if (level != null) {
@@ -192,6 +195,7 @@ public final class ClientClasses {
         }
         LAYERS.clear();
         LAYERS.putAll(layers);
+        BY_ID.clear();
         CHOSEN.clear();
         CHOSEN.putAll(chosen);
         UNLOCKED_SKINS.clear();
@@ -199,6 +203,7 @@ public final class ClientClasses {
         POWER_SENSE.clear();
         for (LayerInfo layer : layers.values()) {
             for (ClassInfo info : layer.classes()) {
+                BY_ID.put(info.id(), info);
                 for (PowerInfo power : info.powers()) {
                     POWER_SENSE.put(power.id(), power.sense());
                 }
@@ -251,8 +256,13 @@ public final class ClientClasses {
         return org.origins_yggdrasil.yggdrasil_origins.visual.SkinCatalog.originPathOf(raw);
     }
 
+    public static Optional<ClassInfo> findById(ResourceLocation id) {
+        return id == null ? Optional.empty() : Optional.ofNullable(BY_ID.get(id));
+    }
+
     public static void clear() {
         LAYERS.clear();
+        BY_ID.clear();
         CHOSEN.clear();
         POWER_SENSE.clear();
         UNLOCKED_SKINS.clear();

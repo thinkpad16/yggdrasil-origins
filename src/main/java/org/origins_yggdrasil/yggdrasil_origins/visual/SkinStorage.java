@@ -124,16 +124,27 @@ public final class SkinStorage {
      * {@code yggdrasil_skins/skin_modes.json} under {@code yggdrasil_skins/backups/}.
      */
     public static BackupResult createBackup() {
+        return createBackup("skins-backup", 0);
+    }
+
+    /**
+     * Creates a prefixed atomic ZIP snapshot (e.g. {@code "pre-wipe"}) and optionally prunes
+     * older archives with the same prefix beyond {@code maxKeep} (0 = keep all).
+     */
+    public static BackupResult createBackup(String prefix, int maxKeep) {
         if (!YggdrasilOrigins.config().enableExternalSkinStorage) {
             return new BackupResult(false, null, 0, 0L, "External skin storage is disabled in config");
         }
+        String safePrefix = (prefix == null || prefix.isBlank())
+            ? "skins-backup" : prefix.replaceAll("[^a-zA-Z0-9_-]", "");
+        if (safePrefix.isEmpty()) safePrefix = "skins-backup";
         synchronized (IO_LOCK) {
             try {
                 Path backupsDir = activeRootDir().resolve("backups");
                 Files.createDirectories(backupsDir);
                 String stamp = BACKUP_TIME.format(Instant.now());
-                Path target = backupsDir.resolve("skins-backup-" + stamp + ".zip");
-                Path tmp = backupsDir.resolve("skins-backup-" + stamp + ".zip.tmp");
+                Path target = backupsDir.resolve(safePrefix + "-" + stamp + ".zip");
+                Path tmp = backupsDir.resolve(safePrefix + "-" + stamp + ".zip.tmp");
                 int files = 0;
 
                 try (ZipOutputStream zip = new ZipOutputStream(Files.newOutputStream(tmp))) {
@@ -167,6 +178,9 @@ public final class SkinStorage {
                 } catch (AtomicMoveNotSupportedException fallback) {
                     Files.move(tmp, target, StandardCopyOption.REPLACE_EXISTING);
                 }
+                if (maxKeep > 0) {
+                    pruneBackupsUnlocked(backupsDir, safePrefix + "-", maxKeep);
+                }
                 long bytes = Files.size(target);
                 logUnlocked("BACKUP", target.getFileName() + " files=" + files + " bytes=" + bytes, true);
                 return new BackupResult(true, target, files, bytes, "");
@@ -174,6 +188,22 @@ public final class SkinStorage {
                 YggdrasilOrigins.LOGGER.error("Failed to create skin storage backup: {}", e.toString());
                 return new BackupResult(false, null, 0, 0L, e.getMessage() == null ? e.toString() : e.getMessage());
             }
+        }
+    }
+
+    private static void pruneBackupsUnlocked(Path backupsDir, String filePrefix, int maxKeep) {
+        try (var stream = Files.list(backupsDir)) {
+            List<Path> matches = stream
+                .filter(p -> Files.isRegularFile(p)
+                    && p.getFileName().toString().startsWith(filePrefix)
+                    && p.getFileName().toString().endsWith(".zip"))
+                .sorted(java.util.Comparator.comparing(p -> p.getFileName().toString()))
+                .toList();
+            int excess = matches.size() - maxKeep;
+            for (int i = 0; i < excess; i++) {
+                Files.deleteIfExists(matches.get(i));
+            }
+        } catch (IOException ignored) {
         }
     }
 
@@ -498,6 +528,25 @@ public final class SkinStorage {
                 (savedName.isEmpty() ? uuid.toString() : savedName + " (" + uuid + ")")
                     + " -[" + entry.id() + (slot != null ? "@" + slot.key() : "") + "] tokens=" + next.size(),
                 true);
+            return true;
+        }
+    }
+
+    /** Restores an exact set of unlock tokens directly into external storage (used by {@code /ygg skin undo}). */
+    public static boolean restoreOfflineUnlocks(UUID uuid, String playerName, Set<String> restoredTokens) {
+        if (uuid == null || !YggdrasilOrigins.config().enableExternalSkinStorage) return false;
+        synchronized (IO_LOCK) {
+            Optional<PlayerRecord> existing = load(uuid);
+            Set<String> merged = new LinkedHashSet<>(existing.map(PlayerRecord::unlockedSkins).orElse(Set.of()));
+            if (restoredTokens != null) merged.addAll(restoredTokens);
+            Set<String> normalized = SkinUnlocks.normalize(merged);
+            String savedName = (playerName != null && !playerName.isBlank())
+                ? playerName : existing.map(PlayerRecord::playerName).orElse("");
+            VisualStyle active = existing.map(PlayerRecord::activeStyle).orElse(VisualStyle.EMPTY);
+            save(uuid, savedName, normalized, "", active);
+            logUnlocked("UNDO_OFFLINE",
+                (savedName.isEmpty() ? uuid.toString() : savedName + " (" + uuid + ")")
+                    + " restored tokens=" + normalized.size(), true);
             return true;
         }
     }

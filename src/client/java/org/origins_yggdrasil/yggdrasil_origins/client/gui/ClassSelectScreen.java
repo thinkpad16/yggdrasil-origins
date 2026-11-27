@@ -66,7 +66,7 @@ public class ClassSelectScreen extends Screen {
     private static final int[] IMPACT_TINTS = { 0x8A93A8, 0x6FBF8F, 0xE6B422, 0xD1603D };
 
     private static final long IN_MS = 260L;
-    private static final long FADE_MS = 170L;
+    private static final long FADE_MS = 120L;
 
     private Mode mode;
     private ClientClasses.LayerInfo layer;
@@ -700,11 +700,18 @@ public class ClassSelectScreen extends Screen {
     }
 
     private float detailsFade() {
-        return Mth.clamp((Util.getMillis() - selectedAt) / (float) FADE_MS, 0f, 1f);
+        float raw = Mth.clamp((Util.getMillis() - selectedAt) / (float) FADE_MS, 0f, 1f);
+        return 1f - (1f - raw) * (1f - raw);
     }
 
     private static int withAlpha(int rgb, float alpha) {
         int a = Mth.clamp((int) (alpha * 255f), 8, 255);
+        return (a << 24) | (rgb & 0xFFFFFF);
+    }
+
+    /** ARGB for fills/frames where 0 is genuinely transparent (unlike Font.drawString where alpha < 4 forces opaque). */
+    private static int fillAlpha(int rgb, float alpha) {
+        int a = Mth.clamp(Math.round(alpha * 255f), 0, 255);
         return (a << 24) | (rgb & 0xFFFFFF);
     }
 
@@ -1184,11 +1191,13 @@ public class ClassSelectScreen extends Screen {
         ResourceLocation currentChosenId = mode != Mode.MINE
             ? ClientClasses.chosen(layer.id()).orElse(null) : null;
         graphics.enableScissor(x0, top, x1, bottom);
+        int visibleIdx = 0;
         for (int index = 0; index < shown.size(); index++) {
             int rowY = (int) (top + index * ROW - listScroll);
             if (rowY + ROW < top || rowY > bottom) continue;
-            float rowIn = in * Mth.clamp((sinceList - index * 14L) / 110f, 0f, 1f);
-            if (rowIn <= 0.01f) continue;
+            long staggerDelay = Math.min(visibleIdx++, 8) * 10L;
+            float rowIn = in * Mth.clamp((sinceList - staggerDelay) / 100f, 0f, 1f);
+            if (rowIn < 0.035f) continue;
 
             ClientClasses.ClassInfo info = shown.get(index);
             boolean isPicked = index == picked;
@@ -1493,104 +1502,106 @@ public class ClassSelectScreen extends Screen {
             }
         }
 
-        // Draw subtle tinted ability cards behind ability text
+        // Draw subtle tinted ability cards behind ability text — locked to the exact same fade as their content
         float activePulse = 0.60f + 0.40f * Mth.sin((Util.getMillis() % 1800L) / 1800f * (float) Math.PI * 2f);
-        for (CardSpan card : cards) {
-            int cy0 = (int) (top + card.startY() - detailScroll);
-            int cy1 = (int) (top + card.endY() - detailScroll);
-            if (cy1 <= top || cy0 >= bottom) continue;
-            rounded(graphics, x0 + 2, cy0, x1 - 2, cy1, withAlpha(RGB_CARD, 0.78f * fade));
-            graphics.fill(x0 + 3, cy0 + 1, x1 - 3, cy1 - 1,
-                withAlpha(card.rgb(), (card.activeNow() ? 0.11f : 0.05f) * fade));
-            frame(graphics, x0 + 2, cy0, x1 - 2, cy1,
-                withAlpha(card.rgb(), (card.activeNow() ? 0.48f + 0.30f * activePulse : 0.28f) * fade));
-            graphics.fill(x0 + 2, cy0 + 2, x0 + 4, cy1 - 2, withAlpha(card.rgb(), 0.92f * fade));
+        if (fade >= 0.035f) {
+            for (CardSpan card : cards) {
+                int cy0 = (int) (top + card.startY() - detailScroll);
+                int cy1 = (int) (top + card.endY() - detailScroll);
+                if (cy1 <= top || cy0 >= bottom) continue;
+                rounded(graphics, x0 + 2, cy0, x1 - 2, cy1, fillAlpha(RGB_CARD, 0.78f * fade));
+                graphics.fill(x0 + 3, cy0 + 1, x1 - 3, cy1 - 1,
+                    fillAlpha(card.rgb(), (card.activeNow() ? 0.11f : 0.05f) * fade));
+                frame(graphics, x0 + 2, cy0, x1 - 2, cy1,
+                    fillAlpha(card.rgb(), (card.activeNow() ? 0.48f + 0.30f * activePulse : 0.28f) * fade));
+                graphics.fill(x0 + 2, cy0 + 2, x0 + 4, cy1 - 2, fillAlpha(card.rgb(), 0.92f * fade));
+            }
         }
 
         int y = (int) (top - detailScroll);
         int index = 0;
-        long sinceSelect = Util.getMillis() - selectedAt;
         for (Row row : rows) {
             if (y + row.height() > top && y < bottom) {
-                float stagger = Mth.clamp((sinceSelect - index * 16L) / 130f, 0f, 1f);
-                float alpha = row.rgb() == RGB_ACCENT ? in : fade * stagger;
-                int rx = innerX + row.indent();
-                if (row.impact()) {
-                    graphics.drawString(font, row.text(), rx, y + 4, withAlpha(row.rgb(), alpha), false);
-                    int iconX = rx + font.width(row.text()) + 5;
-                    drawImpact(graphics, info.impact(), iconX, y - 2, 20, alpha);
-                    Component impLbl = impactLabel(info.impact());
-                    int impLblX = iconX + (info.impact() > 0 ? 23 : 0);
-                    graphics.drawString(font, impLbl, impLblX, y + 4,
-                        withAlpha(IMPACT_TINTS[Mth.clamp(info.impact(), 0, 3)], alpha), false);
+                float alpha = (index == 0 && row.rgb() == RGB_ACCENT) ? in : fade;
+                if (alpha >= 0.035f) {
+                    int rx = innerX + row.indent();
+                    if (row.impact()) {
+                        graphics.drawString(font, row.text(), rx, y + 4, withAlpha(row.rgb(), alpha), false);
+                        int iconX = rx + font.width(row.text()) + 5;
+                        drawImpact(graphics, info.impact(), iconX, y - 2, 20, alpha);
+                        Component impLbl = impactLabel(info.impact());
+                        int impLblX = iconX + (info.impact() > 0 ? 23 : 0);
+                        graphics.drawString(font, impLbl, impLblX, y + 4,
+                            withAlpha(IMPACT_TINTS[Mth.clamp(info.impact(), 0, 3)], alpha), false);
 
-                    // Compact +gains / ~mixed / -costs balance chips right-aligned on the impact line
-                    if (!info.powers().isEmpty()) {
-                        int chipX = x1 - 4;
-                        int lblEnd = impLblX + font.width(impLbl) + 6;
-                        if (costs > 0 && chipX - 24 > lblEnd) {
-                            chipX = drawStatChip(graphics, chipX, y + 2, "-" + costs, RGB_COST, alpha) - 4;
-                        }
-                        if (mixed > 0 && chipX - 24 > lblEnd) {
-                            chipX = drawStatChip(graphics, chipX, y + 2, "~" + mixed, RGB_MIXED, alpha) - 4;
-                        }
-                        if (gains > 0 && chipX - 24 > lblEnd) {
-                            drawStatChip(graphics, chipX, y + 2, "+" + gains, RGB_GAIN, alpha);
-                        }
-                    }
-                } else if (row.text() != null) {
-                    if (row.senseBadge() != Integer.MIN_VALUE) {
-                        int badgeCol = withAlpha(row.rgb(), alpha);
-                        int bx = rx - 12;
-                        if (row.senseBadge() > 0) GuiIcons.badgeGain(graphics, bx, y, badgeCol);
-                        else if (row.senseBadge() < 0) GuiIcons.badgeCost(graphics, bx, y, badgeCol);
-                        else GuiIcons.badgeMixed(graphics, bx, y, badgeCol);
-                    } else if (row.rgb() == RGB_ACCENT2) {
-                        graphics.fill(x0 + 1, y - 1, x0 + 3, y + 9, withAlpha(RGB_ACCENT2, 0.8f * alpha));
-                    }
-                    if (index == 0 && row.rgb() == RGB_ACCENT) {
-                        var titlePose = graphics.pose();
-                        titlePose.pushPose();
-                        titlePose.translate(rx, y + 1, 0f);
-                        titlePose.scale(1.15f, 1.15f, 1f);
-                        graphics.drawString(font, row.text(), 0, 0, withAlpha(row.rgb(), alpha), true);
-                        titlePose.popPose();
-                        if (isCurrentChosen) {
-                            String curText = "✓ " + Component.translatable("gui.yggdrasil_origins.picker.current_badge").getString();
-                            int titleEnd = rx + Math.round(font.width(row.text()) * 1.15f) + 6;
-                            if (x1 - 4 - (font.width(curText) + 8) > titleEnd) {
-                                drawStatChip(graphics, x1 - 4, y, curText, RGB_GAIN, alpha);
+                        // Compact +gains / ~mixed / -costs balance chips right-aligned on the impact line
+                        if (!info.powers().isEmpty()) {
+                            int chipX = x1 - 4;
+                            int lblEnd = impLblX + font.width(impLbl) + 6;
+                            if (costs > 0 && chipX - 24 > lblEnd) {
+                                chipX = drawStatChip(graphics, chipX, y + 2, "-" + costs, RGB_COST, alpha) - 4;
+                            }
+                            if (mixed > 0 && chipX - 24 > lblEnd) {
+                                chipX = drawStatChip(graphics, chipX, y + 2, "~" + mixed, RGB_MIXED, alpha) - 4;
+                            }
+                            if (gains > 0 && chipX - 24 > lblEnd) {
+                                drawStatChip(graphics, chipX, y + 2, "+" + gains, RGB_GAIN, alpha);
                             }
                         }
-                    } else {
-                        graphics.drawString(font, row.text(), rx, y, withAlpha(row.rgb(), alpha), false);
-                        int chipRight = x1 - 6;
-                        int nameEnd = rx + font.width(row.text()) + 6;
-                        if (row.conditionTag() != null && !row.conditionTag().isEmpty()
-                                && YggdrasilOrigins.config().showConditionBadges) {
-                            String condText = Component.translatable("gui.yggdrasil_origins.cond." + row.conditionTag())
-                                .getString();
-                            if (chipRight - (font.width(condText) + 8) > nameEnd) {
-                                chipRight = drawStatChip(graphics, chipRight, y - 2, condText,
-                                    conditionColour(row.conditionTag()), alpha * 0.94f) - 4;
+                    } else if (row.text() != null) {
+                        if (row.senseBadge() != Integer.MIN_VALUE) {
+                            int badgeCol = fillAlpha(row.rgb(), alpha);
+                            int bx = rx - 12;
+                            if (row.senseBadge() > 0) GuiIcons.badgeGain(graphics, bx, y, badgeCol);
+                            else if (row.senseBadge() < 0) GuiIcons.badgeCost(graphics, bx, y, badgeCol);
+                            else GuiIcons.badgeMixed(graphics, bx, y, badgeCol);
+                        } else if (row.rgb() == RGB_ACCENT2) {
+                            graphics.fill(x0 + 1, y - 1, x0 + 3, y + 9, fillAlpha(RGB_ACCENT2, 0.8f * alpha));
+                        }
+                        if (index == 0 && row.rgb() == RGB_ACCENT) {
+                            var titlePose = graphics.pose();
+                            titlePose.pushPose();
+                            titlePose.translate(rx, y + 1, 0f);
+                            titlePose.scale(1.15f, 1.15f, 1f);
+                            graphics.drawString(font, row.text(), 0, 0, withAlpha(row.rgb(), alpha), true);
+                            titlePose.popPose();
+                            if (isCurrentChosen) {
+                                String curText = "✓ " + Component.translatable("gui.yggdrasil_origins.picker.current_badge").getString();
+                                int titleEnd = rx + Math.round(font.width(row.text()) * 1.15f) + 6;
+                                if (x1 - 4 - (font.width(curText) + 8) > titleEnd) {
+                                    drawStatChip(graphics, x1 - 4, y, curText, RGB_GAIN, alpha);
+                                }
+                            }
+                        } else {
+                            graphics.drawString(font, row.text(), rx, y, withAlpha(row.rgb(), alpha), false);
+                            int chipRight = x1 - 6;
+                            int nameEnd = rx + font.width(row.text()) + 6;
+                            if (row.conditionTag() != null && !row.conditionTag().isEmpty()
+                                    && YggdrasilOrigins.config().showConditionBadges) {
+                                String condText = Component.translatable("gui.yggdrasil_origins.cond." + row.conditionTag())
+                                    .getString();
+                                if (chipRight - (font.width(condText) + 8) > nameEnd) {
+                                    chipRight = drawStatChip(graphics, chipRight, y - 2, condText,
+                                        conditionColour(row.conditionTag()), alpha * 0.94f) - 4;
+                                }
+                            }
+                            if (row.activeNow()) {
+                                String liveText = Component.translatable("gui.yggdrasil_origins.picker.power_active").getString();
+                                if (chipRight - (font.width(liveText) + 8) > nameEnd) {
+                                    drawStatChip(graphics, chipRight, y - 2, liveText, row.rgb(), alpha * (0.78f + 0.22f * activePulse));
+                                }
                             }
                         }
-                        if (row.activeNow()) {
-                            String liveText = Component.translatable("gui.yggdrasil_origins.picker.power_active").getString();
-                            if (chipRight - (font.width(liveText) + 8) > nameEnd) {
-                                drawStatChip(graphics, chipRight, y - 2, liveText, row.rgb(), alpha * (0.78f + 0.22f * activePulse));
-                            }
-                        }
+                    } else if (row.seq() != null) {
+                        graphics.drawString(font, row.seq(), rx, y, withAlpha(row.rgb(), alpha), false);
                     }
-                } else if (row.seq() != null) {
-                    graphics.drawString(font, row.seq(), rx, y, withAlpha(row.rgb(), alpha), false);
-                }
-                if (row.tail() != null) {
-                    graphics.pose().pushPose();
-                    graphics.pose().translate(rx + row.tailX(), y + 9 * (1f - FLAVOUR_SCALE), 0f);
-                    graphics.pose().scale(FLAVOUR_SCALE, FLAVOUR_SCALE, 1f);
-                    graphics.drawString(font, row.tail(), 0, 0, withAlpha(row.tailRgb(), alpha), false);
-                    graphics.pose().popPose();
+                    if (row.tail() != null) {
+                        graphics.pose().pushPose();
+                        graphics.pose().translate(rx + row.tailX(), y + 9 * (1f - FLAVOUR_SCALE), 0f);
+                        graphics.pose().scale(FLAVOUR_SCALE, FLAVOUR_SCALE, 1f);
+                        graphics.drawString(font, row.tail(), 0, 0, withAlpha(row.tailRgb(), alpha), false);
+                        graphics.pose().popPose();
+                    }
                 }
             }
             y += row.height();
@@ -1598,7 +1609,7 @@ public class ClassSelectScreen extends Screen {
         }
         if (maxScroll > 0) {
             graphics.fillGradient(x0, bottom - 7, x1, bottom,
-                withAlpha(0x000000, 0f), withAlpha(0x05060C, 0.6f * in));
+                fillAlpha(0x000000, 0f), fillAlpha(0x05060C, 0.6f * in));
         }
         graphics.disableScissor();
 
@@ -1632,8 +1643,8 @@ public class ClassSelectScreen extends Screen {
     private int drawStatChip(GuiGraphics graphics, int rightX, int y, String text, int rgb, float alpha) {
         int w = font.width(text) + 8;
         int x0 = rightX - w;
-        rounded(graphics, x0, y, rightX, y + 12, withAlpha(rgb, 0.14f * alpha));
-        frame(graphics, x0, y, rightX, y + 12, withAlpha(rgb, 0.55f * alpha));
+        rounded(graphics, x0, y, rightX, y + 12, fillAlpha(rgb, 0.14f * alpha));
+        frame(graphics, x0, y, rightX, y + 12, fillAlpha(rgb, 0.55f * alpha));
         graphics.drawString(font, text, x0 + 4, y + 2, withAlpha(rgb, alpha), false);
         return x0;
     }
@@ -1860,11 +1871,11 @@ public class ClassSelectScreen extends Screen {
         picked = Mth.clamp(index, 0, Math.max(0, shown.size() - 1));
         if (picked != previous) {
             portraitPop = 1f;
+            detailScrollTarget = 0;
+            detailScroll = 0f;
+            selectedAt = Util.getMillis();
             UiSounds.select();
         }
-        detailScrollTarget = 0;
-        detailScroll = 0f;
-        selectedAt = Util.getMillis();
         updateButtons();
     }
 

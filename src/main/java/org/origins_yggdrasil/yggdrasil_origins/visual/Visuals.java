@@ -25,6 +25,8 @@ public final class Visuals {
 
     private static final Map<UUID, VisualProfile> PROFILES = new ConcurrentHashMap<>();
     private static final Map<UUID, VisualStyle> STYLES = new ConcurrentHashMap<>();
+    /** Primary origin ID per player (e.g. {@code "yggdrasil_origins:vortan"}) for overhead nameplate crests. */
+    private static final Map<UUID, String> ORIGINS = new ConcurrentHashMap<>();
     /** The packet text per player, written once: every new pair of eyes used to rebuild it. */
     private static final Map<UUID, String> PACKETS = new ConcurrentHashMap<>();
 
@@ -41,9 +43,10 @@ public final class Visuals {
 
     /** Recomputes a player profile from their choice and broadcasts it if it changed. */
     public static void refresh(ServerPlayer player) {
+        Map<String, String> chosen = ClassManager.chosen(player);
         VisualProfile profile = VisualProfile.NONE;
         if (enabled()) {
-            for (String classId : ClassManager.chosen(player).values()) {
+            for (String classId : chosen.values()) {
                 ResourceLocation id = ResourceLocation.tryParse(classId);
                 if (id == null) continue;
                 VisualProfile part = ClassRegistry.INSTANCE.def(id)
@@ -53,12 +56,29 @@ public final class Visuals {
             }
         }
 
+        String originId = resolvePrimaryOriginId(chosen);
         STYLES.put(player.getUUID(), StyleManager.read(player));
         PACKETS.remove(player.getUUID());
         VisualProfile previous = PROFILES.put(player.getUUID(), profile);
+        String previousOrigin = originId.isEmpty()
+            ? ORIGINS.remove(player.getUUID())
+            : ORIGINS.put(player.getUUID(), originId);
+        String prevOriginClean = previousOrigin == null ? "" : previousOrigin;
         VisualSource.apply(player, profile);
-        if (previous != null && previous.equals(profile)) return;
+        if (previous != null && previous.equals(profile) && prevOriginClean.equals(originId)) return;
         broadcast(player, profile);
+    }
+
+    private static String resolvePrimaryOriginId(Map<String, String> chosen) {
+        if (chosen == null || chosen.isEmpty()) return "";
+        String raw = chosen.get(YggdrasilOrigins.MOD_ID + ":origin");
+        if (raw == null || raw.isBlank()) {
+            var layers = ClassRegistry.INSTANCE.layers();
+            if (!layers.isEmpty()) {
+                raw = chosen.get(layers.get(0).id().toString());
+            }
+        }
+        return raw == null ? "" : raw.trim();
     }
 
     /**
@@ -74,7 +94,8 @@ public final class Visuals {
                 if (!(tracked instanceof ServerPlayer seen)) return;
                 VisualProfile profile = of(seen.getUUID());
                 VisualStyle style = styleOf(seen.getUUID());
-                if (profile.isDefault() && profile.tint() == 0xFFFFFF && style.isEmpty()) return;
+                String originId = ORIGINS.getOrDefault(seen.getUUID(), "");
+                if (profile.isDefault() && profile.tint() == 0xFFFFFF && style.isEmpty() && originId.isEmpty()) return;
                 sendOne(watcher, seen.getUUID(), profile);
             });
     }
@@ -121,6 +142,8 @@ public final class Visuals {
     private static JsonObject entry(UUID uuid, VisualProfile profile) {
         JsonObject entry = profile.toJson();
         entry.addProperty("id", uuid.toString());
+        String originId = ORIGINS.getOrDefault(uuid, "");
+        if (!originId.isEmpty()) entry.addProperty("o", originId);
         VisualStyle style = STYLES.get(uuid);
         if (style != null && !style.isEmpty()) entry.add("s", style.toJson());
         return entry;
@@ -140,12 +163,14 @@ public final class Visuals {
     public static void forget(UUID uuid) {
         PROFILES.remove(uuid);
         STYLES.remove(uuid);
+        ORIGINS.remove(uuid);
         PACKETS.remove(uuid);
     }
 
     public static void clear() {
         PROFILES.clear();
         STYLES.clear();
+        ORIGINS.clear();
         PACKETS.clear();
     }
 }

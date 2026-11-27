@@ -148,6 +148,7 @@ public final class ClassManager {
                 // looks are not in a player's hands: a style packet is simply not read
                 if (!org.origins_yggdrasil.yggdrasil_origins.visual.VisualStyle.EDITABLE
                     || !YggdrasilOrigins.config().enableWardrobe) return;
+                if (tooOften(player, "style", 200L)) return;
                 try {
                     var json = com.google.gson.JsonParser.parseString(payload.json());
                     var style = org.origins_yggdrasil.yggdrasil_origins.visual.VisualStyle
@@ -634,6 +635,8 @@ public final class ClassManager {
         flags.put("visual_parts", cfg.enableVisuals && cfg.enableVisualParts);
         flags.put("first_person_parts", cfg.enableVisuals && cfg.enableFirstPersonParts);
         flags.put("particles_server", cfg.enableVisuals && cfg.enableAmbientParticlesServer);
+        flags.put("skin_particles", cfg.enableVisuals && cfg.enableAmbientParticlesServer && cfg.enableSkinParticles);
+        flags.put("nameplate_icons", cfg.enableNameplateIcons);
 
         Map<String, Float> numbers = Map.of(
             "night_vision_strength", cfg.enableNightVisionDimming

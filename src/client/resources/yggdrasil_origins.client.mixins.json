@@ -10,6 +10,7 @@
     "GlowMixin",
     "LavaSightMixin",
     "NightVisionMixin",
+    "PlayerNameplateMixin",
     "PlayerScaleMixin"
   ],
   "injectors": {

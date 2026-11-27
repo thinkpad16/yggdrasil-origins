@@ -48,13 +48,15 @@ public class YggdrasilOriginsConfig {
         "  When false, even Whole-Only sets can be mixed piece by piece.",
         "unlock_all_skins_by_default: treat every catalog skin as unlocked for all players (creative/sandbox).",
         "unlock_skins_in_creative: allow players in Creative mode to preview & equip every catalog skin freely",
-        "  without altering their real Survival unlocks.",
+        "  without altering their real Survival unlocks (default false for multiplayer safety).",
         "survival_skin_rewards: automatic cosmetic piece/set unlocks from vanilla Advancements & Boss kills.",
-        "  Values: \"singleplayer\" (default: ON in solo/LAN worlds, OFF on dedicated servers), \"always\", or \"off\".",
+        "  Values: \"singleplayer\" (default: ON only in private solo singleplayer, OFF on dedicated/LAN servers), \"always\", or \"off\".",
         "enable_external_skin_storage: persist unlocks & per-origin loadouts in <server_root>/yggdrasil_skins/",
         "  so player cosmetics survive seasonal world resets.",
         "enable_skin_audit_log: write skin unlock/equip/mode audit entries to yggdrasil_skins/skins.log.",
         "enable_datapack_skins: load & sync custom skins from datapacks (data/<ns>/skins/*.json & skins_catalog.json).",
+        "require_confirm_for_bulk_skin_revoke: require /ygg skin confirm (30s) before mass/all skin wipes,",
+        "  and capture an automatic pre-wipe backup + /ygg skin undo snapshot.",
         "",
         "=== PHYSICS & POWER SUBSYSTEMS (server-authoritative, synced to clients) ===",
         "enable_lava_walking: crisp surface collision for apoli:walk_on_fluid (lava & water).",
@@ -63,13 +65,16 @@ public class YggdrasilOriginsConfig {
         "enable_night_vision_dimming: partial night vision brightness scaling (apoli:night_vision.strength).",
         "enable_wounded_glow: wounded-enemy outline highlight (apoli:entity_glow).",
         "enable_ambient_particles_server: server-side switch allowing ambient origin & skin particles.",
+        "enable_skin_particles: allow ambient particles emitted by equipped 3D skins (including Legendary sets).",
         "",
         "=== VISUALS, BODY SCALING & CLIENT UI ===",
         "enable_visuals: server master switch for origin looks & body proportions (false = vanilla Steve for all).",
         "enable_body_scaling: scale player model & matching hitbox height/width (false = vanilla hitbox + 3D parts).",
         "enable_visual_parts: draw built-in origin 3D parts (ears, horns, tails, wings, etc.).",
         "enable_first_person_parts: draw arm cosmetics & claws on first-person hands.",
+        "enable_nameplate_icons: server-side switch allowing the player's origin crest icon before their overhead nickname.",
         "show_visuals: personal client switch (/yggvisuals); never overrides server hitboxes.",
+        "show_nameplate_icons: personal client switch (/yggnameplates) for overhead origin icons before nicknames.",
         "enable_hud: personal client ability cooldown/resource bars (/ygghud).",
         "enable_particles: personal client ambient particles (/yggparticles).",
         "show_condition_badges: display [When: ...] condition badges on conditional powers in the Picker & My Origin.",
@@ -103,11 +108,12 @@ public class YggdrasilOriginsConfig {
     public boolean enablePieceByPieceUnlocks = true;
     public boolean enableWholeOnlySets = true;
     public boolean unlockAllSkinsByDefault = false;
-    public boolean unlockSkinsInCreative = true;
+    public boolean unlockSkinsInCreative = false;
     public String survivalSkinRewards = "singleplayer";
     public boolean enableExternalSkinStorage = true;
     public boolean enableSkinAuditLog = true;
     public boolean enableDatapackSkins = true;
+    public boolean requireConfirmForBulkSkinRevoke = true;
 
     // --- Physics & power subsystems ---
     public boolean enableLavaWalking = true;
@@ -116,18 +122,21 @@ public class YggdrasilOriginsConfig {
     public boolean enableNightVisionDimming = true;
     public boolean enableWoundedGlow = true;
     public boolean enableAmbientParticlesServer = true;
+    public boolean enableSkinParticles = true;
 
     // --- Visuals, scaling & client UI ---
     public boolean enableVisuals = true;
     public boolean enableBodyScaling = true;
     public boolean enableVisualParts = true;
     public boolean enableFirstPersonParts = true;
+    public boolean enableNameplateIcons = true;
     /**
      * The player's own switch for seeing class looks on this client. Separate from
      * {@code enableVisuals}: in singleplayer and LAN the client and the server share this
      * file, and a personal preference must not turn hitboxes and looks off for everyone.
      */
     public boolean showVisuals = true;
+    public boolean showNameplateIcons = true;
     public boolean enableHud = true;
     public boolean enableParticles = true;
     public boolean showConditionBadges = true;
@@ -195,7 +204,9 @@ public class YggdrasilOriginsConfig {
         if (!enableSkins) return false;
         String mode = normalizeRewardMode(survivalSkinRewards);
         if ("always".equals(mode)) return true;
-        if ("singleplayer".equals(mode)) return server != null && !server.isDedicatedServer();
+        if ("singleplayer".equals(mode)) {
+            return server != null && !server.isDedicatedServer() && !server.isPublished();
+        }
         return false;
     }
 
