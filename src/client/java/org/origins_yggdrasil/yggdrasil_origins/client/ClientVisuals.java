@@ -101,8 +101,8 @@ public final class ClientVisuals {
                     ? org.origins_yggdrasil.yggdrasil_origins.visual.VisualStyle
                         .fromJson(entry.getAsJsonObject("s"))
                     : org.origins_yggdrasil.yggdrasil_origins.visual.VisualStyle.EMPTY);
-                if (entry.has("o") && entry.get("o").isJsonPrimitive()) {
-                    var parsedOrigin = net.minecraft.resources.ResourceLocation.tryParse(entry.get("o").getAsString());
+                if (entry.has("oid") && entry.get("oid").isJsonPrimitive()) {
+                    var parsedOrigin = net.minecraft.resources.ResourceLocation.tryParse(entry.get("oid").getAsString());
                     if (parsedOrigin != null) ORIGINS.put(id, parsedOrigin);
                     else ORIGINS.remove(id);
                 } else {

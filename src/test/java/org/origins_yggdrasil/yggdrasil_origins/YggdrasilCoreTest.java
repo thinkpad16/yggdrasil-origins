@@ -390,6 +390,17 @@ class YggdrasilCoreTest {
                     var roundtrip = org.origins_yggdrasil.yggdrasil_origins.visual.VisualProfile
                         .fromJson(profile.toJson());
                     assertEquals(profile, roundtrip, "VisualProfile JSON roundtrip mismatch in " + file.getFileName());
+
+                    // Verify Visuals packet wrapper fields ("id", "oid", "s") never collide with VisualProfile keys
+                    JsonObject packetEntry = profile.toJson();
+                    assertFalse(packetEntry.has("id"), "VisualProfile.toJson() must not collide with packet 'id'");
+                    assertFalse(packetEntry.has("oid"), "VisualProfile.toJson() must not collide with packet 'oid'");
+                    assertFalse(packetEntry.has("s"), "VisualProfile.toJson() must not collide with packet 's'");
+                    packetEntry.addProperty("id", UUID.randomUUID().toString());
+                    packetEntry.addProperty("oid", "yggdrasil_origins:" + file.getFileName().toString().replace(".json", ""));
+                    packetEntry.add("s", VisualStyle.EMPTY.toJson());
+                    assertEquals(profile, org.origins_yggdrasil.yggdrasil_origins.visual.VisualProfile.fromJson(packetEntry),
+                        "Packet wrapper fields must not corrupt VisualProfile in " + file.getFileName());
                 }
                 checked++;
             }

@@ -143,7 +143,7 @@ public final class Visuals {
         JsonObject entry = profile.toJson();
         entry.addProperty("id", uuid.toString());
         String originId = ORIGINS.getOrDefault(uuid, "");
-        if (!originId.isEmpty()) entry.addProperty("o", originId);
+        if (!originId.isEmpty()) entry.addProperty("oid", originId);
         VisualStyle style = STYLES.get(uuid);
         if (style != null && !style.isEmpty()) entry.add("s", style.toJson());
         return entry;

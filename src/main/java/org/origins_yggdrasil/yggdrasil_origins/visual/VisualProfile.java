@@ -254,31 +254,31 @@ public record VisualProfile(float height, float width, List<VisualPart> parts, i
 
     public static VisualProfile fromJson(JsonObject json) {
         List<VisualPart> parts = new ArrayList<>();
-        if (json.has("p")) {
+        if (json.has("p") && json.get("p").isJsonArray()) {
             for (var element : json.getAsJsonArray("p")) {
                 VisualPart part = VisualPart.of(element.getAsString());
                 if (part != null && !parts.contains(part)) parts.add(part);
             }
         }
         List<Integer> palette = new ArrayList<>();
-        if (json.has("c")) {
+        if (json.has("c") && json.get("c").isJsonArray()) {
             for (var element : json.getAsJsonArray("c")) palette.add(element.getAsInt());
         }
         List<Look> looks = new ArrayList<>();
-        if (json.has("l")) {
+        if (json.has("l") && json.get("l").isJsonArray()) {
             for (var element : json.getAsJsonArray("l")) {
                 looks.add(Look.fromJson(element.getAsJsonObject()));
             }
         }
         List<VisualPart> optional = new ArrayList<>();
-        if (json.has("o")) {
+        if (json.has("o") && json.get("o").isJsonArray()) {
             for (var element : json.getAsJsonArray("o")) {
                 VisualPart part = VisualPart.of(element.getAsString());
                 if (part != null) optional.add(part);
             }
         }
         List<String> customParts = new ArrayList<>();
-        if (json.has("cp")) {
+        if (json.has("cp") && json.get("cp").isJsonArray()) {
             for (var element : json.getAsJsonArray("cp")) {
                 String cp = element.getAsString().trim().toLowerCase(Locale.ROOT);
                 if (!cp.isEmpty() && !customParts.contains(cp)) customParts.add(cp);
