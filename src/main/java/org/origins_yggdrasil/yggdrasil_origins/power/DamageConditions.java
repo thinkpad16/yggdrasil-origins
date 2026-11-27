@@ -29,8 +29,8 @@ public final class DamageConditions {
         if (!element.isJsonObject()) return null;
         JsonObject json = element.getAsJsonObject();
         boolean inverted = json.has("inverted") && json.get("inverted").getAsBoolean();
-        Predicate<DamageSource> base = base(Conditions.strip(
-            json.has("type") ? json.get("type").getAsString() : ""), json);
+        String rawType = json.has("type") ? json.get("type").getAsString() : "";
+        Predicate<DamageSource> base = base(rawType, Conditions.strip(rawType), json);
         if (base == null) return null;
         return inverted ? base.negate() : base;
     }
@@ -41,7 +41,7 @@ public final class DamageConditions {
             ? Optional.of(attacker.getMainHandItem()) : Optional.empty();
     }
 
-    private static Predicate<DamageSource> base(String path, JsonObject json) {
+    private static Predicate<DamageSource> base(String rawType, String path, JsonObject json) {
         switch (path) {
             case "constant": {
                 boolean value = json.get("value").getAsBoolean();
@@ -104,7 +104,8 @@ public final class DamageConditions {
                 return source -> weapon(source).map(item::test).orElse(false);
             }
             default:
-                return null;
+                return org.origins_yggdrasil.yggdrasil_origins.api.YggdrasilPowerRegistry
+                    .parseDamageCondition(rawType, json);
         }
     }
 }

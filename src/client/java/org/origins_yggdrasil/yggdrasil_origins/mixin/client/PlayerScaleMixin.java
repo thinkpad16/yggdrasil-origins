@@ -21,6 +21,7 @@ public abstract class PlayerScaleMixin {
         + "Lcom/mojang/blaze3d/vertex/PoseStack;F)V", at = @At("TAIL"))
     private void yggdrasil$scaleByClass(AbstractClientPlayer player, PoseStack pose, float partialTick,
                                         CallbackInfo info) {
+        if (!org.origins_yggdrasil.yggdrasil_origins.power.ClientFlags.bodyScaling) return;
         VisualProfile profile = ClientVisuals.of(player.getUUID());
         if (profile.isDefault()) return;
         pose.scale(profile.width(), profile.height(), profile.width());

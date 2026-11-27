@@ -30,7 +30,8 @@ fabricApi {
 }
 
 repositories {
-    // Only what the build actually needs: Fabric comes from the Loom-provided repositories.
+    // Fabric comes from the Loom-provided repositories; mavenCentral supplies JUnit 5 for unit tests.
+    mavenCentral()
 }
 
 dependencies {
@@ -41,9 +42,16 @@ dependencies {
 
     modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
 
+    testImplementation "org.junit.jupiter:junit-jupiter:5.11.3"
+    testRuntimeOnly "org.junit.platform:junit-platform-launcher:1.11.3"
+
     // The mod stands alone: no mods among the build dependencies.
     // The RPG stack (spell_power, attributes_ld, mrpg_lib, ...) is a soft runtime dependency:
     // attributes are read from the registry when those mods are present, otherwise modifiers are skipped.
+}
+
+test {
+    useJUnitPlatform()
 }
 
 processResources {
@@ -70,6 +78,11 @@ tasks.withType(JavaCompile).configureEach {
     if (targetJavaVersion >= 10 || JavaVersion.current().isJava10Compatible()) {
         it.options.release.set(targetJavaVersion)
     }
+}
+
+tasks.withType(Javadoc).configureEach {
+    options.encoding = "UTF-8"
+    options.addStringOption("Xdoclint:none", "-quiet")
 }
 
 java {

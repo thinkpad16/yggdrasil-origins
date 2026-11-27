@@ -10,9 +10,9 @@ import org.origins_yggdrasil.yggdrasil_origins.clazz.ClassManager;
 import org.origins_yggdrasil.yggdrasil_origins.clazz.ClassRegistry;
 import org.origins_yggdrasil.yggdrasil_origins.net.YggPackets;
 
-import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Player looks on the server: keeps everyone's profile and sends it out,
@@ -23,10 +23,10 @@ import java.util.UUID;
  */
 public final class Visuals {
 
-    private static final Map<UUID, VisualProfile> PROFILES = new HashMap<>();
-    private static final Map<UUID, VisualStyle> STYLES = new HashMap<>();
+    private static final Map<UUID, VisualProfile> PROFILES = new ConcurrentHashMap<>();
+    private static final Map<UUID, VisualStyle> STYLES = new ConcurrentHashMap<>();
     /** The packet text per player, written once: every new pair of eyes used to rebuild it. */
-    private static final Map<UUID, String> PACKETS = new HashMap<>();
+    private static final Map<UUID, String> PACKETS = new ConcurrentHashMap<>();
 
     private Visuals() { }
 

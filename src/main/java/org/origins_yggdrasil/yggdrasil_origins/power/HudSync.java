@@ -15,15 +15,23 @@ import org.origins_yggdrasil.yggdrasil_origins.net.YggPackets;
  */
 public final class HudSync {
 
-    private static final java.util.Map<java.util.UUID, Integer> LAST = new java.util.HashMap<>();
+    private static final java.util.Map<java.util.UUID, Integer> LAST =
+        new java.util.concurrent.ConcurrentHashMap<>();
     /** Players whose state moved this tick; the packet goes out once, at the end of it. */
-    private static final java.util.Set<java.util.UUID> DIRTY = new java.util.HashSet<>();
+    private static final java.util.Set<java.util.UUID> DIRTY =
+        java.util.concurrent.ConcurrentHashMap.newKeySet();
 
     private HudSync() { }
 
     public static void forget(java.util.UUID uuid) {
         LAST.remove(uuid);
         DIRTY.remove(uuid);
+    }
+
+    /** Clears all HUD sync caches on server shutdown. */
+    public static void clear() {
+        LAST.clear();
+        DIRTY.clear();
     }
 
     /**

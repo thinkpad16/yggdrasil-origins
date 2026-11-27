@@ -6,9 +6,12 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.inventory.InventoryScreen;
 import net.minecraft.client.player.RemotePlayer;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Pose;
 import net.minecraft.world.entity.player.PlayerModelPart;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 import org.lwjgl.opengl.GL11;
@@ -34,6 +37,17 @@ public final class PreviewStudio {
     public static final int POSE_RUN = 2;
     public static final int POSE_AIR = 3;
     public static final int POSE_COUNT = 4;
+
+    public static final int ARMOUR_NONE = 0;
+    public static final int ARMOUR_IRON = 1;
+    public static final int ARMOUR_ELYTRA = 2;
+    public static final int ARMOUR_COUNT = 3;
+
+    private static final ItemStack PREVIEW_HELMET = new ItemStack(Items.IRON_HELMET);
+    private static final ItemStack PREVIEW_CHEST  = new ItemStack(Items.IRON_CHESTPLATE);
+    private static final ItemStack PREVIEW_LEGS   = new ItemStack(Items.IRON_LEGGINGS);
+    private static final ItemStack PREVIEW_BOOTS  = new ItemStack(Items.IRON_BOOTS);
+    private static final ItemStack PREVIEW_ELYTRA = new ItemStack(Items.ELYTRA);
 
     /** Stride phase rate in WalkAnimationState units per second (~0.75 per 50ms tick). */
     private static final float RUN_PHASE_PER_SEC = 15.0F;
@@ -64,6 +78,7 @@ public final class PreviewStudio {
                 }
             };
         }
+        stand.setSilent(true);
         var self = mc.player;
         stand.setPos(self.getX(), self.getY(), self.getZ());
         stand.setYRot(180.0F);
@@ -146,6 +161,30 @@ public final class PreviewStudio {
             case POSE_RUN -> "gui.yggdrasil_origins.picker.pose.run";
             case POSE_AIR -> "gui.yggdrasil_origins.picker.pose.fly";
             default -> "gui.yggdrasil_origins.picker.pose.stand";
+        };
+    }
+
+    /**
+     * Silently equips preview armour or elytra onto the studio mannequin without triggering
+     * equip sounds, allowing players to inspect how cosmetics interact with helmets,
+     * chestplates, and elytra before applying.
+     */
+    public static void applyArmourPreview(RemotePlayer stand, int armourMode) {
+        if (stand == null) return;
+        boolean iron = armourMode == ARMOUR_IRON;
+        boolean elytra = armourMode == ARMOUR_ELYTRA;
+        var armor = stand.getInventory().armor;
+        armor.set(EquipmentSlot.HEAD.getIndex(), iron ? PREVIEW_HELMET : ItemStack.EMPTY);
+        armor.set(EquipmentSlot.CHEST.getIndex(), iron ? PREVIEW_CHEST : (elytra ? PREVIEW_ELYTRA : ItemStack.EMPTY));
+        armor.set(EquipmentSlot.LEGS.getIndex(), iron ? PREVIEW_LEGS : ItemStack.EMPTY);
+        armor.set(EquipmentSlot.FEET.getIndex(), iron ? PREVIEW_BOOTS : ItemStack.EMPTY);
+    }
+
+    public static String armourTranslationKey(int armourMode) {
+        return switch (armourMode) {
+            case ARMOUR_IRON -> "gui.yggdrasil_origins.customise.studio.armour_iron";
+            case ARMOUR_ELYTRA -> "gui.yggdrasil_origins.customise.studio.armour_elytra";
+            default -> "gui.yggdrasil_origins.customise.studio.armour_none";
         };
     }
 }

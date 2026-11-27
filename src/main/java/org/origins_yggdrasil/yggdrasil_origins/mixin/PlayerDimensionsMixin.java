@@ -20,6 +20,10 @@ public abstract class PlayerDimensionsMixin {
     @Inject(method = "getDefaultDimensions", at = @At("RETURN"), cancellable = true)
     private void yggdrasil$resize(Pose pose, CallbackInfoReturnable<EntityDimensions> info) {
         Player self = (Player) (Object) this;
+        boolean scaling = self.level().isClientSide()
+            ? org.origins_yggdrasil.yggdrasil_origins.power.ClientFlags.bodyScaling
+            : org.origins_yggdrasil.yggdrasil_origins.YggdrasilOrigins.config().enableBodyScaling;
+        if (!scaling) return;
         VisualProfile profile = VisualSource.get(self);
         if (profile.isDefault()) return;
 

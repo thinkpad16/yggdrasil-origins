@@ -35,7 +35,22 @@ public class ClassOrbItem extends Item {
             return InteractionResultHolder.pass(stack);
         }
 
+        if (!org.origins_yggdrasil.yggdrasil_origins.YggdrasilOrigins.config().enableClassOrb) {
+            serverPlayer.displayClientMessage(
+                Component.translatable("message.yggdrasil_origins.class_orb.disabled")
+                    .withStyle(net.minecraft.ChatFormatting.RED), true);
+            return InteractionResultHolder.fail(stack);
+        }
+
+        // Do not waste an orb if the player has no origin chosen yet — simply open the picker.
+        if (ClassManager.chosen(serverPlayer).isEmpty()) {
+            ClassManager.openFor(serverPlayer);
+            serverPlayer.getCooldowns().addCooldown(this, 20);
+            return InteractionResultHolder.success(stack);
+        }
+
         ClassManager.clear(serverPlayer);
+        serverPlayer.getCooldowns().addCooldown(this, 20);
         level.playSound(null, player.blockPosition(), SoundEvents.ENDER_EYE_DEATH, SoundSource.PLAYERS, 0.8F, 1.2F);
 
         if (!player.getAbilities().instabuild) {

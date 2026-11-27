@@ -70,7 +70,26 @@ public final class WardItems {
         }
 
         @Override
+        public net.minecraft.world.InteractionResultHolder<ItemStack> use(
+                Level level, net.minecraft.world.entity.player.Player player,
+                net.minecraft.world.InteractionHand hand) {
+            ItemStack stack = player.getItemInHand(hand);
+            if (!YggdrasilOrigins.config().enableWardItems) {
+                if (!level.isClientSide) {
+                    player.displayClientMessage(
+                        net.minecraft.network.chat.Component.translatable("message.yggdrasil_origins.ward_disabled")
+                            .withStyle(net.minecraft.ChatFormatting.RED), true);
+                }
+                return net.minecraft.world.InteractionResultHolder.fail(stack);
+            }
+            return super.use(level, player, hand);
+        }
+
+        @Override
         public ItemStack finishUsingItem(ItemStack stack, Level level, LivingEntity entity) {
+            if (!YggdrasilOrigins.config().enableWardItems) {
+                return stack;
+            }
             ItemStack rest = super.finishUsingItem(stack, level, entity);
             return rest.isEmpty() ? new ItemStack(Items.GLASS_BOTTLE) : rest;
         }
@@ -91,10 +110,12 @@ public final class WardItems {
         ward = Registry.registerForHolder(BuiltInRegistries.MOB_EFFECT, id("warded"),
             new MobEffect(MobEffectCategory.BENEFICIAL, 0xC9A227) { });
 
-        wardGem = new Explained(new Item.Properties().stacksTo(16),
+        wardGem = new Explained(new Item.Properties().stacksTo(16)
+                .rarity(net.minecraft.world.item.Rarity.RARE),
             "item.yggdrasil_origins.ward_gem.tooltip");
         wardingDraught = new Draught(new Item.Properties()
             .stacksTo(16)
+            .rarity(net.minecraft.world.item.Rarity.UNCOMMON)
             .food(new FoodProperties.Builder()
                 .alwaysEdible()
                 .nutrition(0)

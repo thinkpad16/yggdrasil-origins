@@ -2,6 +2,7 @@ package org.origins_yggdrasil.yggdrasil_origins.mixin;
 
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.MoverType;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 import org.origins_yggdrasil.yggdrasil_origins.power.ClientFlags;
@@ -14,72 +15,82 @@ import org.spongepowered.asm.mixin.injection.ModifyVariable;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 
 /**
- * Swim speed from powers. The engine computes it (not an attribute, see {@code PowerEngine.Swim}):
- * the server reads it directly, the client uses the synced number so movement does not stutter.
+ * Water swim speed and full 3D water-equivalent lava swimming for {@code apoli:lava_born}.
+ * Runs identically on server ({@link PowerEngine}) and local client ({@link ClientFlags})
+ * so movement prediction matches smoothly without stuttering.
  */
 @Mixin(LivingEntity.class)
 public abstract class SwimSpeedMixin {
 
-    /**
-     * How much harder a lava-born body pushes against lava. Vanilla lava movement is roughly
-     * a fifth of water, so this brings it back to about the speed of a swimmer.
-     */
-    private static final double LAVA_PUSH = 5.0D;
-
-    /** How fast a lava-born body climbs while holding jump, and how fast it sinks on sneak. */
-    private static final double LAVA_RISE = 0.09D;
-    private static final double LAVA_DIVE = -0.07D;
-    /** Left-over sink when doing nothing: lava carries, but it is still not air. */
-    private static final double LAVA_FLOAT = -0.012D;
-
     @Shadow
     protected boolean jumping;
 
-    private boolean yggdrasil$swimsInLava(LivingEntity self) {
-        return self instanceof ServerPlayer player
-            ? PowerEngine.INSTANCE.swimsInLava(player)
-            : ClientFlags.lavaSwim;
-    }
-
     /**
-     * Vertical movement in lava. Horizontal push alone is not swimming: vanilla halves the
-     * delta every tick and keeps adding gravity, so a body still sinks to the bottom and
-     * cannot climb out. This gives a lava-born one the vertical control a swimmer has -
-     * hold jump to rise, sneak to go down, drift gently otherwise.
+     * Full 3D lava swimming physics mirroring vanilla water swimming:
+     * low fluid drag, responsive acceleration scaled by {@code lava_born.speed},
+     * 3D pitch steering while in horizontal swim pose (via {@code Player#travel}),
+     * Space to rise / pop cleanly back onto walkable lava surface, Shift to dive,
+     * and automatic shore-ledge hop-out.
      */
-    @Inject(method = "travel(Lnet/minecraft/world/phys/Vec3;)V", at = @At("TAIL"))
-    private void yggdrasil$lavaBuoyancy(Vec3 travel, CallbackInfo info) {
+    @Inject(method = "travel(Lnet/minecraft/world/phys/Vec3;)V", at = @At("HEAD"), cancellable = true)
+    private void yggdrasil$lavaTravel(Vec3 travel, CallbackInfo info) {
         LivingEntity self = (LivingEntity) (Object) this;
-        if (!(self instanceof Player) || self.isPassenger()) return;
-        if (!self.isInLava() || self.isInWater()) return;
-        if (!yggdrasil$swimsInLava(self)) return;
+        if (!(self instanceof Player player)) return;
+        if (player.isPassenger() || player.getAbilities().flying) return;
+        if (!player.isInLava() || player.isInWater()) return;
+        if (!ClientFlags.swimsInLava(player)) return;
 
-        Vec3 delta = self.getDeltaMovement();
-        // the vertical speed is set outright rather than nudged: vanilla halves the delta and
-        // re-adds gravity every tick, so anything short of this still reads as a slow fall
-        double rise = this.jumping ? LAVA_RISE : (self.isShiftKeyDown() ? LAVA_DIVE : LAVA_FLOAT);
-        self.setDeltaMovement(delta.x, rise, delta.z);
+        double yBefore = self.getY();
+        float speed = ClientFlags.lavaSwimSpeed(player);
+        float drag = self.isSprinting() ? 0.90F : 0.82F;
+        float accel = (self.isSprinting() ? 0.026F : 0.021F) * speed;
+
+        self.moveRelative(accel, travel);
+        self.move(MoverType.SELF, self.getDeltaMovement());
+
+        Vec3 motion = self.getDeltaMovement();
+        if (self.horizontalCollision && self.onClimbable()) {
+            motion = new Vec3(motion.x, 0.2D, motion.z);
+        }
+
+        double vx = motion.x * drag;
+        double vz = motion.z * drag;
+        double vy = motion.y * 0.80D;
+
+        if (this.jumping) {
+            vy = Math.max(vy + 0.045D, 0.145D);
+        } else if (self.isShiftKeyDown()) {
+            vy = Math.min(vy - 0.040D, -0.11D);
+        } else if (!self.isSwimming()) {
+            // Near-neutral buoyancy while treading lava
+            vy = vy * 0.85D - 0.004D;
+        }
+
+        Vec3 next = new Vec3(vx, vy, vz);
+        if (self.horizontalCollision
+                && self.isFree(next.x, next.y + 0.6D - self.getY() + yBefore, next.z)) {
+            next = new Vec3(next.x, 0.30D, next.z);
+        }
+
+        self.setDeltaMovement(next);
+        self.calculateEntityAnimation(false);
+        info.cancel();
     }
 
     @ModifyVariable(method = "travel(Lnet/minecraft/world/phys/Vec3;)V", at = @At("HEAD"), argsOnly = true)
     private Vec3 yggdrasil$swimSpeed(Vec3 travel) {
         LivingEntity self = (LivingEntity) (Object) this;
-        // only players have powers - bail out for mobs right away
-        if (!(self instanceof Player)) return travel;
-        if (self.isPassenger()) return travel;
-
-        // lava normally drags a body to a crawl; a lava-born one moves in it like water
-        if (self.isInLava() && !self.isInWater()) {
-            boolean swims = self instanceof ServerPlayer player
-                ? PowerEngine.INSTANCE.swimsInLava(player)
-                : ClientFlags.lavaSwim;
-            return swims ? travel.multiply(LAVA_PUSH, 1.0D, LAVA_PUSH) : travel;
-        }
+        if (!(self instanceof Player player) || player.isPassenger()) return travel;
         if (!self.isInWater()) return travel;
 
-        double factor = self instanceof ServerPlayer player
-            ? PowerEngine.INSTANCE.swimMultiplier(player)
-            : ClientFlags.swimSpeed;
+        double factor;
+        if (self instanceof ServerPlayer serverPlayer) {
+            factor = PowerEngine.INSTANCE.swimMultiplier(serverPlayer);
+        } else if (ClientFlags.isLocalPlayer(player)) {
+            factor = ClientFlags.swimSpeed;
+        } else {
+            return travel;
+        }
         if (Math.abs(factor - 1.0D) < 1.0E-4D) return travel;
         return travel.multiply(factor, 1.0D, factor);
     }

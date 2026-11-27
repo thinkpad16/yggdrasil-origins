@@ -245,7 +245,8 @@ public final class Conditions {
                 return player -> compare.test(Scans.blocks(player, question, r, sphere, block));
             }
             default:
-                return null;
+                return org.origins_yggdrasil.yggdrasil_origins.api.YggdrasilPowerRegistry
+                    .parseEntityCondition(type, json);
         }
     }
 
@@ -282,7 +283,7 @@ public final class Conditions {
             case "living":
                 return entity -> true;
             default:
-                return null;
+                return living(inner);
         }
     }
 
@@ -294,12 +295,13 @@ public final class Conditions {
         if (!element.isJsonObject()) return null;
         JsonObject json = element.getAsJsonObject();
         boolean inverted = json.has("inverted") && json.get("inverted").getAsBoolean();
-        Predicate<LivingEntity> base = livingBase(strip(json.has("type") ? json.get("type").getAsString() : ""), json);
+        String rawType = json.has("type") ? json.get("type").getAsString() : "";
+        Predicate<LivingEntity> base = livingBase(rawType, strip(rawType), json);
         if (base == null) return null;
         return inverted ? base.negate() : base;
     }
 
-    private static Predicate<LivingEntity> livingBase(String path, JsonObject json) {
+    private static Predicate<LivingEntity> livingBase(String rawType, String path, JsonObject json) {
         switch (path) {
             case "constant": {
                 boolean value = json.get("value").getAsBoolean();
@@ -357,7 +359,8 @@ public final class Conditions {
                 return entity -> entity.getType().is(tag);
             }
             default:
-                return null;
+                return org.origins_yggdrasil.yggdrasil_origins.api.YggdrasilPowerRegistry
+                    .parseLivingCondition(rawType, json);
         }
     }
 
@@ -367,12 +370,13 @@ public final class Conditions {
         if (element == null || !element.isJsonObject()) return null;
         JsonObject json = element.getAsJsonObject();
         boolean inverted = json.has("inverted") && json.get("inverted").getAsBoolean();
-        Predicate<ItemStack> base = itemBase(strip(json.has("type") ? json.get("type").getAsString() : ""), json);
+        String rawType = json.has("type") ? json.get("type").getAsString() : "";
+        Predicate<ItemStack> base = itemBase(rawType, strip(rawType), json);
         if (base == null) return null;
         return inverted ? base.negate() : base;
     }
 
-    private static Predicate<ItemStack> itemBase(String path, JsonObject json) {
+    private static Predicate<ItemStack> itemBase(String rawType, String path, JsonObject json) {
         switch (path) {
             case "empty":
                 return ItemStack::isEmpty;
@@ -411,7 +415,8 @@ public final class Conditions {
                 return null;
             }
             default:
-                return null;
+                return org.origins_yggdrasil.yggdrasil_origins.api.YggdrasilPowerRegistry
+                    .parseItemCondition(rawType, json);
         }
     }
 
@@ -424,6 +429,14 @@ public final class Conditions {
     }
 
     private static final java.util.Map<java.util.UUID, Steps> STEPS = new java.util.concurrent.ConcurrentHashMap<>();
+
+    public static void forget(java.util.UUID uuid) {
+        if (uuid != null) STEPS.remove(uuid);
+    }
+
+    public static void clearRuntimeState() {
+        STEPS.clear();
+    }
 
     private static boolean movedSinceLastLook(ServerPlayer player) {
         Steps steps = STEPS.computeIfAbsent(player.getUUID(), id -> new Steps());
@@ -448,7 +461,8 @@ public final class Conditions {
         if (element == null || !element.isJsonObject()) return null;
         JsonObject json = element.getAsJsonObject();
         boolean inverted = json.has("inverted") && json.get("inverted").getAsBoolean();
-        String path = strip(json.has("type") ? json.get("type").getAsString() : "");
+        String rawType = json.has("type") ? json.get("type").getAsString() : "";
+        String path = strip(rawType);
         Predicate<BlockState> base;
         switch (path) {
             case "in_tag": {
@@ -473,8 +487,12 @@ public final class Conditions {
                 };
                 break;
             }
-            default:
-                return null;
+            default: {
+                base = org.origins_yggdrasil.yggdrasil_origins.api.YggdrasilPowerRegistry
+                    .parseBlockCondition(rawType, json);
+                if (base == null) return null;
+                break;
+            }
         }
         return inverted ? base.negate() : base;
     }

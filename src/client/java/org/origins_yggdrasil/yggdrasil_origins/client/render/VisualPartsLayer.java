@@ -15,8 +15,10 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ArmorItem;
+import org.origins_yggdrasil.yggdrasil_origins.client.ClientClasses;
 import org.origins_yggdrasil.yggdrasil_origins.client.ClientVisuals;
 import org.origins_yggdrasil.yggdrasil_origins.visual.CosmeticSlot;
+import org.origins_yggdrasil.yggdrasil_origins.visual.SkinCatalog;
 import org.origins_yggdrasil.yggdrasil_origins.visual.VisualPart;
 import org.origins_yggdrasil.yggdrasil_origins.visual.VisualProfile;
 import org.origins_yggdrasil.yggdrasil_origins.visual.VisualStyle;
@@ -78,27 +80,33 @@ public class VisualPartsLayer extends RenderLayer<AbstractClientPlayer, PlayerMo
                        float headYaw, float headPitch) {
 
         if (player.isSpectator()) return;
+        boolean previewing = ClientVisuals.previewing();
+        if (!previewing && !org.origins_yggdrasil.yggdrasil_origins.YggdrasilOrigins.config().showVisuals) return;
         // invisible to this viewer, not merely invisible: a teammate who sees friendly
         // invisibles sees the body, and the parts belong to it
         var viewer = Minecraft.getInstance().player;
         if (viewer == null ? player.isInvisible() : player.isInvisibleTo(viewer)) return;
         VisualProfile profile = ClientVisuals.of(player.getUUID());
         var style = ClientVisuals.styleOf(player.getUUID());
-        boolean allowCustom = !ClientVisuals.hasLocalPreview();
-        CustomVisualModels.CustomPart headCustom     = resolveSlotPart(allowCustom, style.headSkin(),     CosmeticSlot.HEAD);
-        CustomVisualModels.CustomPart torsoCustom    = resolveSlotPart(allowCustom, style.torsoSkin(),    CosmeticSlot.TORSO);
-        CustomVisualModels.CustomPart backCustom     = resolveSlotPart(allowCustom, style.backSkin(),     CosmeticSlot.BACK);
-        CustomVisualModels.CustomPart rightArmCustom = resolveSlotPart(allowCustom, style.rightArmSkin(), CosmeticSlot.RIGHT_ARM);
-        CustomVisualModels.CustomPart leftArmCustom  = resolveSlotPart(allowCustom, style.leftArmSkin(),  CosmeticSlot.LEFT_ARM);
-        List<VisualPart> parts = profile.parts();
-        List<String> customParts = profile.customParts();
+        boolean allowCustom = !ClientVisuals.hasLocalPreview()
+            && org.origins_yggdrasil.yggdrasil_origins.power.ClientFlags.skinsEnabled;
+        // In-world local-player guard: never render a custom skin from a different origin even during a packet race
+        String requiredOrigin = (!previewing && viewer != null && player.getUUID().equals(viewer.getUUID()))
+            ? ClientClasses.currentOriginPath() : null;
+        CustomVisualModels.CustomPart headCustom     = resolveSlotPart(allowCustom, style.headSkin(),     CosmeticSlot.HEAD,      requiredOrigin);
+        CustomVisualModels.CustomPart torsoCustom    = resolveSlotPart(allowCustom, style.torsoSkin(),    CosmeticSlot.TORSO,     requiredOrigin);
+        CustomVisualModels.CustomPart backCustom     = resolveSlotPart(allowCustom, style.backSkin(),     CosmeticSlot.BACK,      requiredOrigin);
+        CustomVisualModels.CustomPart rightArmCustom = resolveSlotPart(allowCustom, style.rightArmSkin(), CosmeticSlot.RIGHT_ARM, requiredOrigin);
+        CustomVisualModels.CustomPart leftArmCustom  = resolveSlotPart(allowCustom, style.leftArmSkin(),  CosmeticSlot.LEFT_ARM,  requiredOrigin);
+        boolean allowBuiltIn = previewing || org.origins_yggdrasil.yggdrasil_origins.power.ClientFlags.visualParts;
+        List<VisualPart> parts = allowBuiltIn ? profile.parts() : List.of();
+        List<String> customParts = allowBuiltIn ? profile.customParts() : List.of();
         if (parts.isEmpty() && customParts.isEmpty()
             && headCustom == null && torsoCustom == null && backCustom == null
             && rightArmCustom == null && leftArmCustom == null) return;
 
         // the picker portrait never ticks, so its age stands still and every element froze;
         // there the clock runs on real time instead (twenty ticks a second, as in the world)
-        boolean previewing = ClientVisuals.previewing();
         if (previewing) age = (net.minecraft.Util.getMillis() % 3_600_000L) / 50.0F;
 
         double distance = Minecraft.getInstance().gameRenderer.getMainCamera().getPosition()
@@ -160,7 +168,7 @@ public class VisualPartsLayer extends RenderLayer<AbstractClientPlayer, PlayerMo
                     shaping = part;
                     shapingTrim = trim;
                     renderHead(part, pose, out, light, ownTint, ownGlow, age, limbSwing,
-                        limbSwingAmount, shine(part, trim, pulse), player, trim.variant());
+                        limbSwingAmount, shine(part, trim, pulse), player, 0);
                     pose.popPose();
                 }
                 case BODY -> {
@@ -181,7 +189,7 @@ public class VisualPartsLayer extends RenderLayer<AbstractClientPlayer, PlayerMo
                     shaping = part;
                     shapingTrim = trim;
                     renderBody(part, pose, out, light, ownTint, ownGlow, age, limbSwing,
-                        limbSwingAmount, shine(part, trim, pulse), player, trim.variant());
+                        limbSwingAmount, shine(part, trim, pulse), player, 0);
                     pose.popPose();
                 }
                 case ARM -> {
@@ -264,8 +272,14 @@ public class VisualPartsLayer extends RenderLayer<AbstractClientPlayer, PlayerMo
     }
 
     private static CustomVisualModels.CustomPart resolveSlotPart(boolean allowed, String skinId,
-                                                                 CosmeticSlot slot) {
+                                                                 CosmeticSlot slot, String requiredOrigin) {
         if (!allowed || skinId == null || skinId.isEmpty() || slot == null) return null;
+        if (requiredOrigin != null) {
+            if (requiredOrigin.isEmpty()) return null;
+            boolean matches = SkinCatalog.byId(skinId)
+                .map(entry -> entry.origin().equals(requiredOrigin)).orElse(false);
+            if (!matches) return null;
+        }
         CustomVisualModels.CustomPart part = CustomVisualModels.INSTANCE.get(skinId);
         return (part != null && part.hasSlot(slot)) ? part : null;
     }
@@ -622,8 +636,12 @@ public class VisualPartsLayer extends RenderLayer<AbstractClientPlayer, PlayerMo
                 }
                 detail(pose, out.props(), light, tint, shape);
             }
-            case TUSKS -> draw(propRoot, pose, out.props(), light, 0xFFFFFF,
-                VisualParts.TUSK_LEFT, VisualParts.TUSK_RIGHT);
+            case TUSKS -> {
+                int tuskTint = (shapingTrim != null && shapingTrim.tint() != VisualStyle.NO_TINT)
+                    ? tint : 0xFFFFFF;
+                draw(propRoot, pose, out.props(), light, tuskTint,
+                    VisualParts.TUSK_LEFT, VisualParts.TUSK_RIGHT);
+            }
             case HORNS -> {
                 // three horns that are three different horns: a straight pair, a ram's curl
                 // and a swept-back spike. A stretched copy of one would still read as one.
@@ -906,8 +924,16 @@ public class VisualPartsLayer extends RenderLayer<AbstractClientPlayer, PlayerMo
                 detail(pose, out.props(), light, tint,
                     VisualParts.STREAMER_LEFT, VisualParts.STREAMER_RIGHT);
             }
-            case BONE_SPUR -> draw(bodyRoot, pose, out.props(), light, 0xFFFFFF, VisualParts.BONE_SPUR);
-            case RIBS -> draw(bodyRoot, pose, out.props(), light, 0xFFFFFF, VisualParts.RIBS);
+            case BONE_SPUR -> {
+                int boneTint = (shapingTrim != null && shapingTrim.tint() != VisualStyle.NO_TINT)
+                    ? tint : 0xFFFFFF;
+                draw(bodyRoot, pose, out.props(), light, boneTint, VisualParts.BONE_SPUR);
+            }
+            case RIBS -> {
+                int boneTint = (shapingTrim != null && shapingTrim.tint() != VisualStyle.NO_TINT)
+                    ? tint : 0xFFFFFF;
+                draw(bodyRoot, pose, out.props(), light, boneTint, VisualParts.RIBS);
+            }
             case CARAPACE -> {
                 // the shell lifts at the back when its owner runs, the way wing cases do
                 ModelPart shell = child(detailRoot, VisualParts.CARAPACE);
@@ -1042,8 +1068,10 @@ public class VisualPartsLayer extends RenderLayer<AbstractClientPlayer, PlayerMo
                 if (mane != null) {
                     mane.xRot = -limbSwingAmount * 0.10F + Mth.sin(age * 0.031F) * 0.02F;
                 }
-                // grey fur in the player's own hair colour, read off their skin
-                draw(bodyRoot, pose, out.props(), light, HairColour.furTint(player, tint), shape);
+                // grey fur in the player's own hair colour by default, or their chosen custom tint
+                int maneTint = (shapingTrim != null && shapingTrim.tint() != VisualStyle.NO_TINT)
+                    ? tint : HairColour.furTint(player, tint);
+                draw(bodyRoot, pose, out.props(), light, maneTint, shape);
             }
             case TORC -> {
                 // metal does not flex: it only swings a hair on the collarbone

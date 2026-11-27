@@ -16,12 +16,28 @@ public final class YggPackets {
         return ResourceLocation.fromNamespaceAndPath(YggdrasilOrigins.MOD_ID, path);
     }
 
+    public static final int MAX_SYNC_CHARS = 2_000_000;
+    public static final int MAX_SKINS_CHARS = 2_000_000;
+
     /** Server -> client: registry snapshot (classes, layers) plus the player choice, as JSON. */
     public record Sync(String json) implements CustomPacketPayload {
 
         public static final Type<Sync> TYPE = new Type<>(id("sync"));
         public static final StreamCodec<FriendlyByteBuf, Sync> CODEC = StreamCodec.composite(
-            ByteBufCodecs.stringUtf8(1_000_000), Sync::json, Sync::new);
+            ByteBufCodecs.stringUtf8(MAX_SYNC_CHARS), Sync::json, Sync::new);
+
+        @Override
+        public Type<? extends CustomPacketPayload> type() {
+            return TYPE;
+        }
+    }
+
+    /** Server -> client: full live datapack skin catalog (skins, rarities, slots, whole-only defaults, particles). */
+    public record Skins(String json) implements CustomPacketPayload {
+
+        public static final Type<Skins> TYPE = new Type<>(id("skins"));
+        public static final StreamCodec<FriendlyByteBuf, Skins> CODEC = StreamCodec.composite(
+            ByteBufCodecs.stringUtf8(MAX_SKINS_CHARS), Skins::json, Skins::new);
 
         @Override
         public Type<? extends CustomPacketPayload> type() {

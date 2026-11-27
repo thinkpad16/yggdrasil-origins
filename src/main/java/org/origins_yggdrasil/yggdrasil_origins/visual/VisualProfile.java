@@ -2,38 +2,48 @@ package org.origins_yggdrasil.yggdrasil_origins.visual;
 
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;
-import org.origins_yggdrasil.yggdrasil_origins.YggdrasilOrigins;
 
 import java.util.ArrayList;
 import java.util.EnumSet;
 import java.util.List;
-import java.util.Set;
+import java.util.Locale;
 
 /**
- * Origin looks: body proportions and small parts (ears, fangs, horns...).
+ * Origin looks: body proportions, small parts (ears, fangs, horns...), data-driven custom parts,
+ * and optional ambient particle ID.
  * <p>
  * Part names are parsed into {@link VisualPart} once - when the data is read and when a
  * packet arrives - so only the enum remains inside a frame.
  */
 public record VisualProfile(float height, float width, List<VisualPart> parts, int tint,
                             List<Integer> palette, List<Look> looks, List<VisualPart> optional,
-                            List<String> customParts) {
+                            List<String> customParts, String particle) {
 
     public static final VisualProfile NONE =
-        new VisualProfile(1f, 1f, List.of(), 0xFFFFFF, List.of(), List.of(), List.of(), List.of());
+        new VisualProfile(1f, 1f, List.of(), 0xFFFFFF, List.of(), List.of(), List.of(), List.of(), "");
+
+    public VisualProfile {
+        particle = particle == null ? "" : particle.trim().toLowerCase(Locale.ROOT);
+    }
 
     public VisualProfile(float height, float width, List<VisualPart> parts, int tint) {
-        this(height, width, parts, tint, List.of(), List.of(), List.of(), List.of());
+        this(height, width, parts, tint, List.of(), List.of(), List.of(), List.of(), "");
     }
 
     public VisualProfile(float height, float width, List<VisualPart> parts, int tint,
                          List<Integer> palette, List<Look> looks) {
-        this(height, width, parts, tint, palette, looks, List.of(), List.of());
+        this(height, width, parts, tint, palette, looks, List.of(), List.of(), "");
     }
 
     public VisualProfile(float height, float width, List<VisualPart> parts, int tint,
                          List<Integer> palette, List<Look> looks, List<VisualPart> optional) {
-        this(height, width, parts, tint, palette, looks, optional, List.of());
+        this(height, width, parts, tint, palette, looks, optional, List.of(), "");
+    }
+
+    public VisualProfile(float height, float width, List<VisualPart> parts, int tint,
+                         List<Integer> palette, List<Look> looks, List<VisualPart> optional,
+                         List<String> customParts) {
+        this(height, width, parts, tint, palette, looks, optional, customParts, "");
     }
 
     /** An element the origin offers but does not put on until the player asks for it. */
@@ -42,9 +52,8 @@ public record VisualProfile(float height, float width, List<VisualPart> parts, i
     }
 
     /**
-     * A ready-made look an origin offers its own people: a colour, a size and a shape for
-     * each of the elements that origin wears. It is a starting point, not a cage - every
-     * control on the picker still works afterwards.
+     * A colour preset an origin offers its own people. Applying a preset changes colour tints
+     * only — never part shapes, sizes, or equipped custom skin slots.
      */
     public record Look(String id, int tint, float size, java.util.Map<VisualPart, Integer> shapes) {
 
@@ -107,7 +116,7 @@ public record VisualProfile(float height, float width, List<VisualPart> parts, i
     private static final float MAX_WIDTH = 1.25f;
 
     public boolean isDefault() {
-        return height == 1f && width == 1f && parts.isEmpty() && customParts.isEmpty();
+        return height == 1f && width == 1f && parts.isEmpty() && customParts.isEmpty() && particle.isEmpty();
     }
 
     public boolean has(VisualPart part) {
@@ -127,7 +136,7 @@ public record VisualProfile(float height, float width, List<VisualPart> parts, i
                 VisualPart part = VisualPart.of(name);
                 if (part == null) {
                     // Treat non-enum ids as data-driven Blockbench visual parts (assets/.../visual_parts/<id>.json)
-                    String customId = name.toLowerCase(java.util.Locale.ROOT);
+                    String customId = name.toLowerCase(Locale.ROOT);
                     if (!customParts.contains(customId)) customParts.add(customId);
                     continue;
                 }
@@ -136,7 +145,7 @@ public record VisualProfile(float height, float width, List<VisualPart> parts, i
         }
         if (json.has("custom_parts")) {
             for (var element : json.getAsJsonArray("custom_parts")) {
-                String customId = element.getAsString().trim().toLowerCase(java.util.Locale.ROOT);
+                String customId = element.getAsString().trim().toLowerCase(Locale.ROOT);
                 if (!customId.isEmpty() && !customParts.contains(customId)) customParts.add(customId);
             }
         }
@@ -166,8 +175,12 @@ public record VisualProfile(float height, float width, List<VisualPart> parts, i
                 if (part != null && !optional.contains(part)) optional.add(part);
             }
         }
+        String particle = (json.has("particle") && json.get("particle").isJsonPrimitive())
+            ? json.get("particle").getAsString().trim().toLowerCase(Locale.ROOT)
+            : "";
         return new VisualProfile(height, width, List.copyOf(parts), tint,
-            List.copyOf(palette), List.copyOf(looks), List.copyOf(optional), List.copyOf(customParts));
+            List.copyOf(palette), List.copyOf(looks), List.copyOf(optional),
+            List.copyOf(customParts), particle);
     }
 
     /** Merges looks from several layers: multipliers multiply, parts add up. */
@@ -195,13 +208,14 @@ public record VisualProfile(float height, float width, List<VisualPart> parts, i
         for (String cp : other.customParts()) {
             if (!mergedCustom.contains(cp)) mergedCustom.add(cp);
         }
+        String mergedParticle = !other.particle().isEmpty() ? other.particle() : particle;
         return new VisualProfile(
             clamp(height * other.height(), MIN_HEIGHT, MAX_HEIGHT),
             clamp(width * other.width(), MIN_WIDTH, MAX_WIDTH),
             List.copyOf(merged),
             other.tint() != 0xFFFFFF ? other.tint() : tint,
             List.copyOf(swatches), List.copyOf(allLooks), List.copyOf(bothOptional),
-            List.copyOf(mergedCustom));
+            List.copyOf(mergedCustom), mergedParticle);
     }
 
     public JsonObject toJson() {
@@ -231,6 +245,9 @@ public record VisualProfile(float height, float width, List<VisualPart> parts, i
             JsonArray cp = new JsonArray();
             customParts.forEach(cp::add);
             json.add("cp", cp);
+        }
+        if (!particle.isEmpty()) {
+            json.addProperty("pt", particle);
         }
         return json;
     }
@@ -263,17 +280,20 @@ public record VisualProfile(float height, float width, List<VisualPart> parts, i
         List<String> customParts = new ArrayList<>();
         if (json.has("cp")) {
             for (var element : json.getAsJsonArray("cp")) {
-                String cp = element.getAsString().trim().toLowerCase(java.util.Locale.ROOT);
+                String cp = element.getAsString().trim().toLowerCase(Locale.ROOT);
                 if (!cp.isEmpty() && !customParts.contains(cp)) customParts.add(cp);
             }
         }
+        String particle = (json.has("pt") && json.get("pt").isJsonPrimitive())
+            ? json.get("pt").getAsString().trim().toLowerCase(Locale.ROOT)
+            : "";
         return new VisualProfile(
             json.has("h") ? json.get("h").getAsFloat() : 1f,
             json.has("w") ? json.get("w").getAsFloat() : 1f,
             List.copyOf(parts),
             json.has("t") ? json.get("t").getAsInt() : 0xFFFFFF,
             List.copyOf(palette), List.copyOf(looks), List.copyOf(optional),
-            List.copyOf(customParts));
+            List.copyOf(customParts), particle);
     }
 
     /** Parts of one anchor, precomputed so the render layer need not filter every frame. */

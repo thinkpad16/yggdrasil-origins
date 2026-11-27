@@ -10,7 +10,6 @@ import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.HumanoidArm;
 import org.origins_yggdrasil.yggdrasil_origins.YggdrasilOrigins;
-import org.origins_yggdrasil.yggdrasil_origins.client.gui.GuiIcons;
 import org.origins_yggdrasil.yggdrasil_origins.client.gui.UiSounds;
 
 import java.util.ArrayList;
@@ -20,7 +19,7 @@ import java.util.Locale;
 import java.util.Map;
 
 /**
- * Ability bars and active conditional status pills beside the hotbar.
+ * Ability cooldown and resource bars beside the hotbar.
  * The server sends only changes; progress is filled in smoothly from world time.
  */
 public final class ClientHud {
@@ -30,7 +29,6 @@ public final class ClientHud {
     private static final int RGB_PANEL = 0x11131C;
     private static final int RGB_EDGE = 0x2E3344;
     private static final int RGB_GAIN = 0x7BE08A;
-    private static final int RGB_COST = 0xF2807E;
     private static final int RGB_MIXED = 0xFFD479;
     private static final int RGB_COOL = 0x7FD1FF;
 
@@ -97,7 +95,6 @@ public final class ClientHud {
         BARS.clear();
         MARKS.clear();
         ANIMS.clear();
-        MARK_ANIMS.clear();
         TRACKED_COOLDOWNS.clear();
         LAST_BARS.clear();
     }
@@ -106,7 +103,7 @@ public final class ClientHud {
         return (Mth.clamp((int) (a * 255f), 0, 255) << 24) | (rgb & 0xFFFFFF);
     }
 
-    /** Animation state of a bar or pill: client-only, disappears together with it. */
+    /** Animation state of a bar: client-only, disappears together with it. */
     private static final class Anim {
         private float alpha;
         private float fill = -1f;
@@ -116,7 +113,6 @@ public final class ClientHud {
     }
 
     private static final Map<ResourceLocation, Anim> ANIMS = new HashMap<>();
-    private static final Map<ResourceLocation, Anim> MARK_ANIMS = new HashMap<>();
     private static final float FADE_PER_TICK = 0.14f;
 
     public static void render(GuiGraphics graphics, float delta) {
@@ -125,7 +121,6 @@ public final class ClientHud {
         var config = YggdrasilOrigins.config();
         if (!config.enableHud || minecraft.options.hideGui || minecraft.player.isSpectator()) {
             ANIMS.clear();
-            MARK_ANIMS.clear();
             return;
         }
 
@@ -188,30 +183,7 @@ public final class ClientHud {
         ANIMS.entrySet().removeIf(entry -> !entry.getValue().seen && entry.getValue().alpha <= 0.01f);
         LAST_BARS.keySet().retainAll(ANIMS.keySet());
 
-        // Active conditional power pills (Night Hunter, Bloodlust, Sunburn, Beaten Track...)
-        List<ResourceLocation> drawnMarks = new ArrayList<>();
-        if (config.showActiveMarks) {
-            for (Anim anim : MARK_ANIMS.values()) anim.seen = false;
-            for (ResourceLocation id : MARKS) {
-                MARK_ANIMS.computeIfAbsent(id, k -> new Anim()).seen = true;
-                drawnMarks.add(id);
-            }
-            for (var entry : MARK_ANIMS.entrySet()) {
-                Anim anim = entry.getValue();
-                if (anim.seen) continue;
-                anim.alpha = Math.max(0f, anim.alpha - FADE_PER_TICK * delta);
-                if (anim.alpha > 0.01f && !drawnMarks.contains(entry.getKey())) {
-                    drawnMarks.add(entry.getKey());
-                }
-            }
-            MARK_ANIMS.entrySet().removeIf(entry -> !entry.getValue().seen && entry.getValue().alpha <= 0.01f);
-            // Sort buffs first, then mixed, then active curses at the bottom closest to eye-line
-            drawnMarks.sort(java.util.Comparator.comparingInt(ClientClasses::powerSense).reversed());
-        } else {
-            MARK_ANIMS.clear();
-        }
-
-        if (drawn.isEmpty() && drawnMarks.isEmpty()) return;
+        if (drawn.isEmpty()) return;
 
         int width = 88;
         int height = 7;
@@ -307,79 +279,6 @@ public final class ClientHud {
                 }
             }
             y += row;
-        }
-
-        // Render active conditional status pills stacked cleanly above the bars
-        if (!drawnMarks.isEmpty()) {
-            int pillH = 16;
-            int pillGap = 3;
-            int maxPills = Math.min(drawnMarks.size(), 5);
-            int overflow = Math.max(0, drawnMarks.size() - maxPills);
-            int py = (drawn.isEmpty() ? graphics.guiHeight() - 28 : barsTop - 4) - maxPills * (pillH + pillGap);
-            float dangerPulse = 0.5f + 0.5f * Mth.sin((Util.getMillis() % 1600L) / 1600f * (float) Math.PI * 2f);
-
-            if (overflow > 0) {
-                String more = "+" + overflow;
-                int mw = minecraft.font.width(more) + 10;
-                int mx = Math.max(6, x + width - mw);
-                int my = py - 14;
-                if (my >= 4) {
-                    graphics.fill(mx + 1, my, mx + mw - 1, my + 12, alpha(RGB_PANEL, 0.86f));
-                    graphics.fill(mx, my + 1, mx + mw, my + 11, alpha(RGB_PANEL, 0.86f));
-                    graphics.fill(mx + 1, my, mx + mw - 1, my + 1, alpha(RGB_EDGE, 0.85f));
-                    graphics.fill(mx + 1, my + 11, mx + mw - 1, my + 12, alpha(RGB_EDGE, 0.85f));
-                    graphics.drawString(minecraft.font, more, mx + 5, my + 2, 0xE8CBD4FF, true);
-                }
-            }
-
-            for (int i = 0; i < maxPills; i++) {
-                ResourceLocation id = drawnMarks.get(i);
-                Anim anim = MARK_ANIMS.get(id);
-                if (anim == null) continue;
-                if (anim.seen) anim.alpha = Math.min(1f, anim.alpha + FADE_PER_TICK * delta);
-                float in = easeOut(anim.alpha);
-                if (in <= 0.02f) continue;
-
-                int sense = ClientClasses.powerSense(id);
-                int accent = sense > 0 ? RGB_GAIN : sense < 0 ? RGB_COST : RGB_MIXED;
-                String name = Component.translatable("power." + id.getNamespace() + "." + id.getPath() + ".name").getString();
-                int maxTextW = width + 28;
-                if (minecraft.font.width(name) > maxTextW) {
-                    name = minecraft.font.plainSubstrByWidth(name, maxTextW - 5) + "…";
-                }
-                int pillW = Math.max(width, minecraft.font.width(name) + 25);
-                int px = Math.max(6, x + width - pillW);
-                int slide = (int) ((1f - in) * 6f);
-                px -= slide;
-
-                float borderBoost = sense < 0 ? (0.48f + 0.45f * dangerPulse) : 0.46f;
-                // Rounded pill backdrop
-                graphics.fill(px + 1, py, px + pillW - 1, py + pillH, alpha(RGB_PANEL, 0.88f * in));
-                graphics.fill(px, py + 1, px + pillW, py + pillH - 1, alpha(RGB_PANEL, 0.88f * in));
-                // Subtle sense tint wash + top sheen
-                graphics.fill(px + 2, py + 1, px + pillW - 1, py + pillH - 1,
-                    alpha(accent, (sense < 0 ? 0.11f + 0.06f * dangerPulse : 0.09f) * in));
-                graphics.fill(px + 2, py + 1, px + pillW - 2, py + 2, alpha(0xFFFFFF, 0.05f * in));
-                // Hairline frame + bright left accent bar
-                graphics.fill(px + 1, py, px + pillW - 1, py + 1, alpha(accent, borderBoost * in));
-                graphics.fill(px + 1, py + pillH - 1, px + pillW - 1, py + pillH, alpha(RGB_EDGE, 0.78f * in));
-                graphics.fill(px, py + 1, px + 2, py + pillH - 1, alpha(accent, 0.96f * in));
-                graphics.fill(px + pillW - 1, py + 1, px + pillW, py + pillH - 1, alpha(RGB_EDGE, 0.78f * in));
-
-                // Crisp 9x9 pixel-art status badge inside subtle icon well
-                int iconX = px + 5;
-                int iconY = py + (pillH - 9) / 2;
-                int iconCol = alpha(accent, 0.96f * in);
-                graphics.fill(iconX - 1, iconY - 1, iconX + 10, iconY + 10, alpha(0x090B12, 0.48f * in));
-                if (sense > 0) GuiIcons.badgeGain(graphics, iconX, iconY, iconCol);
-                else if (sense < 0) GuiIcons.badgeWarn(graphics, iconX, iconY, iconCol);
-                else GuiIcons.badgeMixed(graphics, iconX, iconY, iconCol);
-
-                int textAlpha = (int) (0.96f * in * 255f);
-                graphics.drawString(minecraft.font, name, px + 18, py + (pillH - 8) / 2,
-                    (textAlpha << 24) | 0xEDF0F8, true);
-                py += pillH + pillGap;
-            }
         }
     }
 

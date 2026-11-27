@@ -84,7 +84,8 @@ public final class ClassScreenKey {
 
     private static void openWardrobe(Minecraft client) {
         if (client.player == null || client.screen != null) return;
-        if (!VisualStyle.EDITABLE) {
+        if (!VisualStyle.EDITABLE
+            || !org.origins_yggdrasil.yggdrasil_origins.power.ClientFlags.wardrobeEnabled) {
             client.player.displayClientMessage(
                 Component.translatable("command.yggdrasil_origins.look.off")
                     .withStyle(ChatFormatting.GRAY), true);

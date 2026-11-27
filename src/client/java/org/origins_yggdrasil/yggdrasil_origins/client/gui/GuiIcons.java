@@ -450,4 +450,21 @@ public final class GuiIcons {
         g.fill(x + 6, y + 7, x + 10, y + 9, color);
         g.fill(x + 7, y + 6, x + 9, y + 10, bright(color));
     }
+
+    /** Whole-Only indivisible set crest icon (10x10): sealed diamond-shield lock. */
+    public static void wholeSet(GuiGraphics g, int x, int y, int color) {
+        int hi = bright(color);
+        int shade = dim(color);
+        // Shield crest outline
+        g.fill(x + 2, y, x + 8, y + 1, hi);
+        g.fill(x + 1, y + 1, x + 9, y + 5, color);
+        g.fill(x + 2, y + 5, x + 8, y + 7, color);
+        g.fill(x + 3, y + 7, x + 7, y + 9, shade);
+        g.fill(x + 4, y + 9, x + 6, y + 10, shade);
+        // Inner specular keyhole / seal
+        int core = (color & 0xFF000000) | 0x10121C;
+        g.fill(x + 4, y + 2, x + 6, y + 5, core);
+        g.fill(x + 3, y + 3, x + 7, y + 4, core);
+        g.fill(x + 4, y + 6, x + 6, y + 7, hi);
+    }
 }

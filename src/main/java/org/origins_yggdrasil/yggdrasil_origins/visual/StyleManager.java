@@ -4,6 +4,7 @@ import com.mojang.serialization.Codec;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 import org.origins_yggdrasil.yggdrasil_origins.YggdrasilOrigins;
 import org.origins_yggdrasil.yggdrasil_origins.clazz.ClassManager;
@@ -15,6 +16,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Random;
 import java.util.Set;
 
 /**
@@ -60,7 +62,7 @@ public final class StyleManager {
     public static void onJoin(ServerPlayer player) {
         String name = player.getGameProfile().getName();
         String origin = currentOriginPath(player);
-        Set<String> worldUnlocks = unlockedSkins(player);
+        Set<String> worldUnlocks = storedUnlocks(player);
         VisualStyle worldStyle = VisualStyle.fromStorage(player.getAttachedOrElse(STYLE, Map.of()));
         Optional<SkinStorage.PlayerRecord> external = SkinStorage.load(player.getUUID());
 
@@ -104,12 +106,19 @@ public final class StyleManager {
 
     /**
      * Called after the player picks or switches origin: validates equipped slots against the new
-     * origin, and restores any previously saved loadout for that origin if currently empty.
+     * origin, and when actually switching to a different origin resets prior origin tints and
+     * restores any previously saved loadout for the new origin.
      */
     public static void onOriginChanged(ServerPlayer player) {
+        onOriginChanged(player, true);
+    }
+
+    public static void onOriginChanged(ServerPlayer player, boolean switchedOrigin) {
         VisualStyle raw = VisualStyle.fromStorage(player.getAttachedOrElse(STYLE, Map.of()));
-        VisualStyle clean = sanitizeForPlayer(player, raw);
         String origin = currentOriginPath(player);
+        VisualStyle clean = switchedOrigin
+            ? VisualStyle.EMPTY
+            : sanitizeForPlayer(player, raw);
         if (clean.isEmpty() && !origin.isEmpty()) {
             Optional<SkinStorage.PlayerRecord> rec = SkinStorage.load(player.getUUID());
             if (rec.isPresent()) {
@@ -135,7 +144,12 @@ public final class StyleManager {
         setAttachmentStyle(player, clean);
         Visuals.setStyle(player, clean);
 
-        Set<String> unlocks = unlockedSkins(player);
+        if (!previous.equals(clean)) {
+            org.origins_yggdrasil.yggdrasil_origins.api.YggdrasilEvents.SKIN_EQUIPPED.invoker()
+                .onSkinEquipped(player, previous, clean);
+        }
+
+        Set<String> unlocks = storedUnlocks(player);
         String origin = currentOriginPath(player);
         if (!unlocks.isEmpty() || !clean.isEmpty() || SkinStorage.load(player.getUUID()).isPresent()) {
             SkinStorage.save(player.getUUID(), player.getGameProfile().getName(), unlocks, origin, clean);
@@ -172,17 +186,58 @@ public final class StyleManager {
         }
     }
 
-    /** Server-side authority guard: strips any locked, unknown, or wrong-origin slot back to Standard. */
+    /**
+     * Server-side authority guard: strips any locked, unknown, or wrong-origin slot back to Standard
+     * and strictly enforces indivisible Whole-Only sets so individual slots/tints cannot be mixed into them.
+     */
     public static VisualStyle sanitizeForPlayer(ServerPlayer player, VisualStyle style) {
         if (style == null || style.isEmpty()) return VisualStyle.EMPTY;
         String origin = currentOriginPath(player);
-        Set<String> unlocked = unlockedSkins(player);
+        boolean skinsOn = YggdrasilOrigins.config().enableSkins;
+        Set<String> unlocked = skinsOn ? unlockedSkins(player) : Set.of();
 
-        String head = sanitizeSlot(style.headSkin(), origin, unlocked);
-        String torso = sanitizeSlot(style.torsoSkin(), origin, unlocked);
-        String back = sanitizeSlot(style.backSkin(), origin, unlocked);
-        String rightArm = sanitizeSlot(style.rightArmSkin(), origin, unlocked);
-        String leftArm = sanitizeSlot(style.leftArmSkin(), origin, unlocked);
+        String head = skinsOn ? sanitizeSlot(style.headSkin(), CosmeticSlot.HEAD, origin, unlocked) : "";
+        String torso = skinsOn ? sanitizeSlot(style.torsoSkin(), CosmeticSlot.TORSO, origin, unlocked) : "";
+        String back = skinsOn ? sanitizeSlot(style.backSkin(), CosmeticSlot.BACK, origin, unlocked) : "";
+        String rightArm = skinsOn ? sanitizeSlot(style.rightArmSkin(), CosmeticSlot.RIGHT_ARM, origin, unlocked) : "";
+        String leftArm = skinsOn ? sanitizeSlot(style.leftArmSkin(), CosmeticSlot.LEFT_ARM, origin, unlocked) : "";
+
+        // When piece-by-piece mixing is disabled in config, only allow equipping a single complete set.
+        if (skinsOn && !YggdrasilOrigins.config().enablePieceByPieceUnlocks) {
+            String first = !head.isEmpty() ? head : (!torso.isEmpty() ? torso
+                : (!back.isEmpty() ? back : (!rightArm.isEmpty() ? rightArm : leftArm)));
+            if (!first.isEmpty()) {
+                Optional<SkinCatalog.Entry> entryOpt = SkinCatalog.byId(first);
+                if (entryOpt.isPresent()
+                        && SkinUnlocks.hasFullSet(unlocked, first)
+                        && matchesExactWholeSet(entryOpt.get(), head, torso, back, rightArm, leftArm)) {
+                    // Valid single complete set
+                } else {
+                    head = "";
+                    torso = "";
+                    back = "";
+                    rightArm = "";
+                    leftArm = "";
+                }
+            }
+        }
+
+        // Enforce Whole-Only (monolithic) sets: must occupy ONLY its exact slots with zero mixing or tints
+        String wholeCandidate = findWholeSetCandidate(head, torso, back, rightArm, leftArm);
+        if (!wholeCandidate.isEmpty()) {
+            Optional<SkinCatalog.Entry> wholeOpt = SkinCatalog.byId(wholeCandidate);
+            if (wholeOpt.isPresent()
+                    && SkinUnlocks.hasFullSet(unlocked, wholeCandidate)
+                    && matchesExactWholeSet(wholeOpt.get(), head, torso, back, rightArm, leftArm)) {
+                return new VisualStyle(Map.of(), head, torso, back, rightArm, leftArm);
+            }
+            // Strip any illegal partial/mixed Whole-Only slots
+            if (SkinCatalog.isWholeSetOnly(head)) head = "";
+            if (SkinCatalog.isWholeSetOnly(torso)) torso = "";
+            if (SkinCatalog.isWholeSetOnly(back)) back = "";
+            if (SkinCatalog.isWholeSetOnly(rightArm)) rightArm = "";
+            if (SkinCatalog.isWholeSetOnly(leftArm)) leftArm = "";
+        }
 
         Map<VisualPart, VisualStyle.Trim> cleanTrims = new LinkedHashMap<>();
         style.trims().forEach((part, trim) -> {
@@ -197,17 +252,58 @@ public final class StyleManager {
         return new VisualStyle(cleanTrims, head, torso, back, rightArm, leftArm);
     }
 
-    private static String sanitizeSlot(String skinId, String origin, Set<String> unlocked) {
-        if (skinId == null || skinId.isEmpty()) return "";
+    private static String findWholeSetCandidate(String head, String torso, String back,
+                                                String rightArm, String leftArm) {
+        if (!head.isEmpty() && SkinCatalog.isWholeSetOnly(head)) return head;
+        if (!torso.isEmpty() && SkinCatalog.isWholeSetOnly(torso)) return torso;
+        if (!back.isEmpty() && SkinCatalog.isWholeSetOnly(back)) return back;
+        if (!rightArm.isEmpty() && SkinCatalog.isWholeSetOnly(rightArm)) return rightArm;
+        if (!leftArm.isEmpty() && SkinCatalog.isWholeSetOnly(leftArm)) return leftArm;
+        return "";
+    }
+
+    private static boolean matchesExactWholeSet(SkinCatalog.Entry entry, String head, String torso,
+                                                String back, String rightArm, String leftArm) {
+        String id = entry.id();
+        return slotMatchesWhole(entry, CosmeticSlot.HEAD, head, id)
+            && slotMatchesWhole(entry, CosmeticSlot.TORSO, torso, id)
+            && slotMatchesWhole(entry, CosmeticSlot.BACK, back, id)
+            && slotMatchesWhole(entry, CosmeticSlot.RIGHT_ARM, rightArm, id)
+            && slotMatchesWhole(entry, CosmeticSlot.LEFT_ARM, leftArm, id);
+    }
+
+    private static boolean slotMatchesWhole(SkinCatalog.Entry entry, CosmeticSlot slot,
+                                            String actual, String id) {
+        return entry.hasSlot(slot) ? id.equals(actual) : actual.isEmpty();
+    }
+
+    private static String sanitizeSlot(String skinId, CosmeticSlot slot, String origin, Set<String> unlocked) {
+        if (skinId == null || skinId.isEmpty() || slot == null || origin == null || origin.isEmpty()) return "";
         Optional<SkinCatalog.Entry> entry = SkinCatalog.byId(skinId);
         if (entry.isEmpty()) return "";
-        if (!unlocked.contains(entry.get().id())) return "";
-        if (!origin.isEmpty() && !entry.get().origin().equals(origin)) return "";
+        if (!entry.get().origin().equals(origin)) return "";
+        if (!SkinUnlocks.hasSlot(unlocked, entry.get().id(), slot)) return "";
         return entry.get().id();
     }
 
+    /** Equips a complete set onto all slots it occupies (leaving unused slots at Standard). */
+    public static VisualStyle buildFullSetStyle(VisualStyle base, SkinCatalog.Entry entry) {
+        VisualStyle next = entry.isWholeSetOnly() ? VisualStyle.EMPTY : (base == null ? VisualStyle.EMPTY : base);
+        for (CosmeticSlot slot : CosmeticSlot.values()) {
+            next = next.withSlot(slot, entry.hasSlot(slot) ? entry.id() : "");
+        }
+        return next;
+    }
+
     public static String currentOriginPath(ServerPlayer player) {
-        String raw = ClassManager.chosen(player).get(ORIGIN_LAYER_KEY);
+        Map<String, String> chosen = ClassManager.chosen(player);
+        String raw = chosen.get(ORIGIN_LAYER_KEY);
+        if (raw == null || raw.isBlank()) {
+            var layers = org.origins_yggdrasil.yggdrasil_origins.clazz.ClassRegistry.INSTANCE.layers();
+            if (!layers.isEmpty()) {
+                raw = chosen.get(layers.get(0).id().toString());
+            }
+        }
         return SkinCatalog.originPathOf(raw);
     }
 
@@ -228,123 +324,268 @@ public final class StyleManager {
 
     // ---------------------------------------------------------------- skin unlocks
 
-    public static Set<String> unlockedSkins(ServerPlayer player) {
+    public record PieceGrantResult(boolean granted, boolean completedFullSet, CosmeticSlot slot,
+                                   int ownedCount, int totalCount, boolean blockedWholeOnly) { }
+
+    /**
+     * Real persistent unlock tokens owned by this player (excluding temporary Creative or
+     * {@code unlock_all_skins_by_default} overrides). Use for persistence and unlock/lock mutations.
+     */
+    public static Set<String> storedUnlocks(ServerPlayer player) {
         List<String> stored = player.getAttachedOrElse(UNLOCKED_SKINS, List.of());
         if (stored.isEmpty()) return Set.of();
-        Set<String> out = new LinkedHashSet<>();
-        for (String id : stored) {
-            String clean = id == null ? "" : id.trim().toLowerCase(Locale.ROOT);
-            if (SkinCatalog.isValid(clean)) out.add(clean);
+        return SkinUnlocks.normalize(stored);
+    }
+
+    /** Effective unlock tokens currently usable by this player in the Wardrobe. */
+    public static Set<String> unlockedSkins(ServerPlayer player) {
+        var cfg = YggdrasilOrigins.config();
+        if (cfg.unlockAllSkinsByDefault || (cfg.unlockSkinsInCreative && player.isCreative())) {
+            return SkinCatalog.allIds();
         }
-        return Set.copyOf(out);
+        return storedUnlocks(player);
     }
 
     /** Empty string {@code ""} represents the Standard skin, which is always unlocked for everyone. */
     public static boolean hasSkinUnlocked(ServerPlayer player, String skinId) {
-        if (skinId == null || skinId.isBlank()) return true;
-        String clean = skinId.trim().toLowerCase(Locale.ROOT);
-        return unlockedSkins(player).contains(clean);
+        return SkinUnlocks.hasFullSet(unlockedSkins(player), skinId);
+    }
+
+    /** True if the player owns {@code slot} of {@code skinId} (or the complete set). */
+    public static boolean hasSlotUnlocked(ServerPlayer player, String skinId, CosmeticSlot slot) {
+        return SkinUnlocks.hasSlot(unlockedSkins(player), skinId, slot);
     }
 
     private static void persistUnlocks(ServerPlayer player, Set<String> set) {
-        setAttachmentUnlocks(player, set);
+        Set<String> normalized = SkinUnlocks.normalize(set);
+        setAttachmentUnlocks(player, normalized);
         VisualStyle currentStyle = sanitizeForPlayer(player,
             VisualStyle.fromStorage(player.getAttachedOrElse(STYLE, Map.of())));
         SkinStorage.save(player.getUUID(), player.getGameProfile().getName(),
-            set, currentOriginPath(player), currentStyle);
+            normalized, currentOriginPath(player), currentStyle);
         ClassManager.syncNow(player);
     }
 
-    /** @return true if this skin was newly unlocked (false if invalid or already owned). */
+    /** Unlocks a complete Full Set (collapsing any previously owned partial pieces). */
     public static boolean unlockSkin(ServerPlayer player, String skinId) {
         Optional<SkinCatalog.Entry> entry = SkinCatalog.byId(skinId);
         if (entry.isEmpty()) return false;
-        Set<String> owned = new LinkedHashSet<>(unlockedSkins(player));
-        if (!owned.add(entry.get().id())) return false;
-        persistUnlocks(player, owned);
+        Set<String> owned = storedUnlocks(player);
+        if (SkinUnlocks.hasFullSet(owned, entry.get().id())) return false;
+        Set<String> next = SkinUnlocks.addFullSet(owned, entry.get().id());
+        persistUnlocks(player, next);
         SkinStorage.logEvent("UNLOCK",
             player.getGameProfile().getName() + " (" + player.getUUID() + ") +1 ["
-                + entry.get().id() + "] total=" + owned.size(), true);
+                + entry.get().id() + "] tokens=" + next.size(), true);
+        org.origins_yggdrasil.yggdrasil_origins.api.YggdrasilEvents.SKIN_UNLOCKED.invoker()
+            .onSkinUnlocked(player, entry.get(), null, true);
         return true;
     }
 
-    /** Unlocks all skins belonging to one origin (e.g. {@code "elf"}). @return number newly unlocked. */
+    /**
+     * Unlocks one single slot piece of a mixable set. Automatically completes and promotes to
+     * Full Set ownership once the player collects every slot in that set.
+     */
+    public static PieceGrantResult unlockSkinPiece(ServerPlayer player, String skinId, CosmeticSlot slot) {
+        Optional<SkinCatalog.Entry> entryOpt = SkinCatalog.byId(skinId);
+        if (entryOpt.isEmpty() || slot == null || !entryOpt.get().hasSlot(slot)) {
+            return new PieceGrantResult(false, false, slot, 0, 0, false);
+        }
+        SkinCatalog.Entry entry = entryOpt.get();
+        Set<String> owned = storedUnlocks(player);
+        int total = entry.slotCount();
+        if (entry.isWholeSetOnly()) {
+            int cur = SkinUnlocks.ownedSlots(owned, entry.id()).size();
+            return new PieceGrantResult(false, false, slot, cur, total, true);
+        }
+        if (SkinUnlocks.hasSlot(owned, entry.id(), slot)) {
+            int cur = SkinUnlocks.ownedSlots(owned, entry.id()).size();
+            return new PieceGrantResult(false, false, slot, cur, total, false);
+        }
+        Set<String> next = SkinUnlocks.addPiece(owned, entry.id(), slot);
+        boolean completed = SkinUnlocks.hasFullSet(next, entry.id());
+        int nowOwned = SkinUnlocks.ownedSlots(next, entry.id()).size();
+        persistUnlocks(player, next);
+        SkinStorage.logEvent("UNLOCK_PIECE",
+            player.getGameProfile().getName() + " (" + player.getUUID() + ") +piece ["
+                + entry.id() + "@" + slot.key() + "] (" + nowOwned + "/" + total
+                + (completed ? " COMPLETE" : "") + ")", true);
+        org.origins_yggdrasil.yggdrasil_origins.api.YggdrasilEvents.SKIN_UNLOCKED.invoker()
+            .onSkinUnlocked(player, entry, slot, completed);
+        return new PieceGrantResult(true, completed, slot, nowOwned, total, false);
+    }
+
+    /** Automatically unlocks the next missing slot piece of {@code skinId} in canonical order. */
+    public static PieceGrantResult unlockNextPiece(ServerPlayer player, String skinId) {
+        Optional<SkinCatalog.Entry> entryOpt = SkinCatalog.byId(skinId);
+        if (entryOpt.isEmpty()) return new PieceGrantResult(false, false, null, 0, 0, false);
+        SkinCatalog.Entry entry = entryOpt.get();
+        Set<String> owned = storedUnlocks(player);
+        if (entry.isWholeSetOnly()) {
+            int cur = SkinUnlocks.ownedSlots(owned, entry.id()).size();
+            return new PieceGrantResult(false, false, null, cur, entry.slotCount(), true);
+        }
+        Optional<CosmeticSlot> nextSlot = SkinUnlocks.nextMissingSlot(owned, entry.id());
+        if (nextSlot.isEmpty()) {
+            return new PieceGrantResult(false, false, null, entry.slotCount(), entry.slotCount(), false);
+        }
+        return unlockSkinPiece(player, entry.id(), nextSlot.get());
+    }
+
+    /** Automatically unlocks one random missing slot piece of {@code skinId}. */
+    public static PieceGrantResult unlockRandomPiece(ServerPlayer player, String skinId) {
+        Optional<SkinCatalog.Entry> entryOpt = SkinCatalog.byId(skinId);
+        if (entryOpt.isEmpty()) return new PieceGrantResult(false, false, null, 0, 0, false);
+        SkinCatalog.Entry entry = entryOpt.get();
+        Set<String> owned = storedUnlocks(player);
+        if (entry.isWholeSetOnly()) {
+            int cur = SkinUnlocks.ownedSlots(owned, entry.id()).size();
+            return new PieceGrantResult(false, false, null, cur, entry.slotCount(), true);
+        }
+        Optional<CosmeticSlot> pick = SkinUnlocks.randomMissingSlot(owned, entry.id(), new Random());
+        if (pick.isEmpty()) {
+            return new PieceGrantResult(false, false, null, entry.slotCount(), entry.slotCount(), false);
+        }
+        return unlockSkinPiece(player, entry.id(), pick.get());
+    }
+
+    /** Unlocks all skins belonging to one origin (e.g. {@code "elf"}). @return number newly completed. */
     public static int unlockOriginSkins(ServerPlayer player, String originKey) {
         List<SkinCatalog.Entry> entries = SkinCatalog.forOrigin(originKey);
         if (entries.isEmpty()) return 0;
-        Set<String> owned = new LinkedHashSet<>(unlockedSkins(player));
-        int added = 0;
+        Set<String> owned = storedUnlocks(player);
+        Set<String> next = new LinkedHashSet<>(owned);
+        List<SkinCatalog.Entry> newlyAdded = new ArrayList<>();
         for (SkinCatalog.Entry entry : entries) {
-            if (owned.add(entry.id())) added++;
+            if (!SkinUnlocks.hasFullSet(next, entry.id())) {
+                next = SkinUnlocks.addFullSet(next, entry.id());
+                newlyAdded.add(entry);
+            }
         }
-        if (added > 0) {
-            persistUnlocks(player, owned);
+        if (!newlyAdded.isEmpty()) {
+            persistUnlocks(player, next);
             SkinStorage.logEvent("UNLOCK",
-                player.getGameProfile().getName() + " (" + player.getUUID() + ") +" + added
-                    + " [origin:" + SkinCatalog.originPathOf(originKey) + "] total=" + owned.size(), true);
+                player.getGameProfile().getName() + " (" + player.getUUID() + ") +" + newlyAdded.size()
+                    + " [origin:" + SkinCatalog.originPathOf(originKey) + "] tokens=" + next.size(), true);
+            var invoker = org.origins_yggdrasil.yggdrasil_origins.api.YggdrasilEvents.SKIN_UNLOCKED.invoker();
+            for (SkinCatalog.Entry entry : newlyAdded) {
+                invoker.onSkinUnlocked(player, entry, null, true);
+            }
         }
-        return added;
+        return newlyAdded.size();
     }
 
-    /** Unlocks every skin in the catalog. @return number newly unlocked. */
+    /** Unlocks every skin in the catalog. @return number newly completed. */
     public static int unlockAllSkins(ServerPlayer player) {
-        Set<String> owned = new LinkedHashSet<>(unlockedSkins(player));
-        int added = 0;
+        Set<String> next = new LinkedHashSet<>(storedUnlocks(player));
+        List<SkinCatalog.Entry> newlyAdded = new ArrayList<>();
         for (SkinCatalog.Entry entry : SkinCatalog.all()) {
-            if (owned.add(entry.id())) added++;
+            if (!SkinUnlocks.hasFullSet(next, entry.id())) {
+                next = SkinUnlocks.addFullSet(next, entry.id());
+                newlyAdded.add(entry);
+            }
         }
-        if (added > 0) {
-            persistUnlocks(player, owned);
+        if (!newlyAdded.isEmpty()) {
+            persistUnlocks(player, next);
             SkinStorage.logEvent("UNLOCK",
-                player.getGameProfile().getName() + " (" + player.getUUID() + ") +" + added
-                    + " [all] total=" + owned.size(), true);
+                player.getGameProfile().getName() + " (" + player.getUUID() + ") +" + newlyAdded.size()
+                    + " [all] tokens=" + next.size(), true);
+            var invoker = org.origins_yggdrasil.yggdrasil_origins.api.YggdrasilEvents.SKIN_UNLOCKED.invoker();
+            for (SkinCatalog.Entry entry : newlyAdded) {
+                invoker.onSkinUnlocked(player, entry, null, true);
+            }
         }
-        return added;
+        return newlyAdded.size();
     }
 
-    /** Re-locks a specific skin and unequips it back to Standard if currently worn. */
+    /** Re-locks a specific skin (full set and all partial pieces) and unequips if currently worn. */
     public static boolean lockSkin(ServerPlayer player, String skinId) {
         Optional<SkinCatalog.Entry> entry = SkinCatalog.byId(skinId);
         if (entry.isEmpty()) return false;
-        Set<String> owned = new LinkedHashSet<>(unlockedSkins(player));
-        if (!owned.remove(entry.get().id())) return false;
-        persistUnlocks(player, owned);
+        Set<String> owned = storedUnlocks(player);
+        if (!SkinUnlocks.hasAnyPiece(owned, entry.get().id())) return false;
+        Set<String> next = SkinUnlocks.removeFullSet(owned, entry.get().id());
+        persistUnlocks(player, next);
         revalidateEquipped(player);
         SkinStorage.logEvent("LOCK",
             player.getGameProfile().getName() + " (" + player.getUUID() + ") -1 ["
-                + entry.get().id() + "] total=" + owned.size(), true);
+                + entry.get().id() + "] tokens=" + next.size(), true);
         return true;
     }
 
-    /** Re-locks all skins of one origin and unequips if currently worn. */
+    /**
+     * Re-locks a single slot piece of a mixable set (splitting a full-set unlock into the remaining
+     * pieces if needed) and unequips that slot if currently worn.
+     */
+    public static boolean lockSkinPiece(ServerPlayer player, String skinId, CosmeticSlot slot) {
+        Optional<SkinCatalog.Entry> entryOpt = SkinCatalog.byId(skinId);
+        if (entryOpt.isEmpty() || slot == null) return false;
+        SkinCatalog.Entry entry = entryOpt.get();
+        if (entry.isWholeSetOnly()) return false;
+        Set<String> owned = storedUnlocks(player);
+        if (!SkinUnlocks.hasSlot(owned, entry.id(), slot)) return false;
+        Set<String> next = SkinUnlocks.removePiece(owned, entry.id(), slot);
+        persistUnlocks(player, next);
+        revalidateEquipped(player);
+        SkinStorage.logEvent("LOCK_PIECE",
+            player.getGameProfile().getName() + " (" + player.getUUID() + ") -piece ["
+                + entry.id() + "@" + slot.key() + "] tokens=" + next.size(), true);
+        return true;
+    }
+
+    /** Re-locks all skins (and partial pieces) of one origin and unequips if currently worn. */
     public static int lockOriginSkins(ServerPlayer player, String originKey) {
         List<SkinCatalog.Entry> entries = SkinCatalog.forOrigin(originKey);
         if (entries.isEmpty()) return 0;
-        Set<String> owned = new LinkedHashSet<>(unlockedSkins(player));
+        Set<String> owned = storedUnlocks(player);
+        Set<String> next = new LinkedHashSet<>(owned);
         int removed = 0;
         for (SkinCatalog.Entry entry : entries) {
-            if (owned.remove(entry.id())) removed++;
+            if (SkinUnlocks.hasAnyPiece(next, entry.id())) {
+                next = SkinUnlocks.removeFullSet(next, entry.id());
+                removed++;
+            }
         }
         if (removed > 0) {
-            persistUnlocks(player, owned);
+            persistUnlocks(player, next);
             revalidateEquipped(player);
             SkinStorage.logEvent("LOCK",
                 player.getGameProfile().getName() + " (" + player.getUUID() + ") -" + removed
-                    + " [origin:" + SkinCatalog.originPathOf(originKey) + "] total=" + owned.size(), true);
+                    + " [origin:" + SkinCatalog.originPathOf(originKey) + "] tokens=" + next.size(), true);
         }
         return removed;
     }
 
-    /** Re-locks all skins (back to Standard only) and unequips any active custom skin. */
+    /** Re-locks all skins and pieces (back to Standard only) and unequips any active custom skin. */
     public static int lockAllSkins(ServerPlayer player) {
-        int count = unlockedSkins(player).size();
+        int count = storedUnlocks(player).size();
         if (count > 0) {
             persistUnlocks(player, Set.of());
             SkinStorage.logEvent("LOCK",
                 player.getGameProfile().getName() + " (" + player.getUUID() + ") -" + count
-                    + " [all] total=0", true);
+                    + " [all] tokens=0", true);
         }
         revalidateEquipped(player);
         return count;
+    }
+
+    /**
+     * Switches a skin between Whole-Only (indivisible, no slot mixing) and Parts (mixable),
+     * persists to {@code yggdrasil_skins/skin_modes.json}, and revalidates/syncs all online players.
+     */
+    public static boolean setWholeSetOnlyMode(MinecraftServer server, String skinId, boolean wholeOnly) {
+        Optional<SkinCatalog.Entry> entryOpt = SkinCatalog.byId(skinId);
+        if (entryOpt.isEmpty()) return false;
+        String id = entryOpt.get().id();
+        SkinCatalog.setWholeSetOnlyOverride(id, wholeOnly);
+        SkinStorage.saveSkinModes(SkinCatalog.wholeSetOnlyOverrides());
+        SkinStorage.logEvent("MODE", id + " -> " + (wholeOnly ? "WHOLE_ONLY" : "PARTS"), true);
+        if (server != null) {
+            for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+                revalidateEquipped(player);
+                ClassManager.syncNow(player);
+            }
+        }
+        return true;
     }
 }

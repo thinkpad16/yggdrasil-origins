@@ -4,6 +4,8 @@ build/
 
 # the dev client and server: worlds, logs, configs and the mods they load
 run/
+logs/
+yggdrasil_skins/
 
 # ides
 .idea/

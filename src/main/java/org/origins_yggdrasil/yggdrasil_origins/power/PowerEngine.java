@@ -99,8 +99,8 @@ public final class PowerEngine {
                        ResourceLocation type, Predicate<ServerPlayer> cond) implements B { }
     private record Glow(Predicate<LivingEntity> target) implements B { }
     private record NoWaterPush(Predicate<ServerPlayer> cond) implements B { }
-    /** Moves through lava as if it were water, and sees through it. */
-    private record LavaBorn(boolean swim, boolean sight) implements B { }
+    /** Moves through lava as if it were water, sees through it, and optionally resists lava itself. */
+    private record LavaBorn(boolean swim, boolean sight, boolean lavaImmune, double speed) implements B { }
 
     /** Night vision strength 0..1 - vanilla has none, a client mixin scales the light. */
     private record Vision(float strength) implements B { }
@@ -108,15 +108,19 @@ public final class PowerEngine {
     /**
      * Swim speed. Deliberately NOT a real attribute: the player attribute supplier is built
      * once at startup, and if another mod touches it before our registration runs, the
-     * attribute simply would not exist. We compute it ourselves, so load order cannot bite.
+     * attribute simply would not exist. We compute it ourselves (including conditional modifiers
+     * such as water weaknesses suppressed by Water Breathing or Warded), so load order cannot bite.
      */
-    private record Swim(double amount, boolean multiplied) implements B { }
+    private record Swim(double amount, boolean multiplied, Predicate<ServerPlayer> cond) implements B { }
     private record OnBlockBreak(Predicate<BlockState> block, boolean onlyHarvested,
                                 Actions.Action action) implements B { }
 
     private record ModDmg(DmgKind kind, Predicate<DamageSource> damage, Predicate<LivingEntity> target,
                           Predicate<ServerPlayer> self, List<VMod> mods,
                           Actions.Action selfAction, Actions.Action targetAction) implements B { }
+    /** Custom third-party power behaviour registered through {@code YggdrasilPowerRegistry}. */
+    private record Custom(org.origins_yggdrasil.yggdrasil_origins.api.YggdrasilPowerRegistry.CustomPower power,
+                          Predicate<ServerPlayer> cond) implements B { }
 
     /**
      * A prepared layout of the player powers. Walking every power each tick and each hit
@@ -156,6 +160,8 @@ public final class PowerEngine {
         private final List<ModDmg> dealt = new ArrayList<>();
         private boolean lavaSwim;
         private boolean lavaSight;
+        private boolean lavaImmune;
+        private double lavaSwimSpeed = 1.0D;
         private final List<Map.Entry<ResourceLocation, WhenHit>> whenHit = new ArrayList<>();
         private final List<Map.Entry<ResourceLocation, OnHit>> onHit = new ArrayList<>();
         private final List<NoDeath> noDeath = new ArrayList<>();
@@ -173,11 +179,15 @@ public final class PowerEngine {
         private boolean healthMod;
         private float nightVision = 1f;
         private double swim = 1.0D;
+        /** Conditional swim speed modifiers (e.g. water weaknesses suppressed by potions/wards). */
+        private final List<Swim> conditionalSwims = new ArrayList<>();
+        private double lastSyncedSwim = Double.NaN;
+        private Boolean lastSyncedWaterPush = null;
         private double notice = 1.0D;
         private boolean empty = true;
     }
 
-    private Map<ResourceLocation, List<B>> supported = Map.of();
+    private volatile Map<ResourceLocation, List<B>> supported = Map.of();
     private final Map<UUID, Set<ResourceLocation>> granted = new HashMap<>();
     private final Map<UUID, Cache> caches = new HashMap<>();
     /**
@@ -208,7 +218,7 @@ public final class PowerEngine {
     private final Map<HitKey, Long> hitCooldowns = new HashMap<>();
     /** When a damage-over-time condition started holding, per player and power. */
     private final Map<HitKey, Long> dotSince = new HashMap<>();
-    private Set<ResourceLocation> knownPowers = Set.of();
+    private volatile Set<ResourceLocation> knownPowers = Set.of();
     private int unsupported;
     private long ticks;
 
@@ -232,7 +242,14 @@ public final class PowerEngine {
         unsupportedPowers.clear();
         attributeStarvedPowers.clear();
         unsupported = 0;
+        Set<String> disabledPowers = Set.copyOf(YggdrasilOrigins.config().disabledPowers);
         for (Map.Entry<ResourceLocation, JsonObject> entry : powers.entrySet()) {
+            if (!disabledPowers.isEmpty() && disabledPowers.contains(entry.getKey().toString())) {
+                if (YggdrasilOrigins.config().debugLogging) {
+                    YggdrasilOrigins.LOGGER.info("Skipping disabled power from config: {}", entry.getKey());
+                }
+                continue;
+            }
             List<B> behaviours;
             parsing = entry.getKey();
             skippedForCurrentPower = 0;
@@ -274,7 +291,8 @@ public final class PowerEngine {
     }
 
     private List<B> parse(JsonObject json) {
-        String type = Conditions.strip(json.has("type") ? json.get("type").getAsString() : "");
+        String rawType = json.has("type") ? json.get("type").getAsString() : "";
+        String type = Conditions.strip(rawType);
         Predicate<ServerPlayer> cond = null;
         if (json.has("condition")) {
             cond = Conditions.entity(json.get("condition"));
@@ -287,8 +305,7 @@ public final class PowerEngine {
                 List<B> out = new ArrayList<>();
                 List<Mod> mods = mods(json);
                 if (!mods.isEmpty()) out.add(new Attr(mods, cond, tickRate));
-                // swimming bypasses the attribute registry; it does not support a condition yet
-                for (Swim swim : swims(json)) out.add(swim);
+                for (Swim swim : swims(json, cond)) out.add(swim);
                 return out;
             }
             case "multiple": {
@@ -503,7 +520,9 @@ public final class PowerEngine {
             case "lava_born": {
                 boolean swim = !json.has("swim") || json.get("swim").getAsBoolean();
                 boolean sight = !json.has("sight") || json.get("sight").getAsBoolean();
-                return swim || sight ? List.of(new LavaBorn(swim, sight)) : null;
+                boolean lavaImmune = json.has("lava_immune") && json.get("lava_immune").getAsBoolean();
+                double speed = json.has("speed") ? Math.max(0.1D, json.get("speed").getAsDouble()) : 1.0D;
+                return swim || sight || lavaImmune ? List.of(new LavaBorn(swim, sight, lavaImmune, speed)) : null;
             }
             case "entity_glow": {
                 Predicate<LivingEntity> target = Conditions.living(json.get("entity_condition"));
@@ -528,8 +547,11 @@ public final class PowerEngine {
                     ? List.of(new Res(min, max, start), new Hud())
                     : List.of(new Res(min, max, start));
             }
-            default:
-                return null;
+            default: {
+                var custom = org.origins_yggdrasil.yggdrasil_origins.api.YggdrasilPowerRegistry
+                    .parsePowerType(rawType, json);
+                return custom == null ? null : List.of(new Custom(custom, cond));
+            }
         }
     }
 
@@ -555,7 +577,7 @@ public final class PowerEngine {
     private static final ResourceLocation SWIM_SPEED =
         ResourceLocation.fromNamespaceAndPath(YggdrasilOrigins.MOD_ID, "swim_speed");
 
-    private List<Swim> swims(JsonObject json) {
+    private List<Swim> swims(JsonObject json, Predicate<ServerPlayer> cond) {
         List<Swim> out = new ArrayList<>();
         List<JsonObject> raw = new ArrayList<>();
         if (json.has("modifier")) raw.add(json.getAsJsonObject("modifier"));
@@ -566,7 +588,7 @@ public final class PowerEngine {
             if (!modifier.has("attribute")) continue;
             if (!SWIM_SPEED.equals(ResourceLocation.parse(modifier.get("attribute").getAsString()))) continue;
             String operation = modifier.has("operation") ? modifier.get("operation").getAsString() : "add_value";
-            out.add(new Swim(modifier.get("amount").getAsDouble(), !operation.equals("add_value")));
+            out.add(new Swim(modifier.get("amount").getAsDouble(), !operation.equals("add_value"), cond));
         }
         return out;
     }
@@ -807,8 +829,15 @@ public final class PowerEngine {
             return;
         }
         if (behaviour instanceof LavaBorn lava) {
-            if (lava.swim()) cache.lavaSwim = true;
+            if (lava.swim()) {
+                cache.lavaSwim = true;
+                cache.lavaSwimSpeed = Math.max(cache.lavaSwimSpeed, lava.speed());
+            }
             if (lava.sight()) cache.lavaSight = true;
+            if (lava.lavaImmune()) {
+                cache.lavaImmune = true;
+                cache.timed.add(new Cache.Timed(id, lava, 5));
+            }
             return;
         }
         if (behaviour instanceof NoWaterPush push) {
@@ -825,8 +854,12 @@ public final class PowerEngine {
             return;
         }
         if (behaviour instanceof Swim swim) {
-            cache.swim = swim.multiplied() ? cache.swim * (1.0D + swim.amount()) : cache.swim + swim.amount();
-            if (cache.swim < 0.0D) cache.swim = 0.0D;
+            if (swim.cond() == null) {
+                cache.swim = swim.multiplied() ? cache.swim * (1.0D + swim.amount()) : cache.swim + swim.amount();
+                if (cache.swim < 0.0D) cache.swim = 0.0D;
+            } else {
+                cache.conditionalSwims.add(swim);
+            }
             return;
         }
         if (behaviour instanceof ModDmg mod) {
@@ -856,6 +889,10 @@ public final class PowerEngine {
         }
         if (behaviour instanceof Hud) {
             cache.hudPowers.add(id);
+            return;
+        }
+        if (behaviour instanceof Custom custom && custom.power().tickInterval() > 0) {
+            cache.timed.add(new Cache.Timed(id, custom, Math.max(1, custom.power().tickInterval())));
         }
     }
 
@@ -868,6 +905,13 @@ public final class PowerEngine {
     public int grantedCount(ServerPlayer player) {
         Set<ResourceLocation> ids = granted.get(player.getUUID());
         return ids == null ? 0 : ids.size();
+    }
+
+    /** Returns {@code true} if the player currently has {@code powerId} active in the engine. */
+    public boolean hasGrantedPower(ServerPlayer player, ResourceLocation powerId) {
+        if (player == null || powerId == null) return false;
+        Set<ResourceLocation> ids = granted.get(player.getUUID());
+        return ids != null && ids.contains(powerId);
     }
 
     /** true - the effect cannot be applied at all (immunity), not "we will remove it next tick". */
@@ -943,6 +987,13 @@ public final class PowerEngine {
             for (B behaviour : behaviours) {
                 if (behaviour instanceof Attr attr && attr.cond() == null) apply(player, attr.mods(), true);
                 if (behaviour instanceof Eff eff && eff.cond() == null) addEffect(player, eff);
+                if (behaviour instanceof Custom custom) {
+                    try {
+                        custom.power().onGrant(player);
+                    } catch (Exception | LinkageError failed) {
+                        breakPower(powerId, failed);
+                    }
+                }
             }
             any = true;
         }
@@ -957,6 +1008,13 @@ public final class PowerEngine {
             for (ResourceLocation id : ids) {
                 for (B behaviour : supported.getOrDefault(id, List.of())) {
                     if (behaviour instanceof Eff eff) removeEffect(player, eff);
+                    if (behaviour instanceof Custom custom) {
+                        try {
+                            custom.power().onRevoke(player);
+                        } catch (Exception | LinkageError failed) {
+                            complain("custom revoke (" + id + ")", failed);
+                        }
+                    }
                 }
             }
         }
@@ -1006,7 +1064,26 @@ public final class PowerEngine {
         deepSwept.remove(uuid);
         hitCooldowns.keySet().removeIf(key -> key.player().equals(uuid));
         dotSince.keySet().removeIf(key -> key.player().equals(uuid));
+        LAST_COMBAT.remove(uuid);
+        Conditions.forget(uuid);
         PowerState.forget(uuid);
+    }
+
+    /** Clears all per-server runtime state on server shutdown (prevents leaks across restarts/worlds). */
+    public void clearRuntimeState() {
+        granted.clear();
+        caches.clear();
+        appliedMods.clear();
+        deepSwept.clear();
+        hitCooldowns.clear();
+        dotSince.clear();
+        LAST_COMBAT.clear();
+        broken.clear();
+        complained.clear();
+        ticks = 0L;
+        resetPerformance();
+        Scans.forgetAll();
+        Conditions.clearRuntimeState();
     }
 
     private void apply(ServerPlayer player, List<Mod> mods, boolean on) {
@@ -1335,14 +1412,34 @@ public final class PowerEngine {
         return cache(player).nightVision;
     }
 
-    /** Horizontal speed multiplier in water: 1.0 is normal. */
+    /** Horizontal speed multiplier in water: 1.0 is normal (respects conditional swim modifiers). */
     public double swimMultiplier(ServerPlayer player) {
-        return cache(player).swim;
+        Cache cache = cache(player);
+        double value = cache.swim;
+        List<Swim> conds = cache.conditionalSwims;
+        for (int i = 0; i < conds.size(); i++) {
+            Swim swim = conds.get(i);
+            if (swim.cond().test(player)) {
+                value = swim.multiplied() ? value * (1.0D + swim.amount()) : value + swim.amount();
+                if (value < 0.0D) value = 0.0D;
+            }
+        }
+        return value;
     }
 
     /** Whether lava carries the player the way water does. */
     public boolean swimsInLava(ServerPlayer player) {
         return cache(player).lavaSwim;
+    }
+
+    /** Lava swim speed multiplier from {@code apoli:lava_born.speed} (1.0 = normal water-like speed). */
+    public double lavaSwimSpeed(ServerPlayer player) {
+        return cache(player).lavaSwimSpeed;
+    }
+
+    /** Whether the player takes no lava damage or lava ignition. */
+    public boolean lavaImmune(ServerPlayer player) {
+        return cache(player).lavaImmune;
     }
 
     /** Whether the player sees through lava instead of drowning in orange. */
@@ -1416,6 +1513,20 @@ public final class PowerEngine {
                 // one power must never cost the server its tick: it is put aside, loudly,
                 // and everything else keeps running
                 breakPower(entry.power(), failed);
+            }
+        }
+
+        // Keep client-predicted swim_speed and ignore_water in sync when conditional wards/potions flip
+        if ((!cache.conditionalSwims.isEmpty() || !cache.conditionalWaterPush.isEmpty()) && clock % 10 == 0) {
+            double curSwim = swimMultiplier(player);
+            boolean curNoPush = ignoresWaterPush(player);
+            boolean swimChanged = Double.isNaN(cache.lastSyncedSwim)
+                || Math.abs(curSwim - cache.lastSyncedSwim) > 1.0E-4D;
+            boolean pushChanged = cache.lastSyncedWaterPush == null || cache.lastSyncedWaterPush != curNoPush;
+            if (swimChanged || pushChanged) {
+                cache.lastSyncedSwim = curSwim;
+                cache.lastSyncedWaterPush = curNoPush;
+                org.origins_yggdrasil.yggdrasil_origins.clazz.ClassManager.sync(player);
             }
         }
 
@@ -1525,6 +1636,13 @@ public final class PowerEngine {
             if (player.getRemainingFireTicks() > 0) player.clearFire();
             return;
         }
+        if (behaviour instanceof LavaBorn lava) {
+            if (lava.lavaImmune() && YggdrasilOrigins.config().enableLavaSwimming
+                    && player.isInLava() && player.getRemainingFireTicks() > 0) {
+                player.clearFire();
+            }
+            return;
+        }
         if (behaviour instanceof Burn burn) {
             if (burn.cond() == null || burn.cond().test(player)) player.igniteForSeconds(burn.seconds());
             return;
@@ -1540,6 +1658,12 @@ public final class PowerEngine {
                 player.setItemSlot(slot, ItemStack.EMPTY);
                 player.getInventory().placeItemBackInInventory(stack);
             });
+            return;
+        }
+        if (behaviour instanceof Custom custom) {
+            if (custom.cond() == null || custom.cond().test(player)) {
+                custom.power().onTick(player);
+            }
         }
     }
 

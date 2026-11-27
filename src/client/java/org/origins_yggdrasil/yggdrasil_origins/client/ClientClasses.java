@@ -18,8 +18,12 @@ public final class ClientClasses {
 
     private static final Gson GSON = new Gson();
 
-    /** One ability as the picker shows it: the id plus whether it is a gain, a cost or neither. */
-    public record PowerInfo(ResourceLocation id, int sense) {
+    /** One ability as the picker shows it: id, gain/cost sense, and optional trigger condition badge key. */
+    public record PowerInfo(ResourceLocation id, int sense, String conditionTag) {
+
+        public PowerInfo {
+            conditionTag = conditionTag == null ? "" : conditionTag;
+        }
 
         public Component name() {
             return Component.translatable("power." + id.getNamespace() + "." + id.getPath() + ".name");
@@ -27,6 +31,14 @@ public final class ClientClasses {
 
         public Component description() {
             return Component.translatable("power." + id.getNamespace() + "." + id.getPath() + ".description");
+        }
+
+        public boolean conditional() {
+            return !conditionTag.isEmpty();
+        }
+
+        public Component conditionBadge() {
+            return Component.translatable("gui.yggdrasil_origins.cond." + conditionTag);
         }
     }
 
@@ -93,14 +105,22 @@ public final class ClientClasses {
             for (var classElement : layerJson.getAsJsonArray("origins")) {
                 JsonObject classJson = classElement.getAsJsonObject();
                 ResourceLocation classId = ResourceLocation.parse(classJson.get("id").getAsString());
-                ResourceLocation iconId = ResourceLocation.parse(classJson.get("icon").getAsString());
-                ItemStack icon = new ItemStack(BuiltInRegistries.ITEM.get(iconId));
+                ResourceLocation iconId = classJson.has("icon")
+                    ? ResourceLocation.tryParse(classJson.get("icon").getAsString()) : null;
+                var resolvedItem = iconId == null
+                    ? net.minecraft.world.item.Items.PLAYER_HEAD
+                    : BuiltInRegistries.ITEM.get(iconId);
+                if (resolvedItem == net.minecraft.world.item.Items.AIR) {
+                    resolvedItem = net.minecraft.world.item.Items.PLAYER_HEAD;
+                }
+                ItemStack icon = new ItemStack(resolvedItem);
                 List<PowerInfo> powers = new ArrayList<>();
                 for (var powerElement : classJson.getAsJsonArray("powers")) {
                     JsonObject powerJson = powerElement.getAsJsonObject();
                     powers.add(new PowerInfo(
                         ResourceLocation.parse(powerJson.get("id").getAsString()),
-                        powerJson.has("sense") ? powerJson.get("sense").getAsInt() : 0));
+                        powerJson.has("sense") ? powerJson.get("sense").getAsInt() : 0,
+                        powerJson.has("cond") ? powerJson.get("cond").getAsString() : ""));
                 }
                 var visual = classJson.has("visual")
                     ? org.origins_yggdrasil.yggdrasil_origins.visual.VisualProfile.fromJson(
@@ -114,6 +134,7 @@ public final class ClientClasses {
         if (root.has("flags")) {
             JsonObject flags = root.getAsJsonObject("flags");
             JsonObject numbers = root.has("numbers") ? root.getAsJsonObject("numbers") : new JsonObject();
+            boolean prevBodyScaling = org.origins_yggdrasil.yggdrasil_origins.power.ClientFlags.bodyScaling;
             org.origins_yggdrasil.yggdrasil_origins.power.ClientFlags.set(
                 flags.has("walk_on_lava") && flags.get("walk_on_lava").getAsBoolean(),
                 flags.has("walk_on_water") && flags.get("walk_on_water").getAsBoolean(),
@@ -122,11 +143,39 @@ public final class ClientClasses {
                     ? numbers.get("night_vision_strength").getAsFloat() : 1f,
                 numbers.has("swim_speed") ? numbers.get("swim_speed").getAsFloat() : 1f,
                 flags.has("lava_swim") && flags.get("lava_swim").getAsBoolean(),
-                flags.has("lava_sight") && flags.get("lava_sight").getAsBoolean());
+                flags.has("lava_sight") && flags.get("lava_sight").getAsBoolean(),
+                flags.has("lava_immune") && flags.get("lava_immune").getAsBoolean(),
+                numbers.has("lava_swim_speed") ? numbers.get("lava_swim_speed").getAsFloat() : 1f,
+                flags.has("ignore_water") && flags.get("ignore_water").getAsBoolean());
+            org.origins_yggdrasil.yggdrasil_origins.power.ClientFlags.setFeatures(
+                !flags.has("wardrobe_enabled") || flags.get("wardrobe_enabled").getAsBoolean(),
+                !flags.has("skins_enabled") || flags.get("skins_enabled").getAsBoolean(),
+                !flags.has("piece_unlocks") || flags.get("piece_unlocks").getAsBoolean(),
+                !flags.has("whole_only_sets") || flags.get("whole_only_sets").getAsBoolean(),
+                !flags.has("body_scaling") || flags.get("body_scaling").getAsBoolean(),
+                !flags.has("visual_parts") || flags.get("visual_parts").getAsBoolean(),
+                !flags.has("first_person_parts") || flags.get("first_person_parts").getAsBoolean(),
+                !flags.has("particles_server") || flags.get("particles_server").getAsBoolean());
+            if (prevBodyScaling != org.origins_yggdrasil.yggdrasil_origins.power.ClientFlags.bodyScaling) {
+                var level = net.minecraft.client.Minecraft.getInstance().level;
+                if (level != null) {
+                    level.players().forEach(player -> player.refreshDimensions());
+                }
+            }
         }
         if (root.has("chosen")) {
             root.getAsJsonObject("chosen").entrySet()
                 .forEach(entry -> chosen.put(entry.getKey(), entry.getValue().getAsString()));
+        }
+        java.util.Set<String> wholeOnly = null;
+        if (root.has("whole_only_skins") && root.get("whole_only_skins").isJsonArray()) {
+            wholeOnly = new java.util.LinkedHashSet<>();
+            for (var el : root.getAsJsonArray("whole_only_skins")) {
+                if (el.isJsonPrimitive()) {
+                    String sid = el.getAsString().trim().toLowerCase(java.util.Locale.ROOT);
+                    if (!sid.isEmpty()) wholeOnly.add(sid);
+                }
+            }
         }
         java.util.Set<String> unlocked = new java.util.LinkedHashSet<>();
         if (root.has("unlocked_skins") && root.get("unlocked_skins").isJsonArray()) {
@@ -138,12 +187,15 @@ public final class ClientClasses {
             }
         }
 
+        if (wholeOnly != null) {
+            org.origins_yggdrasil.yggdrasil_origins.visual.SkinCatalog.applySyncedClientWholeOnly(wholeOnly);
+        }
         LAYERS.clear();
         LAYERS.putAll(layers);
         CHOSEN.clear();
         CHOSEN.putAll(chosen);
         UNLOCKED_SKINS.clear();
-        UNLOCKED_SKINS.addAll(unlocked);
+        UNLOCKED_SKINS.addAll(org.origins_yggdrasil.yggdrasil_origins.visual.SkinUnlocks.normalize(unlocked));
         POWER_SENSE.clear();
         for (LayerInfo layer : layers.values()) {
             for (ClassInfo info : layer.classes()) {
@@ -154,20 +206,48 @@ public final class ClientClasses {
         }
     }
 
-    /** Unlocked Blockbench skin IDs synced from the server (empty by default). */
+    /** Unlocked Blockbench skin tokens (full sets and {@code skin@slot} pieces) synced from server. */
     public static java.util.Set<String> unlockedSkins() {
         return java.util.Collections.unmodifiableSet(UNLOCKED_SKINS);
     }
 
-    /** True for Standard ({@code ""}) or any skin unlocked for this player by the server. */
+    /** True for Standard ({@code ""}) or when the player owns the complete Full Set of {@code skinId}. */
     public static boolean hasSkinUnlocked(String skinId) {
-        if (skinId == null || skinId.isBlank()) return true;
-        return UNLOCKED_SKINS.contains(skinId.trim().toLowerCase(java.util.Locale.ROOT));
+        return org.origins_yggdrasil.yggdrasil_origins.visual.SkinUnlocks.hasFullSet(UNLOCKED_SKINS, skinId);
+    }
+
+    /** True for Standard ({@code ""}) or when the player owns {@code slot} of {@code skinId} (piece or full set). */
+    public static boolean hasSkinSlotUnlocked(String skinId,
+                                              org.origins_yggdrasil.yggdrasil_origins.visual.CosmeticSlot slot) {
+        return org.origins_yggdrasil.yggdrasil_origins.visual.SkinUnlocks.hasSlot(UNLOCKED_SKINS, skinId, slot);
+    }
+
+    /** Returns the slots currently unlocked for {@code skinId}. */
+    public static java.util.EnumSet<org.origins_yggdrasil.yggdrasil_origins.visual.CosmeticSlot> ownedSlotsForSkin(
+            String skinId) {
+        return org.origins_yggdrasil.yggdrasil_origins.visual.SkinUnlocks.ownedSlots(UNLOCKED_SKINS, skinId);
+    }
+
+    /** True if the player owns at least one piece (or the complete set) of {@code skinId}. */
+    public static boolean hasAnyPieceUnlocked(String skinId) {
+        return org.origins_yggdrasil.yggdrasil_origins.visual.SkinUnlocks.hasAnyPiece(UNLOCKED_SKINS, skinId);
+    }
+
+    /** True if {@code skinId} is an indivisible Whole-Only set (from server sync, catalog, or model JSON). */
+    public static boolean isWholeSetOnly(String skinId) {
+        if (skinId == null || skinId.isBlank()) return false;
+        if (org.origins_yggdrasil.yggdrasil_origins.visual.SkinCatalog.isWholeSetOnly(skinId)) return true;
+        var part = org.origins_yggdrasil.yggdrasil_origins.client.render.CustomVisualModels.INSTANCE.get(skinId);
+        return part != null && part.wholeSetOnly();
     }
 
     /** Short path of the local player's chosen base origin (e.g. {@code "elf"}), or {@code ""}. */
     public static String currentOriginPath() {
         String raw = CHOSEN.get(org.origins_yggdrasil.yggdrasil_origins.YggdrasilOrigins.MOD_ID + ":origin");
+        if ((raw == null || raw.isBlank()) && !LAYERS.isEmpty()) {
+            ResourceLocation firstLayer = LAYERS.keySet().iterator().next();
+            raw = CHOSEN.get(firstLayer.toString());
+        }
         return org.origins_yggdrasil.yggdrasil_origins.visual.SkinCatalog.originPathOf(raw);
     }
 
@@ -176,6 +256,7 @@ public final class ClientClasses {
         CHOSEN.clear();
         POWER_SENSE.clear();
         UNLOCKED_SKINS.clear();
+        org.origins_yggdrasil.yggdrasil_origins.visual.SkinCatalog.clearSyncedClientCatalog();
     }
 
     /** Whether a power helps (+1), costs (-1) or is mixed (0), from the last server sync. */

@@ -51,6 +51,12 @@ public final class ClientVisuals {
             org.origins_yggdrasil.yggdrasil_origins.visual.VisualStyle.EMPTY);
     }
 
+    /** The server-synced customisation on this player, bypassing any active GUI preview override. */
+    public static org.origins_yggdrasil.yggdrasil_origins.visual.VisualStyle storedStyleOf(UUID player) {
+        return STYLES.getOrDefault(player,
+            org.origins_yggdrasil.yggdrasil_origins.visual.VisualStyle.EMPTY);
+    }
+
     public static void previewStyle(org.origins_yggdrasil.yggdrasil_origins.visual.VisualStyle style) {
         previewStyle = style;
     }

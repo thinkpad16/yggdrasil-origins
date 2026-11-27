@@ -61,7 +61,8 @@ public final class Actions {
         }
         if (!element.isJsonObject()) return null;
         JsonObject json = element.getAsJsonObject();
-        String type = Conditions.strip(json.has("type") ? json.get("type").getAsString() : "");
+        String rawType = json.has("type") ? json.get("type").getAsString() : "";
+        String type = Conditions.strip(rawType);
         switch (type) {
             case "nothing":
                 return (owner, target) -> { };
@@ -258,8 +259,11 @@ public final class Actions {
                 int value = json.get("value").getAsInt();
                 return (owner, target) -> PowerState.setResource(owner, power, value);
             }
-            default:
-                return null;
+            default: {
+                var custom = org.origins_yggdrasil.yggdrasil_origins.api.YggdrasilPowerRegistry
+                    .parseEntityAction(rawType, json);
+                return custom == null ? null : custom::accept;
+            }
         }
     }
 

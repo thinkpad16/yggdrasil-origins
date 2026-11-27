@@ -56,17 +56,19 @@ public final class VisualToggle {
             dispatcher.register(ClientCommandManager.literal("ygghud")
                 .executes(context -> hud(!YggdrasilOrigins.config().enableHud))
                 .then(ClientCommandManager.literal("on").executes(context -> hud(true)))
-                .then(ClientCommandManager.literal("off").executes(context -> hud(false)))
-                .then(ClientCommandManager.literal("marks")
-                    .executes(context -> marks(!YggdrasilOrigins.config().showActiveMarks))
-                    .then(ClientCommandManager.literal("on").executes(context -> marks(true)))
-                    .then(ClientCommandManager.literal("off").executes(context -> marks(false))))));
+                .then(ClientCommandManager.literal("off").executes(context -> hud(false)))));
 
         ClientCommandRegistrationCallback.EVENT.register((dispatcher, registry) ->
             dispatcher.register(ClientCommandManager.literal("yggparticles")
                 .executes(context -> particles(!YggdrasilOrigins.config().enableParticles))
                 .then(ClientCommandManager.literal("on").executes(context -> particles(true)))
                 .then(ClientCommandManager.literal("off").executes(context -> particles(false)))));
+
+        ClientCommandRegistrationCallback.EVENT.register((dispatcher, registry) ->
+            dispatcher.register(ClientCommandManager.literal("yggbadges")
+                .executes(context -> badges(!YggdrasilOrigins.config().showConditionBadges))
+                .then(ClientCommandManager.literal("on").executes(context -> badges(true)))
+                .then(ClientCommandManager.literal("off").executes(context -> badges(false)))));
     }
 
     /** Public quick toggles called from both commands and the "My Origin" UI toolbar. */
@@ -76,10 +78,6 @@ public final class VisualToggle {
 
     public static void toggleHud() {
         hud(!YggdrasilOrigins.config().enableHud);
-    }
-
-    public static void toggleMarks() {
-        marks(!YggdrasilOrigins.config().showActiveMarks);
     }
 
     public static void toggleParticles() {
@@ -101,20 +99,6 @@ public final class VisualToggle {
         return 1;
     }
 
-    private static int marks(boolean on) {
-        YggdrasilOrigins.config().showActiveMarks = on;
-        YggdrasilOrigins.config().save();
-        Minecraft client = Minecraft.getInstance();
-        if (client.player != null) {
-            client.player.displayClientMessage(
-                Component.translatable(on
-                        ? "message.yggdrasil_origins.marks_on"
-                        : "message.yggdrasil_origins.marks_off")
-                    .withStyle(on ? ChatFormatting.GREEN : ChatFormatting.GRAY), true);
-        }
-        return 1;
-    }
-
     private static int particles(boolean on) {
         YggdrasilOrigins.config().enableParticles = on;
         YggdrasilOrigins.config().save();
@@ -124,6 +108,20 @@ public final class VisualToggle {
                 Component.translatable(on
                         ? "message.yggdrasil_origins.particles_on"
                         : "message.yggdrasil_origins.particles_off")
+                    .withStyle(on ? ChatFormatting.GREEN : ChatFormatting.GRAY), true);
+        }
+        return 1;
+    }
+
+    private static int badges(boolean on) {
+        YggdrasilOrigins.config().showConditionBadges = on;
+        YggdrasilOrigins.config().save();
+        Minecraft client = Minecraft.getInstance();
+        if (client.player != null) {
+            client.player.displayClientMessage(
+                Component.translatable(on
+                        ? "message.yggdrasil_origins.badges_on"
+                        : "message.yggdrasil_origins.badges_off")
                     .withStyle(on ? ChatFormatting.GREEN : ChatFormatting.GRAY), true);
         }
         return 1;

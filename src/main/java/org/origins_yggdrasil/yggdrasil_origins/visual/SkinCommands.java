@@ -1,6 +1,5 @@
 package org.origins_yggdrasil.yggdrasil_origins.visual;
 
-import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.suggestion.SuggestionProvider;
@@ -21,53 +20,134 @@ import org.origins_yggdrasil.yggdrasil_origins.clazz.ClassManager;
 
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.EnumSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
+import java.util.Random;
 import java.util.Set;
 
 /**
- * Server commands for unlocking, locking, listing, and equipping origin customisation skins.
+ * Server commands for granting, revoking, inspecting, configuring, and equipping origin skins —
+ * supporting both Dota-style piece-by-piece unlocking and indivisible Whole-Only sets.
  * <p>
  * Mounted under {@code /ygg skin ...}:
  * <ul>
  *   <li>{@code /ygg skin gui} — opens your own customisation wardrobe</li>
- *   <li>{@code /ygg skin list [player]} — shows unlocked skins and active 5-slot loadout</li>
- *   <li>{@code /ygg skin unlock <players> <skin_id | <origin> <1..11>>} (OP 2)</li>
- *   <li>{@code /ygg skin unlock <players> origin <origin>} (OP 2)</li>
- *   <li>{@code /ygg skin unlock <players> rarity <common|uncommon|rare|epic|legendary>} (OP 2)</li>
- *   <li>{@code /ygg skin unlock <players> legendary | all} (OP 2)</li>
- *   <li>{@code /ygg skin lock <players> <skin_id | origin <origin> | <origin> <1..11> | legendary | all>} (OP 2)</li>
- *   <li>{@code /ygg skin equip <players> <standard | skin_id | <origin> <1..11>>} (OP 2)</li>
+ *   <li>{@code /ygg skin list [player]} — shows unlocked full sets, partial piece progress, and active loadout</li>
+ *   <li>{@code /ygg skin catalog [origin|all]} — interactive clickable chat catalog (OP 2; zero memorization)</li>
+ *   <li>{@code /ygg skin give|unlock <players> <origin> <1..11|legendary> [full|next|random|<slot>]} (OP 2)</li>
+ *   <li>{@code /ygg skin give|unlock <players> <skin_id> [full|next|random|<slot>]} (OP 2)</li>
+ *   <li>{@code /ygg skin give|unlock <players> current <1..11|legendary|random_piece|random_set> [full|next|random|<slot>]} (OP 2)</li>
+ *   <li>{@code /ygg skin give|unlock <players> origin <origin> | rarity <tier> | legendary | all} (OP 2)</li>
+ *   <li>{@code /ygg skin take|lock <players> ...} — mirrors grant syntax for full sets or single pieces (OP 2)</li>
+ *   <li>{@code /ygg skin mode <list | <origin> <1..11|legendary> <whole|parts> | <skin_id> <whole|parts>>} (OP 2)</li>
+ *   <li>{@code /ygg skin equip <players> <standard | <origin> <1..11|legendary> [full|<slot>] | <skin_id> [full|<slot>]>} (OP 2)</li>
  * </ul>
  */
 public final class SkinCommands {
+
+    private static final Random RNG = new Random();
 
     private SkinCommands() { }
 
     public static LiteralArgumentBuilder<CommandSourceStack> branch() {
         SuggestionProvider<CommandSourceStack> originIds = (ctx, builder) ->
             SharedSuggestionProvider.suggest(SkinCatalog.origins(), builder);
+
+        SuggestionProvider<CommandSourceStack> catalogOrigins = (ctx, builder) -> {
+            List<String> list = new ArrayList<>(SkinCatalog.origins().size() + 1);
+            list.add("all");
+            list.addAll(SkinCatalog.origins());
+            return SharedSuggestionProvider.suggest(list, builder);
+        };
+
         SuggestionProvider<CommandSourceStack> rarityIds = (ctx, builder) -> {
             List<String> names = new ArrayList<>(SkinCatalog.Rarity.values().length);
             for (SkinCatalog.Rarity r : SkinCatalog.Rarity.values()) names.add(r.key());
             return SharedSuggestionProvider.suggest(names, builder);
         };
+
         SuggestionProvider<CommandSourceStack> skinOrOriginIds = (ctx, builder) -> {
             List<String> all = new ArrayList<>(SkinCatalog.origins().size() + SkinCatalog.allIds().size());
             all.addAll(SkinCatalog.origins());
             all.addAll(SkinCatalog.allIds());
             return SharedSuggestionProvider.suggest(all, builder);
         };
-        int maxVariant = Math.max(11, SkinCatalog.maxIndex());
-        SuggestionProvider<CommandSourceStack> variantNumbers = (ctx, builder) -> {
-            List<String> nums = new ArrayList<>(maxVariant);
-            for (int i = 1; i <= maxVariant; i++) nums.add(Integer.toString(i));
-            return SharedSuggestionProvider.suggest(nums, builder);
+
+        SuggestionProvider<CommandSourceStack> currentSelectors = (ctx, builder) -> {
+            List<String> opts = new ArrayList<>();
+            opts.add("legendary");
+            opts.add("random_piece");
+            opts.add("random_set");
+            int max = Math.max(11, SkinCatalog.maxIndex());
+            for (int i = 1; i <= max; i++) opts.add(Integer.toString(i));
+            return SharedSuggestionProvider.suggest(opts, builder);
         };
+
+        SuggestionProvider<CommandSourceStack> currentRevokeSelectors = (ctx, builder) -> {
+            List<String> opts = new ArrayList<>();
+            opts.add("legendary");
+            int max = Math.max(11, SkinCatalog.maxIndex());
+            for (int i = 1; i <= max; i++) opts.add(Integer.toString(i));
+            return SharedSuggestionProvider.suggest(opts, builder);
+        };
+
+        SuggestionProvider<CommandSourceStack> grantArg2 = (ctx, builder) -> {
+            String target = StringArgumentType.getString(ctx, "target");
+            return SharedSuggestionProvider.suggest(suggestSecondToken(target, true), builder);
+        };
+
+        SuggestionProvider<CommandSourceStack> grantArg3 = (ctx, builder) -> {
+            String target = StringArgumentType.getString(ctx, "target");
+            String second = StringArgumentType.getString(ctx, "arg2");
+            Optional<SkinCatalog.Entry> entry = resolveByOriginAndToken(target, second);
+            return SharedSuggestionProvider.suggest(suggestPieceModes(entry.orElse(null), true), builder);
+        };
+
+        SuggestionProvider<CommandSourceStack> revokeArg2 = (ctx, builder) -> {
+            String target = StringArgumentType.getString(ctx, "target");
+            return SharedSuggestionProvider.suggest(suggestSecondToken(target, false), builder);
+        };
+
+        SuggestionProvider<CommandSourceStack> revokeArg3 = (ctx, builder) -> {
+            String target = StringArgumentType.getString(ctx, "target");
+            String second = StringArgumentType.getString(ctx, "arg2");
+            Optional<SkinCatalog.Entry> entry = resolveByOriginAndToken(target, second);
+            return SharedSuggestionProvider.suggest(suggestPieceModes(entry.orElse(null), false), builder);
+        };
+
+        SuggestionProvider<CommandSourceStack> genericGrantPieces = (ctx, builder) ->
+            SharedSuggestionProvider.suggest(List.of("full", "next", "random",
+                "head", "torso", "back", "right_arm", "left_arm"), builder);
+
+        SuggestionProvider<CommandSourceStack> genericRevokePieces = (ctx, builder) ->
+            SharedSuggestionProvider.suggest(List.of("full",
+                "head", "torso", "back", "right_arm", "left_arm"), builder);
+
+        SuggestionProvider<CommandSourceStack> modeArg2 = (ctx, builder) -> {
+            String target = StringArgumentType.getString(ctx, "target");
+            if (!SkinCatalog.forOrigin(target).isEmpty()) {
+                List<String> opts = new ArrayList<>();
+                opts.add("legendary");
+                for (SkinCatalog.Entry e : SkinCatalog.forOrigin(target)) {
+                    opts.add(Integer.toString(e.index()));
+                }
+                return SharedSuggestionProvider.suggest(opts, builder);
+            }
+            return SharedSuggestionProvider.suggest(List.of("whole", "parts"), builder);
+        };
+
+        SuggestionProvider<CommandSourceStack> wholeOrParts = (ctx, builder) ->
+            SharedSuggestionProvider.suggest(List.of("whole", "parts"), builder);
 
         return Commands.literal("skin")
             .then(Commands.literal("gui")
                 .executes(ctx -> {
+                    if (!org.origins_yggdrasil.yggdrasil_origins.YggdrasilOrigins.config().enableWardrobe) {
+                        ctx.getSource().sendFailure(Component.translatable("command.yggdrasil_origins.look.off"));
+                        return 0;
+                    }
                     ServerPlayer player = ctx.getSource().getPlayerOrException();
                     if (StyleManager.currentOriginPath(player).isEmpty()) {
                         ctx.getSource().sendFailure(Component.translatable(
@@ -81,100 +161,487 @@ public final class SkinCommands {
             .then(Commands.literal("list")
                 .executes(ctx -> showList(ctx.getSource(), ctx.getSource().getPlayerOrException()))
                 .then(Commands.argument("player", EntityArgument.player())
-                    .requires(source -> source.hasPermission(2))
+                    .requires(source -> source.hasPermission(org.origins_yggdrasil.yggdrasil_origins.YggdrasilOrigins.config().adminPermissionLevel))
                     .executes(ctx -> showList(ctx.getSource(), EntityArgument.getPlayer(ctx, "player")))))
-            .then(Commands.literal("unlock")
-                .requires(source -> source.hasPermission(2))
-                .then(Commands.argument("players", EntityArgument.players())
-                    .then(Commands.literal("all")
-                        .executes(ctx -> unlockAll(ctx.getSource(), EntityArgument.getPlayers(ctx, "players"))))
-                    .then(Commands.literal("legendary")
-                        .executes(ctx -> unlockByRarity(ctx.getSource(), EntityArgument.getPlayers(ctx, "players"),
-                            SkinCatalog.Rarity.LEGENDARY)))
-                    .then(Commands.literal("rarity")
-                        .then(Commands.argument("tier", StringArgumentType.word()).suggests(rarityIds)
-                            .executes(ctx -> unlockByRarityName(ctx.getSource(),
-                                EntityArgument.getPlayers(ctx, "players"),
-                                StringArgumentType.getString(ctx, "tier")))))
-                    .then(Commands.literal("origin")
-                        .then(Commands.argument("origin", StringArgumentType.word()).suggests(originIds)
-                            .executes(ctx -> unlockOrigin(ctx.getSource(),
-                                EntityArgument.getPlayers(ctx, "players"),
-                                StringArgumentType.getString(ctx, "origin")))))
-                    .then(Commands.argument("target", StringArgumentType.word()).suggests(skinOrOriginIds)
-                        .executes(ctx -> unlockSingle(ctx.getSource(),
-                            EntityArgument.getPlayers(ctx, "players"),
-                            StringArgumentType.getString(ctx, "target"), null))
-                        .then(Commands.argument("variant", IntegerArgumentType.integer(1, maxVariant)).suggests(variantNumbers)
-                            .executes(ctx -> unlockSingle(ctx.getSource(),
-                                EntityArgument.getPlayers(ctx, "players"),
+            .then(Commands.literal("catalog")
+                .requires(source -> source.hasPermission(org.origins_yggdrasil.yggdrasil_origins.YggdrasilOrigins.config().adminPermissionLevel))
+                .executes(ctx -> showCatalog(ctx.getSource(), null))
+                .then(Commands.argument("origin", StringArgumentType.word()).suggests(catalogOrigins)
+                    .executes(ctx -> showCatalog(ctx.getSource(), StringArgumentType.getString(ctx, "origin")))))
+            .then(Commands.literal("info")
+                .requires(source -> source.hasPermission(org.origins_yggdrasil.yggdrasil_origins.YggdrasilOrigins.config().adminPermissionLevel))
+                .then(Commands.argument("target", StringArgumentType.word()).suggests(skinOrOriginIds)
+                    .executes(ctx -> showSkinInfo(ctx.getSource(),
+                        StringArgumentType.getString(ctx, "target"), null))
+                    .then(Commands.argument("arg2", StringArgumentType.word()).suggests(revokeArg2)
+                        .executes(ctx -> showSkinInfo(ctx.getSource(),
+                            StringArgumentType.getString(ctx, "target"),
+                            StringArgumentType.getString(ctx, "arg2"))))))
+            .then(Commands.literal("backup")
+                .requires(source -> source.hasPermission(org.origins_yggdrasil.yggdrasil_origins.YggdrasilOrigins.config().adminPermissionLevel))
+                .executes(ctx -> createSkinBackup(ctx.getSource())))
+            .then(Commands.literal("offline")
+                .requires(source -> source.hasPermission(org.origins_yggdrasil.yggdrasil_origins.YggdrasilOrigins.config().adminPermissionLevel))
+                .then(Commands.literal("list")
+                    .then(Commands.argument("player", StringArgumentType.word())
+                        .executes(ctx -> showOfflineList(ctx.getSource(),
+                            StringArgumentType.getString(ctx, "player")))))
+                .then(Commands.literal("give")
+                    .then(Commands.argument("player", StringArgumentType.word())
+                        .then(Commands.argument("target", StringArgumentType.word()).suggests(skinOrOriginIds)
+                            .executes(ctx -> offlineMutate(ctx.getSource(), true,
+                                StringArgumentType.getString(ctx, "player"),
+                                StringArgumentType.getString(ctx, "target"), null, null))
+                            .then(Commands.argument("arg2", StringArgumentType.word()).suggests(revokeArg2)
+                                .executes(ctx -> offlineMutate(ctx.getSource(), true,
+                                    StringArgumentType.getString(ctx, "player"),
+                                    StringArgumentType.getString(ctx, "target"),
+                                    StringArgumentType.getString(ctx, "arg2"), null))
+                                .then(Commands.argument("arg3", StringArgumentType.word()).suggests(revokeArg3)
+                                    .executes(ctx -> offlineMutate(ctx.getSource(), true,
+                                        StringArgumentType.getString(ctx, "player"),
+                                        StringArgumentType.getString(ctx, "target"),
+                                        StringArgumentType.getString(ctx, "arg2"),
+                                        StringArgumentType.getString(ctx, "arg3"))))))))
+                .then(Commands.literal("take")
+                    .then(Commands.argument("player", StringArgumentType.word())
+                        .then(Commands.argument("target", StringArgumentType.word()).suggests(skinOrOriginIds)
+                            .executes(ctx -> offlineMutate(ctx.getSource(), false,
+                                StringArgumentType.getString(ctx, "player"),
+                                StringArgumentType.getString(ctx, "target"), null, null))
+                            .then(Commands.argument("arg2", StringArgumentType.word()).suggests(revokeArg2)
+                                .executes(ctx -> offlineMutate(ctx.getSource(), false,
+                                    StringArgumentType.getString(ctx, "player"),
+                                    StringArgumentType.getString(ctx, "target"),
+                                    StringArgumentType.getString(ctx, "arg2"), null))
+                                .then(Commands.argument("arg3", StringArgumentType.word()).suggests(revokeArg3)
+                                    .executes(ctx -> offlineMutate(ctx.getSource(), false,
+                                        StringArgumentType.getString(ctx, "player"),
+                                        StringArgumentType.getString(ctx, "target"),
+                                        StringArgumentType.getString(ctx, "arg2"),
+                                        StringArgumentType.getString(ctx, "arg3")))))))))
+            .then(buildGrantBranch("give", originIds, rarityIds, skinOrOriginIds,
+                currentSelectors, grantArg2, grantArg3, genericGrantPieces))
+            .then(buildGrantBranch("unlock", originIds, rarityIds, skinOrOriginIds,
+                currentSelectors, grantArg2, grantArg3, genericGrantPieces))
+            .then(buildRevokeBranch("take", originIds, skinOrOriginIds,
+                currentRevokeSelectors, revokeArg2, revokeArg3, genericRevokePieces))
+            .then(buildRevokeBranch("lock", originIds, skinOrOriginIds,
+                currentRevokeSelectors, revokeArg2, revokeArg3, genericRevokePieces))
+            .then(Commands.literal("mode")
+                .requires(source -> source.hasPermission(org.origins_yggdrasil.yggdrasil_origins.YggdrasilOrigins.config().adminPermissionLevel))
+                .then(Commands.literal("list")
+                    .executes(ctx -> showWholeOnlyList(ctx.getSource())))
+                .then(Commands.argument("target", StringArgumentType.word()).suggests(skinOrOriginIds)
+                    .then(Commands.argument("arg2", StringArgumentType.word()).suggests(modeArg2)
+                        .executes(ctx -> setModeTwoArg(ctx.getSource(),
+                            StringArgumentType.getString(ctx, "target"),
+                            StringArgumentType.getString(ctx, "arg2")))
+                        .then(Commands.argument("mode", StringArgumentType.word()).suggests(wholeOrParts)
+                            .executes(ctx -> setModeThreeArg(ctx.getSource(),
                                 StringArgumentType.getString(ctx, "target"),
-                                IntegerArgumentType.getInteger(ctx, "variant")))))))
-            .then(Commands.literal("lock")
-                .requires(source -> source.hasPermission(2))
-                .then(Commands.argument("players", EntityArgument.players())
-                    .then(Commands.literal("all")
-                        .executes(ctx -> lockAll(ctx.getSource(), EntityArgument.getPlayers(ctx, "players"))))
-                    .then(Commands.literal("legendary")
-                        .executes(ctx -> lockByRarity(ctx.getSource(), EntityArgument.getPlayers(ctx, "players"),
-                            SkinCatalog.Rarity.LEGENDARY)))
-                    .then(Commands.literal("origin")
-                        .then(Commands.argument("origin", StringArgumentType.word()).suggests(originIds)
-                            .executes(ctx -> lockOrigin(ctx.getSource(),
-                                EntityArgument.getPlayers(ctx, "players"),
-                                StringArgumentType.getString(ctx, "origin")))))
-                    .then(Commands.argument("target", StringArgumentType.word()).suggests(skinOrOriginIds)
-                        .executes(ctx -> lockSingle(ctx.getSource(),
-                            EntityArgument.getPlayers(ctx, "players"),
-                            StringArgumentType.getString(ctx, "target"), null))
-                        .then(Commands.argument("variant", IntegerArgumentType.integer(1, maxVariant)).suggests(variantNumbers)
-                            .executes(ctx -> lockSingle(ctx.getSource(),
-                                EntityArgument.getPlayers(ctx, "players"),
-                                StringArgumentType.getString(ctx, "target"),
-                                IntegerArgumentType.getInteger(ctx, "variant")))))))
+                                StringArgumentType.getString(ctx, "arg2"),
+                                StringArgumentType.getString(ctx, "mode")))))))
             .then(Commands.literal("equip")
-                .requires(source -> source.hasPermission(2))
+                .requires(source -> source.hasPermission(org.origins_yggdrasil.yggdrasil_origins.YggdrasilOrigins.config().adminPermissionLevel))
                 .then(Commands.argument("players", EntityArgument.players())
                     .then(Commands.literal("standard")
                         .executes(ctx -> equipStandard(ctx.getSource(), EntityArgument.getPlayers(ctx, "players"))))
                     .then(Commands.argument("target", StringArgumentType.word()).suggests(skinOrOriginIds)
-                        .executes(ctx -> equipSkin(ctx.getSource(),
+                        .executes(ctx -> equipResolved(ctx.getSource(),
                             EntityArgument.getPlayers(ctx, "players"),
-                            StringArgumentType.getString(ctx, "target"), null))
-                        .then(Commands.argument("variant", IntegerArgumentType.integer(1, maxVariant)).suggests(variantNumbers)
-                            .executes(ctx -> equipSkin(ctx.getSource(),
+                            StringArgumentType.getString(ctx, "target"), null, null))
+                        .then(Commands.argument("arg2", StringArgumentType.word()).suggests(revokeArg2)
+                            .executes(ctx -> equipResolved(ctx.getSource(),
                                 EntityArgument.getPlayers(ctx, "players"),
                                 StringArgumentType.getString(ctx, "target"),
-                                IntegerArgumentType.getInteger(ctx, "variant")))))));
+                                StringArgumentType.getString(ctx, "arg2"), null))
+                            .then(Commands.argument("arg3", StringArgumentType.word()).suggests(revokeArg3)
+                                .executes(ctx -> equipResolved(ctx.getSource(),
+                                    EntityArgument.getPlayers(ctx, "players"),
+                                    StringArgumentType.getString(ctx, "target"),
+                                    StringArgumentType.getString(ctx, "arg2"),
+                                    StringArgumentType.getString(ctx, "arg3"))))))));
     }
 
-    private static Optional<SkinCatalog.Entry> resolveEntry(String target, Integer variant) {
-        if (variant != null) {
-            return SkinCatalog.byOriginAndIndex(target, variant);
-        }
-        return SkinCatalog.byId(target);
+    private static LiteralArgumentBuilder<CommandSourceStack> buildGrantBranch(
+            String literal,
+            SuggestionProvider<CommandSourceStack> originIds,
+            SuggestionProvider<CommandSourceStack> rarityIds,
+            SuggestionProvider<CommandSourceStack> skinOrOriginIds,
+            SuggestionProvider<CommandSourceStack> currentSelectors,
+            SuggestionProvider<CommandSourceStack> arg2Suggest,
+            SuggestionProvider<CommandSourceStack> arg3Suggest,
+            SuggestionProvider<CommandSourceStack> genericPieces) {
+        return Commands.literal(literal)
+            .requires(source -> source.hasPermission(org.origins_yggdrasil.yggdrasil_origins.YggdrasilOrigins.config().adminPermissionLevel))
+            .then(Commands.argument("players", EntityArgument.players())
+                .then(Commands.literal("all")
+                    .executes(ctx -> unlockAll(ctx.getSource(), EntityArgument.getPlayers(ctx, "players"))))
+                .then(Commands.literal("legendary")
+                    .executes(ctx -> unlockByRarity(ctx.getSource(), EntityArgument.getPlayers(ctx, "players"),
+                        SkinCatalog.Rarity.LEGENDARY)))
+                .then(Commands.literal("rarity")
+                    .then(Commands.argument("tier", StringArgumentType.word()).suggests(rarityIds)
+                        .executes(ctx -> unlockByRarityName(ctx.getSource(),
+                            EntityArgument.getPlayers(ctx, "players"),
+                            StringArgumentType.getString(ctx, "tier")))))
+                .then(Commands.literal("origin")
+                    .then(Commands.argument("origin", StringArgumentType.word()).suggests(originIds)
+                        .executes(ctx -> unlockOrigin(ctx.getSource(),
+                            EntityArgument.getPlayers(ctx, "players"),
+                            StringArgumentType.getString(ctx, "origin")))))
+                .then(Commands.literal("current")
+                    .then(Commands.argument("selector", StringArgumentType.word()).suggests(currentSelectors)
+                        .executes(ctx -> unlockForCurrentOrigin(ctx.getSource(),
+                            EntityArgument.getPlayers(ctx, "players"),
+                            StringArgumentType.getString(ctx, "selector"), "full"))
+                        .then(Commands.argument("piece", StringArgumentType.word()).suggests(genericPieces)
+                            .executes(ctx -> unlockForCurrentOrigin(ctx.getSource(),
+                                EntityArgument.getPlayers(ctx, "players"),
+                                StringArgumentType.getString(ctx, "selector"),
+                                StringArgumentType.getString(ctx, "piece"))))))
+                .then(Commands.argument("target", StringArgumentType.word()).suggests(skinOrOriginIds)
+                    .executes(ctx -> unlockFlex(ctx.getSource(),
+                        EntityArgument.getPlayers(ctx, "players"),
+                        StringArgumentType.getString(ctx, "target"), null, null))
+                    .then(Commands.argument("arg2", StringArgumentType.word()).suggests(arg2Suggest)
+                        .executes(ctx -> unlockFlex(ctx.getSource(),
+                            EntityArgument.getPlayers(ctx, "players"),
+                            StringArgumentType.getString(ctx, "target"),
+                            StringArgumentType.getString(ctx, "arg2"), null))
+                        .then(Commands.argument("arg3", StringArgumentType.word()).suggests(arg3Suggest)
+                            .executes(ctx -> unlockFlex(ctx.getSource(),
+                                EntityArgument.getPlayers(ctx, "players"),
+                                StringArgumentType.getString(ctx, "target"),
+                                StringArgumentType.getString(ctx, "arg2"),
+                                StringArgumentType.getString(ctx, "arg3")))))));
     }
 
-    private static int unlockSingle(CommandSourceStack source, Collection<ServerPlayer> targets,
-                                    String target, Integer variant) {
-        Optional<SkinCatalog.Entry> entryOpt = resolveEntry(target, variant);
-        if (entryOpt.isEmpty()) {
-            source.sendFailure(Component.translatable("command.yggdrasil_origins.skin.unknown",
-                variant == null ? target : target + " #" + variant));
-            return 0;
+    private static LiteralArgumentBuilder<CommandSourceStack> buildRevokeBranch(
+            String literal,
+            SuggestionProvider<CommandSourceStack> originIds,
+            SuggestionProvider<CommandSourceStack> skinOrOriginIds,
+            SuggestionProvider<CommandSourceStack> currentSelectors,
+            SuggestionProvider<CommandSourceStack> arg2Suggest,
+            SuggestionProvider<CommandSourceStack> arg3Suggest,
+            SuggestionProvider<CommandSourceStack> genericPieces) {
+        return Commands.literal(literal)
+            .requires(source -> source.hasPermission(org.origins_yggdrasil.yggdrasil_origins.YggdrasilOrigins.config().adminPermissionLevel))
+            .then(Commands.argument("players", EntityArgument.players())
+                .then(Commands.literal("all")
+                    .executes(ctx -> lockAll(ctx.getSource(), EntityArgument.getPlayers(ctx, "players"))))
+                .then(Commands.literal("legendary")
+                    .executes(ctx -> lockByRarity(ctx.getSource(), EntityArgument.getPlayers(ctx, "players"),
+                        SkinCatalog.Rarity.LEGENDARY)))
+                .then(Commands.literal("origin")
+                    .then(Commands.argument("origin", StringArgumentType.word()).suggests(originIds)
+                        .executes(ctx -> lockOrigin(ctx.getSource(),
+                            EntityArgument.getPlayers(ctx, "players"),
+                            StringArgumentType.getString(ctx, "origin")))))
+                .then(Commands.literal("current")
+                    .then(Commands.argument("selector", StringArgumentType.word()).suggests(currentSelectors)
+                        .executes(ctx -> lockForCurrentOrigin(ctx.getSource(),
+                            EntityArgument.getPlayers(ctx, "players"),
+                            StringArgumentType.getString(ctx, "selector"), "full"))
+                        .then(Commands.argument("piece", StringArgumentType.word()).suggests(genericPieces)
+                            .executes(ctx -> lockForCurrentOrigin(ctx.getSource(),
+                                EntityArgument.getPlayers(ctx, "players"),
+                                StringArgumentType.getString(ctx, "selector"),
+                                StringArgumentType.getString(ctx, "piece"))))))
+                .then(Commands.argument("target", StringArgumentType.word()).suggests(skinOrOriginIds)
+                    .executes(ctx -> lockFlex(ctx.getSource(),
+                        EntityArgument.getPlayers(ctx, "players"),
+                        StringArgumentType.getString(ctx, "target"), null, null))
+                    .then(Commands.argument("arg2", StringArgumentType.word()).suggests(arg2Suggest)
+                        .executes(ctx -> lockFlex(ctx.getSource(),
+                            EntityArgument.getPlayers(ctx, "players"),
+                            StringArgumentType.getString(ctx, "target"),
+                            StringArgumentType.getString(ctx, "arg2"), null))
+                        .then(Commands.argument("arg3", StringArgumentType.word()).suggests(arg3Suggest)
+                            .executes(ctx -> lockFlex(ctx.getSource(),
+                                EntityArgument.getPlayers(ctx, "players"),
+                                StringArgumentType.getString(ctx, "target"),
+                                StringArgumentType.getString(ctx, "arg2"),
+                                StringArgumentType.getString(ctx, "arg3")))))));
+    }
+
+    // ---------------------------------------------------------------- smart tab-completion & resolution
+
+    private static List<String> suggestSecondToken(String target, boolean includeNextAndRandom) {
+        List<SkinCatalog.Entry> originEntries = SkinCatalog.forOrigin(target);
+        if (!originEntries.isEmpty()) {
+            List<String> nums = new ArrayList<>(originEntries.size() + 1);
+            nums.add("legendary");
+            for (SkinCatalog.Entry e : originEntries) nums.add(Integer.toString(e.index()));
+            return nums;
         }
-        SkinCatalog.Entry entry = entryOpt.get();
-        int newlyUnlocked = 0;
-        for (ServerPlayer player : targets) {
-            if (StyleManager.unlockSkin(player, entry.id())) {
-                newlyUnlocked++;
-                notifyUnlock(player, entry);
+        Optional<SkinCatalog.Entry> direct = SkinCatalog.byId(target);
+        if (direct.isPresent()) {
+            return suggestPieceModes(direct.get(), includeNextAndRandom);
+        }
+        return List.of();
+    }
+
+    private static List<String> suggestPieceModes(SkinCatalog.Entry entry, boolean includeNextAndRandom) {
+        if (entry == null) {
+            return includeNextAndRandom
+                ? List.of("full", "next", "random", "head", "torso", "back", "right_arm", "left_arm")
+                : List.of("full", "head", "torso", "back", "right_arm", "left_arm");
+        }
+        if (entry.isWholeSetOnly()) {
+            return List.of("full");
+        }
+        List<String> out = new ArrayList<>();
+        out.add("full");
+        if (includeNextAndRandom && entry.slotCount() > 1) {
+            out.add("next");
+            out.add("random");
+        }
+        for (CosmeticSlot slot : entry.slots()) {
+            out.add(slot.key());
+        }
+        return out;
+    }
+
+    private static Optional<SkinCatalog.Entry> resolveByOriginAndToken(String origin, String selector) {
+        if (selector == null || selector.isBlank()) return Optional.empty();
+        if ("legendary".equalsIgnoreCase(selector)) {
+            return SkinCatalog.legendaryForOrigin(origin);
+        }
+        try {
+            int idx = Integer.parseInt(selector);
+            return SkinCatalog.byOriginAndIndex(origin, idx);
+        } catch (NumberFormatException ignored) {
+            return Optional.empty();
+        }
+    }
+
+    private record ResolvedTarget(SkinCatalog.Entry entry, String pieceMode) { }
+
+    private static Optional<ResolvedTarget> resolveFlex(String target, String arg2, String arg3) {
+        if (target == null || target.isBlank()) return Optional.empty();
+        Optional<SkinCatalog.Entry> direct = SkinCatalog.byId(target);
+        if (direct.isPresent()) {
+            if (arg3 != null) return Optional.empty();
+            return Optional.of(new ResolvedTarget(direct.get(), arg2 == null ? "full" : arg2));
+        }
+        if (arg2 != null) {
+            Optional<SkinCatalog.Entry> byOrigin = resolveByOriginAndToken(target, arg2);
+            if (byOrigin.isPresent()) {
+                return Optional.of(new ResolvedTarget(byOrigin.get(), arg3 == null ? "full" : arg3));
             }
         }
-        int count = newlyUnlocked;
-        source.sendSuccess(() -> Component.translatable("command.yggdrasil_origins.skin.unlock.one",
-            Component.translatable(entry.translationKey()), entry.id(), count, targets.size()), true);
-        return Math.max(1, count);
+        return Optional.empty();
+    }
+
+    // ---------------------------------------------------------------- grant / unlock handlers
+
+    private static int unlockFlex(CommandSourceStack source, Collection<ServerPlayer> targets,
+                                  String target, String arg2, String arg3) {
+        Optional<ResolvedTarget> resolved = resolveFlex(target, arg2, arg3);
+        if (resolved.isEmpty()) {
+            String desc = target + (arg2 != null ? " " + arg2 : "") + (arg3 != null ? " " + arg3 : "");
+            source.sendFailure(Component.translatable("command.yggdrasil_origins.skin.unknown", desc));
+            return 0;
+        }
+        return grantEntryWithMode(source, targets, resolved.get().entry(), resolved.get().pieceMode());
+    }
+
+    private static int unlockForCurrentOrigin(CommandSourceStack source, Collection<ServerPlayer> targets,
+                                              String selector, String pieceMode) {
+        String cleanSel = selector.trim().toLowerCase(Locale.ROOT);
+        if ("random_piece".equals(cleanSel)) {
+            return grantRandomOriginPiece(source, targets);
+        }
+        if ("random_set".equals(cleanSel)) {
+            return grantRandomOriginSet(source, targets);
+        }
+        int totalAffected = 0;
+        for (ServerPlayer player : targets) {
+            String origin = StyleManager.currentOriginPath(player);
+            if (origin.isEmpty()) {
+                source.sendFailure(Component.translatable("command.yggdrasil_origins.customise.no_origin",
+                    player.getGameProfile().getName()));
+                continue;
+            }
+            Optional<SkinCatalog.Entry> entryOpt = resolveByOriginAndToken(origin, cleanSel);
+            if (entryOpt.isEmpty()) {
+                source.sendFailure(Component.translatable("command.yggdrasil_origins.skin.unknown",
+                    origin + " #" + selector));
+                continue;
+            }
+            totalAffected += grantEntryWithMode(source, List.of(player), entryOpt.get(), pieceMode);
+        }
+        return totalAffected;
+    }
+
+    private static int grantRandomOriginPiece(CommandSourceStack source, Collection<ServerPlayer> targets) {
+        int granted = 0;
+        for (ServerPlayer player : targets) {
+            String origin = StyleManager.currentOriginPath(player);
+            if (origin.isEmpty()) {
+                source.sendFailure(Component.translatable("command.yggdrasil_origins.customise.no_origin",
+                    player.getGameProfile().getName()));
+                continue;
+            }
+            Set<String> owned = StyleManager.unlockedSkins(player);
+            List<SkinCatalog.Entry> candidates = new ArrayList<>();
+            for (SkinCatalog.Entry e : SkinCatalog.forOrigin(origin)) {
+                if (!e.isWholeSetOnly() && !SkinUnlocks.missingSlots(owned, e.id()).isEmpty()) {
+                    candidates.add(e);
+                }
+            }
+            if (candidates.isEmpty()) {
+                source.sendSuccess(() -> Component.translatable(
+                    "command.yggdrasil_origins.skin.already_all_pieces",
+                    player.getGameProfile().getName()), false);
+                continue;
+            }
+            SkinCatalog.Entry picked = candidates.get(RNG.nextInt(candidates.size()));
+            StyleManager.PieceGrantResult res = StyleManager.unlockRandomPiece(player, picked.id());
+            if (res.granted() && res.slot() != null) {
+                granted++;
+                notifyPieceUnlock(player, picked, res);
+                source.sendSuccess(() -> Component.translatable(
+                    "command.yggdrasil_origins.skin.unlock.piece",
+                    slotComponent(res.slot()),
+                    Component.translatable(picked.translationKey()),
+                    res.ownedCount(), res.totalCount(),
+                    player.getGameProfile().getName()), true);
+            }
+        }
+        return granted;
+    }
+
+    private static int grantRandomOriginSet(CommandSourceStack source, Collection<ServerPlayer> targets) {
+        int granted = 0;
+        for (ServerPlayer player : targets) {
+            String origin = StyleManager.currentOriginPath(player);
+            if (origin.isEmpty()) {
+                source.sendFailure(Component.translatable("command.yggdrasil_origins.customise.no_origin",
+                    player.getGameProfile().getName()));
+                continue;
+            }
+            Set<String> owned = StyleManager.unlockedSkins(player);
+            List<SkinCatalog.Entry> candidates = new ArrayList<>();
+            for (SkinCatalog.Entry e : SkinCatalog.forOrigin(origin)) {
+                if (!SkinUnlocks.hasFullSet(owned, e.id())) candidates.add(e);
+            }
+            if (candidates.isEmpty()) {
+                source.sendSuccess(() -> Component.translatable(
+                    "command.yggdrasil_origins.skin.already_all_pieces",
+                    player.getGameProfile().getName()), false);
+                continue;
+            }
+            SkinCatalog.Entry picked = candidates.get(RNG.nextInt(candidates.size()));
+            if (StyleManager.unlockSkin(player, picked.id())) {
+                granted++;
+                notifyUnlock(player, picked);
+                source.sendSuccess(() -> Component.translatable("command.yggdrasil_origins.skin.unlock.one",
+                    Component.translatable(picked.translationKey()), picked.id(), 1, 1), true);
+            }
+        }
+        return granted;
+    }
+
+    private static int grantEntryWithMode(CommandSourceStack source, Collection<ServerPlayer> targets,
+                                          SkinCatalog.Entry entry, String rawMode) {
+        String mode = rawMode == null ? "full" : rawMode.trim().toLowerCase(Locale.ROOT);
+        if ("full".equals(mode) || "set".equals(mode) || "all".equals(mode)) {
+            int newlyUnlocked = 0;
+            for (ServerPlayer player : targets) {
+                if (StyleManager.unlockSkin(player, entry.id())) {
+                    newlyUnlocked++;
+                    notifyUnlock(player, entry);
+                }
+            }
+            int count = newlyUnlocked;
+            source.sendSuccess(() -> Component.translatable("command.yggdrasil_origins.skin.unlock.one",
+                Component.translatable(entry.translationKey()), entry.id(), count, targets.size()), true);
+            return Math.max(1, count);
+        }
+
+        if (entry.isWholeSetOnly()) {
+            source.sendFailure(Component.translatable("command.yggdrasil_origins.skin.whole_only_no_pieces",
+                Component.translatable(entry.translationKey()), entry.id()));
+            return 0;
+        }
+
+        if ("next".equals(mode) || "piece".equals(mode) || "random".equals(mode)) {
+            boolean random = "random".equals(mode);
+            int granted = 0;
+            int completed = 0;
+            CosmeticSlot lastSlot = null;
+            int lastOwned = 0;
+            for (ServerPlayer player : targets) {
+                StyleManager.PieceGrantResult res = random
+                    ? StyleManager.unlockRandomPiece(player, entry.id())
+                    : StyleManager.unlockNextPiece(player, entry.id());
+                if (res.granted() && res.slot() != null) {
+                    granted++;
+                    if (res.completedFullSet()) completed++;
+                    lastSlot = res.slot();
+                    lastOwned = res.ownedCount();
+                    notifyPieceUnlock(player, entry, res);
+                }
+            }
+            if (granted == 0) {
+                source.sendSuccess(() -> Component.translatable(
+                    "command.yggdrasil_origins.skin.unlock.piece_already_complete",
+                    Component.translatable(entry.translationKey()), targets.size()), false);
+                return 0;
+            }
+            if (targets.size() == 1 && lastSlot != null) {
+                CosmeticSlot slot = lastSlot;
+                int ownedNow = lastOwned;
+                String pName = targets.iterator().next().getGameProfile().getName();
+                source.sendSuccess(() -> Component.translatable(
+                    "command.yggdrasil_origins.skin.unlock.piece",
+                    slotComponent(slot), Component.translatable(entry.translationKey()),
+                    ownedNow, entry.slotCount(), pName), true);
+            } else {
+                int gCount = granted;
+                int cCount = completed;
+                source.sendSuccess(() -> Component.translatable(
+                    "command.yggdrasil_origins.skin.unlock.piece_multi",
+                    Component.translatable(entry.translationKey()), gCount, targets.size(), cCount), true);
+            }
+            return granted;
+        }
+
+        CosmeticSlot slot = CosmeticSlot.parse(mode);
+        if (slot == null || !entry.hasSlot(slot)) {
+            source.sendFailure(Component.translatable("command.yggdrasil_origins.skin.slot_missing",
+                mode, Component.translatable(entry.translationKey()), formatSlotList(entry.slots())));
+            return 0;
+        }
+
+        int granted = 0;
+        int lastOwned = 0;
+        for (ServerPlayer player : targets) {
+            StyleManager.PieceGrantResult res = StyleManager.unlockSkinPiece(player, entry.id(), slot);
+            if (res.granted()) {
+                granted++;
+                lastOwned = res.ownedCount();
+                notifyPieceUnlock(player, entry, res);
+            }
+        }
+        int gCount = granted;
+        int ownedNow = lastOwned;
+        if (targets.size() == 1 && gCount == 1) {
+            String pName = targets.iterator().next().getGameProfile().getName();
+            source.sendSuccess(() -> Component.translatable(
+                "command.yggdrasil_origins.skin.unlock.piece",
+                slotComponent(slot), Component.translatable(entry.translationKey()),
+                ownedNow, entry.slotCount(), pName), true);
+        } else {
+            source.sendSuccess(() -> Component.translatable(
+                "command.yggdrasil_origins.skin.unlock.piece_slot_multi",
+                slotComponent(slot), Component.translatable(entry.translationKey()),
+                gCount, targets.size()), true);
+        }
+        return Math.max(1, gCount);
     }
 
     private static int unlockOrigin(CommandSourceStack source, Collection<ServerPlayer> targets, String originKey) {
@@ -191,7 +658,7 @@ public final class SkinCommands {
             if (added > 0) {
                 sendUnlockMessage(player, Component.translatable(
                     "command.yggdrasil_origins.skin.notify_origin",
-                    Component.translatable("origin.yggdrasil_origins." + cleanOrigin + ".name"),
+                    originName(cleanOrigin),
                     added));
             }
         }
@@ -250,6 +717,74 @@ public final class SkinCommands {
         return Math.max(1, addedSum);
     }
 
+    // ---------------------------------------------------------------- lock / take handlers
+
+    private static int lockFlex(CommandSourceStack source, Collection<ServerPlayer> targets,
+                                String target, String arg2, String arg3) {
+        Optional<ResolvedTarget> resolved = resolveFlex(target, arg2, arg3);
+        if (resolved.isEmpty()) {
+            String desc = target + (arg2 != null ? " " + arg2 : "") + (arg3 != null ? " " + arg3 : "");
+            source.sendFailure(Component.translatable("command.yggdrasil_origins.skin.unknown", desc));
+            return 0;
+        }
+        return revokeEntryWithMode(source, targets, resolved.get().entry(), resolved.get().pieceMode());
+    }
+
+    private static int lockForCurrentOrigin(CommandSourceStack source, Collection<ServerPlayer> targets,
+                                            String selector, String pieceMode) {
+        int total = 0;
+        for (ServerPlayer player : targets) {
+            String origin = StyleManager.currentOriginPath(player);
+            if (origin.isEmpty()) {
+                source.sendFailure(Component.translatable("command.yggdrasil_origins.customise.no_origin",
+                    player.getGameProfile().getName()));
+                continue;
+            }
+            Optional<SkinCatalog.Entry> entryOpt = resolveByOriginAndToken(origin, selector);
+            if (entryOpt.isEmpty()) {
+                source.sendFailure(Component.translatable("command.yggdrasil_origins.skin.unknown",
+                    origin + " #" + selector));
+                continue;
+            }
+            total += revokeEntryWithMode(source, List.of(player), entryOpt.get(), pieceMode);
+        }
+        return total;
+    }
+
+    private static int revokeEntryWithMode(CommandSourceStack source, Collection<ServerPlayer> targets,
+                                           SkinCatalog.Entry entry, String rawMode) {
+        String mode = rawMode == null ? "full" : rawMode.trim().toLowerCase(Locale.ROOT);
+        if ("full".equals(mode) || "set".equals(mode) || "all".equals(mode)) {
+            int removed = 0;
+            for (ServerPlayer player : targets) {
+                if (StyleManager.lockSkin(player, entry.id())) removed++;
+            }
+            int count = removed;
+            source.sendSuccess(() -> Component.translatable("command.yggdrasil_origins.skin.lock.one",
+                Component.translatable(entry.translationKey()), entry.id(), count, targets.size()), true);
+            return Math.max(1, count);
+        }
+        if (entry.isWholeSetOnly()) {
+            source.sendFailure(Component.translatable("command.yggdrasil_origins.skin.whole_only_no_pieces",
+                Component.translatable(entry.translationKey()), entry.id()));
+            return 0;
+        }
+        CosmeticSlot slot = CosmeticSlot.parse(mode);
+        if (slot == null || !entry.hasSlot(slot)) {
+            source.sendFailure(Component.translatable("command.yggdrasil_origins.skin.slot_missing",
+                mode, Component.translatable(entry.translationKey()), formatSlotList(entry.slots())));
+            return 0;
+        }
+        int removed = 0;
+        for (ServerPlayer player : targets) {
+            if (StyleManager.lockSkinPiece(player, entry.id(), slot)) removed++;
+        }
+        int count = removed;
+        source.sendSuccess(() -> Component.translatable("command.yggdrasil_origins.skin.lock.piece",
+            slotComponent(slot), Component.translatable(entry.translationKey()), count, targets.size()), true);
+        return Math.max(1, count);
+    }
+
     private static int lockByRarity(CommandSourceStack source, Collection<ServerPlayer> targets,
                                     SkinCatalog.Rarity rarity) {
         List<SkinCatalog.Entry> entries = SkinCatalog.byRarity(rarity);
@@ -263,25 +798,6 @@ public final class SkinCommands {
         source.sendSuccess(() -> Component.translatable("command.yggdrasil_origins.skin.lock.all",
             sum, targets.size()), true);
         return Math.max(1, sum);
-    }
-
-    private static int lockSingle(CommandSourceStack source, Collection<ServerPlayer> targets,
-                                  String target, Integer variant) {
-        Optional<SkinCatalog.Entry> entryOpt = resolveEntry(target, variant);
-        if (entryOpt.isEmpty()) {
-            source.sendFailure(Component.translatable("command.yggdrasil_origins.skin.unknown",
-                variant == null ? target : target + " #" + variant));
-            return 0;
-        }
-        SkinCatalog.Entry entry = entryOpt.get();
-        int removed = 0;
-        for (ServerPlayer player : targets) {
-            if (StyleManager.lockSkin(player, entry.id())) removed++;
-        }
-        int count = removed;
-        source.sendSuccess(() -> Component.translatable("command.yggdrasil_origins.skin.lock.one",
-            Component.translatable(entry.translationKey()), entry.id(), count, targets.size()), true);
-        return Math.max(1, count);
     }
 
     private static int lockOrigin(CommandSourceStack source, Collection<ServerPlayer> targets, String originKey) {
@@ -312,6 +828,342 @@ public final class SkinCommands {
         return Math.max(1, sum);
     }
 
+    // ---------------------------------------------------------------- skin info & backup (server admin)
+
+    private static int showSkinInfo(CommandSourceStack source, String target, String arg2) {
+        Optional<ResolvedTarget> resolved = resolveFlex(target, arg2, null);
+        if (resolved.isEmpty()) {
+            String desc = target + (arg2 != null ? " " + arg2 : "");
+            source.sendFailure(Component.translatable("command.yggdrasil_origins.skin.unknown", desc));
+            return 0;
+        }
+        SkinCatalog.Entry e = resolved.get().entry();
+        boolean whole = e.isWholeSetOnly();
+        boolean overridden = SkinCatalog.wholeSetOnlyOverrides().containsKey(e.id());
+
+        MutableComponent msg = Component.translatable("command.yggdrasil_origins.skin.info.header",
+            Component.translatable(e.translationKey()).withStyle(e.rarity().chatColor(), ChatFormatting.BOLD),
+            e.id()).withStyle(ChatFormatting.GOLD);
+        msg.append(Component.literal("\n  Origin: ").withStyle(ChatFormatting.GRAY))
+            .append(originName(e.origin()).withStyle(ChatFormatting.AQUA))
+            .append(Component.literal(" (#" + e.index() + ")").withStyle(ChatFormatting.WHITE));
+        msg.append(Component.literal("\n  Rarity: ").withStyle(ChatFormatting.GRAY))
+            .append(Component.translatable(e.rarity().translationKey()).withStyle(e.rarity().chatColor()));
+        msg.append(Component.literal("  |  Mode: ").withStyle(ChatFormatting.GRAY))
+            .append(Component.literal(whole ? "WHOLE-ONLY" : "PARTS")
+                .withStyle(whole ? ChatFormatting.LIGHT_PURPLE : ChatFormatting.GREEN))
+            .append(Component.literal(overridden ? " (overridden)" : " (default)")
+                .withStyle(ChatFormatting.DARK_GRAY));
+        msg.append(Component.literal("\n  Slots (" + e.slotCount() + "): ").withStyle(ChatFormatting.GRAY))
+            .append(Component.literal(formatSlotList(e.slots())).withStyle(ChatFormatting.WHITE));
+        msg.append(Component.literal("\n  Glow: ").withStyle(ChatFormatting.GRAY))
+            .append(Component.literal(Boolean.toString(e.glow()))
+                .withStyle(e.glow() ? ChatFormatting.YELLOW : ChatFormatting.DARK_GRAY))
+            .append(Component.literal("  |  Particle: ").withStyle(ChatFormatting.GRAY))
+            .append(Component.literal(e.particle().isEmpty() ? "(default)" : e.particle())
+                .withStyle(ChatFormatting.AQUA));
+        msg.append(Component.literal("\n  Name key: ").withStyle(ChatFormatting.GRAY))
+            .append(Component.literal(e.translationKey()).withStyle(ChatFormatting.DARK_AQUA));
+        String giveCmd = "/ygg skin give @s " + e.id() + " full";
+        String modeCmd = "/ygg skin mode " + e.id() + (whole ? " parts" : " whole");
+        msg.append(Component.literal("\n  "))
+            .append(clickChip(
+                Component.translatable("command.yggdrasil_origins.skin.catalog.give_full"),
+                ChatFormatting.GREEN, ClickEvent.Action.SUGGEST_COMMAND, giveCmd, Component.literal(giveCmd)))
+            .append(Component.literal(" "))
+            .append(clickChip(
+                Component.translatable(whole
+                    ? "command.yggdrasil_origins.skin.catalog.to_parts"
+                    : "command.yggdrasil_origins.skin.catalog.to_whole"),
+                whole ? ChatFormatting.GRAY : ChatFormatting.LIGHT_PURPLE,
+                ClickEvent.Action.RUN_COMMAND, modeCmd, Component.literal(modeCmd)));
+        source.sendSuccess(() -> msg, false);
+        return 1;
+    }
+
+    private static int createSkinBackup(CommandSourceStack source) {
+        SkinStorage.BackupResult res = SkinStorage.createBackup();
+        if (!res.success()) {
+            source.sendFailure(Component.translatable("command.yggdrasil_origins.skin.backup.failed", res.error()));
+            return 0;
+        }
+        String kb = String.format(Locale.ROOT, "%.1f KB", res.sizeBytes() / 1024.0);
+        String name = res.archivePath().getFileName().toString();
+        source.sendSuccess(() -> Component.translatable("command.yggdrasil_origins.skin.backup.done",
+            name, res.fileCount(), kb), true);
+        return Math.max(1, res.fileCount());
+    }
+
+    private static int showOfflineList(CommandSourceStack source, String playerQuery) {
+        Optional<SkinStorage.OfflineIdentity> resolved =
+            SkinStorage.resolveOfflinePlayer(source.getServer(), playerQuery);
+        if (resolved.isEmpty()) {
+            source.sendFailure(Component.translatable("command.yggdrasil_origins.skin.offline.not_found", playerQuery));
+            return 0;
+        }
+        SkinStorage.OfflineIdentity id = resolved.get();
+        ServerPlayer online = source.getServer().getPlayerList().getPlayer(id.uuid());
+        if (online != null) {
+            return showList(source, online);
+        }
+        Optional<SkinStorage.PlayerRecord> recOpt = SkinStorage.load(id.uuid());
+        Set<String> tokens = recOpt.map(SkinStorage.PlayerRecord::unlockedSkins).orElse(Set.of());
+        List<SkinCatalog.Entry> allEntries = SkinCatalog.all();
+        int completedSets = SkinUnlocks.countCompletedSets(tokens, allEntries);
+        int ownedPieces = SkinUnlocks.countOwnedPieces(tokens, allEntries);
+        int totalPieces = SkinUnlocks.countTotalPieces(allEntries);
+
+        MutableComponent msg = Component.translatable("command.yggdrasil_origins.skin.offline.list_header",
+            id.name(), id.uuid().toString(), completedSets, allEntries.size(), ownedPieces, totalPieces)
+            .withStyle(ChatFormatting.GOLD);
+        if (tokens.isEmpty()) {
+            msg.append(Component.literal("\n")).append(
+                Component.translatable("command.yggdrasil_origins.skin.list.none")
+                    .withStyle(ChatFormatting.GRAY));
+        } else {
+            int shown = 0;
+            for (String token : tokens) {
+                if (shown++ >= 25) {
+                    msg.append(Component.literal("\n  … +" + (tokens.size() - 25) + " more")
+                        .withStyle(ChatFormatting.DARK_GRAY));
+                    break;
+                }
+                msg.append(Component.literal("\n  • " + token).withStyle(ChatFormatting.AQUA));
+            }
+        }
+        source.sendSuccess(() -> msg, false);
+        return ownedPieces;
+    }
+
+    private static int offlineMutate(CommandSourceStack source, boolean grant, String playerQuery,
+                                     String target, String arg2, String arg3) {
+        Optional<SkinStorage.OfflineIdentity> resolvedPlayer =
+            SkinStorage.resolveOfflinePlayer(source.getServer(), playerQuery);
+        if (resolvedPlayer.isEmpty()) {
+            source.sendFailure(Component.translatable("command.yggdrasil_origins.skin.offline.not_found", playerQuery));
+            return 0;
+        }
+        SkinStorage.OfflineIdentity identity = resolvedPlayer.get();
+        ServerPlayer online = source.getServer().getPlayerList().getPlayer(identity.uuid());
+        if (online != null) {
+            return grant
+                ? unlockFlex(source, List.of(online), target, arg2, arg3)
+                : lockFlex(source, List.of(online), target, arg2, arg3);
+        }
+
+        Optional<ResolvedTarget> resolvedSkin = resolveFlex(target, arg2, arg3);
+        if (resolvedSkin.isEmpty()) {
+            String desc = target + (arg2 != null ? " " + arg2 : "") + (arg3 != null ? " " + arg3 : "");
+            source.sendFailure(Component.translatable("command.yggdrasil_origins.skin.unknown", desc));
+            return 0;
+        }
+        SkinCatalog.Entry entry = resolvedSkin.get().entry();
+        String mode = resolvedSkin.get().pieceMode().trim().toLowerCase(Locale.ROOT);
+        boolean fullMode = "full".equals(mode) || "set".equals(mode) || "all".equals(mode);
+        CosmeticSlot slot = null;
+        if (!fullMode) {
+            if (entry.isWholeSetOnly()) {
+                source.sendFailure(Component.translatable("command.yggdrasil_origins.skin.whole_only_no_pieces",
+                    Component.translatable(entry.translationKey()), entry.id()));
+                return 0;
+            }
+            slot = CosmeticSlot.parse(mode);
+            if (slot == null || !entry.hasSlot(slot)) {
+                source.sendFailure(Component.translatable("command.yggdrasil_origins.skin.slot_missing",
+                    mode, Component.translatable(entry.translationKey()), formatSlotList(entry.slots())));
+                return 0;
+            }
+        }
+
+        boolean changed = grant
+            ? SkinStorage.grantOffline(identity.uuid(), identity.name(), entry.id(), slot)
+            : SkinStorage.revokeOffline(identity.uuid(), identity.name(), entry.id(), slot);
+        String tokenDesc = entry.id() + (slot != null ? "@" + slot.key() : "");
+        source.sendSuccess(() -> Component.translatable(
+            grant ? "command.yggdrasil_origins.skin.offline.give_done"
+                  : "command.yggdrasil_origins.skin.offline.take_done",
+            tokenDesc, identity.name(), changed ? 1 : 0), true);
+        return changed ? 1 : 0;
+    }
+
+    // ---------------------------------------------------------------- Whole-Only mode commands
+
+    private static int setModeTwoArg(CommandSourceStack source, String skinId, String rawMode) {
+        Optional<SkinCatalog.Entry> entry = SkinCatalog.byId(skinId);
+        if (entry.isEmpty()) {
+            source.sendFailure(Component.translatable("command.yggdrasil_origins.skin.unknown", skinId));
+            return 0;
+        }
+        return applyMode(source, entry.get(), rawMode);
+    }
+
+    private static int setModeThreeArg(CommandSourceStack source, String origin, String variantToken, String rawMode) {
+        Optional<SkinCatalog.Entry> entry = resolveByOriginAndToken(origin, variantToken);
+        if (entry.isEmpty()) {
+            source.sendFailure(Component.translatable("command.yggdrasil_origins.skin.unknown",
+                origin + " " + variantToken));
+            return 0;
+        }
+        return applyMode(source, entry.get(), rawMode);
+    }
+
+    private static int applyMode(CommandSourceStack source, SkinCatalog.Entry entry, String rawMode) {
+        String clean = rawMode == null ? "" : rawMode.trim().toLowerCase(Locale.ROOT);
+        boolean wholeOnly;
+        if ("whole".equals(clean) || "full".equals(clean) || "locked".equals(clean) || "true".equals(clean)) {
+            wholeOnly = true;
+        } else if ("parts".equals(clean) || "pieces".equals(clean) || "mix".equals(clean) || "false".equals(clean)) {
+            wholeOnly = false;
+        } else {
+            source.sendFailure(Component.translatable("command.yggdrasil_origins.skin.mode.invalid", rawMode));
+            return 0;
+        }
+        StyleManager.setWholeSetOnlyMode(source.getServer(), entry.id(), wholeOnly);
+        source.sendSuccess(() -> Component.translatable(
+            wholeOnly ? "command.yggdrasil_origins.skin.mode.set_whole"
+                      : "command.yggdrasil_origins.skin.mode.set_parts",
+            Component.translatable(entry.translationKey()), entry.id()), true);
+        return 1;
+    }
+
+    private static int showWholeOnlyList(CommandSourceStack source) {
+        Set<String> wholeIds = SkinCatalog.effectiveWholeSetOnlyIds();
+        if (wholeIds.isEmpty()) {
+            source.sendSuccess(() -> Component.translatable("command.yggdrasil_origins.skin.mode.list_empty")
+                .withStyle(ChatFormatting.GRAY), false);
+            return 0;
+        }
+        MutableComponent msg = Component.translatable("command.yggdrasil_origins.skin.mode.list_header",
+            wholeIds.size()).withStyle(ChatFormatting.GOLD);
+        for (String id : wholeIds) {
+            SkinCatalog.Entry e = SkinCatalog.byId(id).orElse(null);
+            if (e == null) continue;
+            MutableComponent row = Component.literal("\n  ⛓ #" + e.index() + " ")
+                .withStyle(ChatFormatting.LIGHT_PURPLE)
+                .append(originName(e.origin())
+                    .withStyle(ChatFormatting.AQUA))
+                .append(Component.literal(" · ").withStyle(ChatFormatting.DARK_GRAY))
+                .append(Component.translatable(e.translationKey()).withStyle(e.rarity().chatColor()))
+                .append(Component.literal(" "));
+            row.append(clickChip(
+                Component.translatable("command.yggdrasil_origins.skin.catalog.to_parts"),
+                ChatFormatting.GREEN,
+                ClickEvent.Action.RUN_COMMAND,
+                "/ygg skin mode " + e.id() + " parts",
+                Component.literal("/ygg skin mode " + e.id() + " parts")));
+            msg.append(row);
+        }
+        source.sendSuccess(() -> msg, false);
+        return wholeIds.size();
+    }
+
+    // ---------------------------------------------------------------- Interactive Chat Catalog (zero memorization!)
+
+    private static int showCatalog(CommandSourceStack source, String requestedOrigin) {
+        String origin = requestedOrigin;
+        if (origin == null || origin.isBlank()) {
+            if (source.getEntity() instanceof ServerPlayer player) {
+                String cur = StyleManager.currentOriginPath(player);
+                if (!cur.isEmpty()) origin = cur;
+            }
+        }
+        if (origin == null || origin.isBlank() || "all".equalsIgnoreCase(origin)) {
+            MutableComponent msg = Component.translatable("command.yggdrasil_origins.skin.catalog.origins_header")
+                .withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD);
+            int idx = 0;
+            for (String o : SkinCatalog.origins()) {
+                msg.append(Component.literal(idx % 4 == 0 ? "\n  " : " "));
+                msg.append(clickChip(
+                    originName(o),
+                    ChatFormatting.AQUA,
+                    ClickEvent.Action.RUN_COMMAND,
+                    "/ygg skin catalog " + o,
+                    Component.literal("/ygg skin catalog " + o)));
+                idx++;
+            }
+            source.sendSuccess(() -> msg, false);
+            return SkinCatalog.origins().size();
+        }
+
+        List<SkinCatalog.Entry> entries = SkinCatalog.forOrigin(origin);
+        if (entries.isEmpty()) {
+            source.sendFailure(Component.translatable("command.yggdrasil_origins.skin.unknown_origin", origin));
+            return 0;
+        }
+        String cleanOrigin = SkinCatalog.originPathOf(origin);
+        MutableComponent msg = Component.translatable("command.yggdrasil_origins.skin.catalog.header",
+            originName(cleanOrigin))
+            .withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD)
+            .append(Component.literal(" "))
+            .append(clickChip(
+                Component.translatable("command.yggdrasil_origins.skin.catalog.all_origins"),
+                ChatFormatting.GRAY,
+                ClickEvent.Action.RUN_COMMAND,
+                "/ygg skin catalog all",
+                Component.literal("/ygg skin catalog all")));
+
+        for (SkinCatalog.Entry e : entries) {
+            boolean whole = e.isWholeSetOnly();
+            MutableComponent line = Component.literal("\n  #" + e.index() + " ")
+                .withStyle(ChatFormatting.WHITE)
+                .append(Component.literal("[").withStyle(ChatFormatting.DARK_GRAY))
+                .append(Component.translatable(e.rarity().translationKey()).withStyle(e.rarity().chatColor()))
+                .append(Component.literal("] ").withStyle(ChatFormatting.DARK_GRAY));
+            if (whole) {
+                line.append(Component.literal("[").withStyle(ChatFormatting.DARK_GRAY))
+                    .append(Component.translatable("gui.yggdrasil_origins.customise.whole_tag")
+                        .withStyle(ChatFormatting.LIGHT_PURPLE))
+                    .append(Component.literal("] ").withStyle(ChatFormatting.DARK_GRAY));
+            }
+            line.append(Component.translatable(e.translationKey())
+                .withStyle(e.isLegendary() ? ChatFormatting.GOLD : ChatFormatting.WHITE));
+
+            // Clickable action row under each set: [+Set] [+Next] [+Head] [+Back]... [Whole/Parts]
+            String baseCmd = "/ygg skin give @s " + cleanOrigin + " " + e.index() + " ";
+            line.append(Component.literal("\n    "));
+            line.append(clickChip(
+                Component.translatable("command.yggdrasil_origins.skin.catalog.give_full"),
+                ChatFormatting.GREEN,
+                ClickEvent.Action.SUGGEST_COMMAND,
+                baseCmd + "full",
+                Component.literal(baseCmd + "full")));
+            if (!whole && e.slotCount() > 1) {
+                line.append(Component.literal(" "));
+                line.append(clickChip(
+                    Component.translatable("command.yggdrasil_origins.skin.catalog.give_next"),
+                    ChatFormatting.YELLOW,
+                    ClickEvent.Action.SUGGEST_COMMAND,
+                    baseCmd + "next",
+                    Component.literal(baseCmd + "next")));
+                for (CosmeticSlot slot : e.slots()) {
+                    line.append(Component.literal(" "));
+                    line.append(clickChip(
+                        Component.literal("+").append(slotComponent(slot)),
+                        ChatFormatting.AQUA,
+                        ClickEvent.Action.SUGGEST_COMMAND,
+                        baseCmd + slot.key(),
+                        Component.literal(baseCmd + slot.key())));
+                }
+            }
+            line.append(Component.literal(" "));
+            String modeCmd = "/ygg skin mode " + cleanOrigin + " " + e.index() + (whole ? " parts" : " whole");
+            line.append(clickChip(
+                Component.translatable(whole
+                    ? "command.yggdrasil_origins.skin.catalog.to_parts"
+                    : "command.yggdrasil_origins.skin.catalog.to_whole"),
+                whole ? ChatFormatting.GRAY : ChatFormatting.LIGHT_PURPLE,
+                ClickEvent.Action.RUN_COMMAND,
+                modeCmd,
+                Component.literal(modeCmd)));
+            msg.append(line);
+        }
+
+        source.sendSuccess(() -> msg, false);
+        return entries.size();
+    }
+
+    // ---------------------------------------------------------------- equip handlers
+
     private static int equipStandard(CommandSourceStack source, Collection<ServerPlayer> targets) {
         for (ServerPlayer player : targets) {
             VisualStyle cur = StyleManager.read(player);
@@ -322,61 +1174,116 @@ public final class SkinCommands {
         return targets.size();
     }
 
-    private static int equipSkin(CommandSourceStack source, Collection<ServerPlayer> targets,
-                                 String target, Integer variant) {
-        Optional<SkinCatalog.Entry> entryOpt = resolveEntry(target, variant);
-        if (entryOpt.isEmpty()) {
-            source.sendFailure(Component.translatable("command.yggdrasil_origins.skin.unknown",
-                variant == null ? target : target + " #" + variant));
+    private static int equipResolved(CommandSourceStack source, Collection<ServerPlayer> targets,
+                                     String target, String arg2, String arg3) {
+        Optional<ResolvedTarget> resolved = resolveFlex(target, arg2, arg3);
+        if (resolved.isEmpty()) {
+            String desc = target + (arg2 != null ? " " + arg2 : "") + (arg3 != null ? " " + arg3 : "");
+            source.sendFailure(Component.translatable("command.yggdrasil_origins.skin.unknown", desc));
             return 0;
         }
-        SkinCatalog.Entry entry = entryOpt.get();
+        SkinCatalog.Entry entry = resolved.get().entry();
+        String mode = resolved.get().pieceMode().trim().toLowerCase(Locale.ROOT);
+        boolean fullMode = "full".equals(mode) || "set".equals(mode) || "all".equals(mode);
+        CosmeticSlot slot = fullMode ? null : CosmeticSlot.parse(mode);
+        if (!fullMode) {
+            if (entry.isWholeSetOnly()) {
+                source.sendFailure(Component.translatable("command.yggdrasil_origins.skin.whole_only_no_pieces",
+                    Component.translatable(entry.translationKey()), entry.id()));
+                return 0;
+            }
+            if (slot == null || !entry.hasSlot(slot)) {
+                source.sendFailure(Component.translatable("command.yggdrasil_origins.skin.slot_missing",
+                    mode, Component.translatable(entry.translationKey()), formatSlotList(entry.slots())));
+                return 0;
+            }
+        }
+
         int equipped = 0;
         for (ServerPlayer player : targets) {
-            if (!StyleManager.hasSkinUnlocked(player, entry.id())) {
-                source.sendFailure(Component.translatable("command.yggdrasil_origins.skin.equip.locked",
-                    player.getGameProfile().getName(), entry.id()));
-                continue;
-            }
             String curOrigin = StyleManager.currentOriginPath(player);
-            if (!curOrigin.isEmpty() && !curOrigin.equals(entry.origin())) {
+            if (curOrigin.isEmpty() || !curOrigin.equals(entry.origin())) {
                 source.sendFailure(Component.translatable("command.yggdrasil_origins.skin.equip.wrong_origin",
                     player.getGameProfile().getName(), entry.id(), entry.origin()));
                 continue;
             }
-            VisualStyle cur = StyleManager.read(player);
-            StyleManager.write(player, cur.withSkin(entry.id()));
-            equipped++;
+            if (fullMode) {
+                if (!StyleManager.hasSkinUnlocked(player, entry.id())) {
+                    source.sendFailure(Component.translatable("command.yggdrasil_origins.skin.equip.locked",
+                        player.getGameProfile().getName(), entry.id()));
+                    continue;
+                }
+                VisualStyle cur = StyleManager.read(player);
+                StyleManager.write(player, StyleManager.buildFullSetStyle(cur, entry));
+                equipped++;
+            } else {
+                if (!StyleManager.hasSlotUnlocked(player, entry.id(), slot)) {
+                    source.sendFailure(Component.translatable("command.yggdrasil_origins.skin.equip.locked",
+                        player.getGameProfile().getName(), entry.id() + "@" + slot.key()));
+                    continue;
+                }
+                VisualStyle cur = StyleManager.read(player);
+                // If player was wearing a Whole-Only set, clear it first before equipping an individual piece
+                for (CosmeticSlot s : CosmeticSlot.values()) {
+                    if (SkinCatalog.isWholeSetOnly(cur.slotSkin(s))) {
+                        cur = cur.withSkin("");
+                        break;
+                    }
+                }
+                StyleManager.write(player, cur.withSlot(slot, entry.id()));
+                equipped++;
+            }
         }
         if (equipped > 0) {
             int done = equipped;
-            source.sendSuccess(() -> Component.translatable("command.yggdrasil_origins.skin.equip.done",
-                Component.translatable(entry.translationKey()), done), true);
+            if (fullMode) {
+                source.sendSuccess(() -> Component.translatable("command.yggdrasil_origins.skin.equip.done",
+                    Component.translatable(entry.translationKey()), done), true);
+            } else {
+                CosmeticSlot eqSlot = slot;
+                source.sendSuccess(() -> Component.translatable("command.yggdrasil_origins.skin.equip.piece_done",
+                    slotComponent(eqSlot), Component.translatable(entry.translationKey()), done), true);
+            }
         }
         return equipped;
     }
 
+    // ---------------------------------------------------------------- list & notifications
+
     private static int showList(CommandSourceStack source, ServerPlayer player) {
-        Set<String> unlocked = StyleManager.unlockedSkins(player);
+        Set<String> tokens = StyleManager.unlockedSkins(player);
         VisualStyle worn = StyleManager.read(player);
         String origin = StyleManager.currentOriginPath(player);
-        MutableComponent msg = Component.translatable("command.yggdrasil_origins.skin.list.header",
-            player.getGameProfile().getName(), unlocked.size(), SkinCatalog.all().size())
+        List<SkinCatalog.Entry> allEntries = SkinCatalog.all();
+        int completedSets = SkinUnlocks.countCompletedSets(tokens, allEntries);
+        int ownedPieces = SkinUnlocks.countOwnedPieces(tokens, allEntries);
+        int totalPieces = SkinUnlocks.countTotalPieces(allEntries);
+
+        MutableComponent msg = Component.translatable("command.yggdrasil_origins.skin.list.header_pieces",
+            player.getGameProfile().getName(), completedSets, allEntries.size(), ownedPieces, totalPieces)
             .withStyle(ChatFormatting.GOLD);
+
+        SkinCatalog.Entry activeFullSet = detectActiveFullSet(worn, origin);
         Component activeName;
         if (!worn.hasSkin()) {
             activeName = Component.translatable("gui.yggdrasil_origins.customise.skin_standard");
-        } else if (!worn.skin().isEmpty()) {
-            activeName = SkinCatalog.byId(worn.skin())
-                .map(e -> (Component) Component.translatable(e.translationKey()))
-                .orElse(Component.literal(worn.skin()));
+        } else if (activeFullSet != null) {
+            MutableComponent fullName = Component.translatable(activeFullSet.translationKey())
+                .withStyle(activeFullSet.rarity().chatColor());
+            if (activeFullSet.isWholeSetOnly()) {
+                fullName.append(Component.literal(" [").withStyle(ChatFormatting.DARK_GRAY))
+                    .append(Component.translatable("gui.yggdrasil_origins.customise.whole_tag")
+                        .withStyle(ChatFormatting.LIGHT_PURPLE))
+                    .append(Component.literal("]").withStyle(ChatFormatting.DARK_GRAY));
+            }
+            activeName = fullName;
         } else {
             activeName = Component.translatable("gui.yggdrasil_origins.customise.skin_mixed");
         }
         msg.append(Component.literal("\n")).append(
             Component.translatable("command.yggdrasil_origins.skin.list.active", activeName)
                 .withStyle(ChatFormatting.AQUA));
-        if (worn.isMixedSlots()) {
+        if (worn.hasSkin() && activeFullSet == null) {
             for (CosmeticSlot slot : CosmeticSlot.values()) {
                 String sid = worn.slotSkin(slot);
                 if (sid.isEmpty()) continue;
@@ -384,13 +1291,12 @@ public final class SkinCommands {
                     .map(e -> (Component) Component.translatable(e.translationKey()).withStyle(e.rarity().chatColor()))
                     .orElse(Component.literal(sid).withStyle(ChatFormatting.WHITE));
                 msg.append(Component.literal("\n    "))
-                    .append(Component.translatable("gui.yggdrasil_origins.customise.zone." + slot.key())
-                        .withStyle(ChatFormatting.GRAY))
+                    .append(slotComponent(slot).withStyle(ChatFormatting.GRAY))
                     .append(Component.literal(": ").withStyle(ChatFormatting.DARK_GRAY))
                     .append(piece);
             }
         }
-        if (unlocked.isEmpty()) {
+        if (tokens.isEmpty()) {
             msg.append(Component.literal("\n")).append(
                 Component.translatable("command.yggdrasil_origins.skin.list.none")
                     .withStyle(ChatFormatting.GRAY));
@@ -399,29 +1305,54 @@ public final class SkinCommands {
             if (!ownOrigin.isEmpty()) {
                 msg.append(Component.literal("\n")).append(
                     Component.translatable("command.yggdrasil_origins.skin.list.for_origin",
-                        Component.translatable("origin.yggdrasil_origins." + origin + ".name"))
+                        originName(origin))
                         .withStyle(ChatFormatting.YELLOW));
                 for (SkinCatalog.Entry e : ownOrigin) {
-                    boolean has = unlocked.contains(e.id());
-                    MutableComponent line = Component.literal("\n  " + (has ? "✓ " : "🔒 ") + "#" + e.index() + " ")
-                        .withStyle(has ? ChatFormatting.GREEN : ChatFormatting.GRAY)
+                    boolean full = SkinUnlocks.hasFullSet(tokens, e.id());
+                    EnumSet<CosmeticSlot> ownedSlots = SkinUnlocks.ownedSlots(tokens, e.id());
+                    boolean partial = !full && !ownedSlots.isEmpty();
+                    String icon = full ? "✓ " : (partial ? "◐ " : "🔒 ");
+                    ChatFormatting stateCol = full ? ChatFormatting.GREEN : (partial ? ChatFormatting.AQUA : ChatFormatting.GRAY);
+                    MutableComponent line = Component.literal("\n  " + icon + "#" + e.index() + " ")
+                        .withStyle(stateCol)
                         .append(Component.literal("[").withStyle(ChatFormatting.DARK_GRAY))
-                        .append(Component.translatable(e.rarity().translationKey())
-                            .withStyle(e.rarity().chatColor()))
-                        .append(Component.literal("] ").withStyle(ChatFormatting.DARK_GRAY))
-                        .append(Component.translatable(e.translationKey())
-                            .withStyle(has ? (e.isLegendary() ? ChatFormatting.GOLD : ChatFormatting.WHITE) : ChatFormatting.GRAY))
-                        .append(Component.literal(" (" + e.id() + ")")
-                            .withStyle(ChatFormatting.DARK_GRAY));
+                        .append(Component.translatable(e.rarity().translationKey()).withStyle(e.rarity().chatColor()))
+                        .append(Component.literal("] ").withStyle(ChatFormatting.DARK_GRAY));
+                    if (e.isWholeSetOnly()) {
+                        line.append(Component.literal("[").withStyle(ChatFormatting.DARK_GRAY))
+                            .append(Component.translatable("gui.yggdrasil_origins.customise.whole_tag")
+                                .withStyle(ChatFormatting.LIGHT_PURPLE))
+                            .append(Component.literal("] ").withStyle(ChatFormatting.DARK_GRAY));
+                    }
+                    line.append(Component.translatable(e.translationKey())
+                        .withStyle(full ? (e.isLegendary() ? ChatFormatting.GOLD : ChatFormatting.WHITE)
+                            : (partial ? ChatFormatting.AQUA : ChatFormatting.GRAY)));
+                    if (partial) {
+                        line.append(Component.literal(" (" + ownedSlots.size() + "/" + e.slotCount() + ": ")
+                            .withStyle(ChatFormatting.GRAY));
+                        boolean first = true;
+                        for (CosmeticSlot s : e.slots()) {
+                            if (!first) line.append(Component.literal(" · ").withStyle(ChatFormatting.DARK_GRAY));
+                            first = false;
+                            boolean hasS = ownedSlots.contains(s);
+                            line.append(Component.literal(hasS ? "✓" : "×")
+                                .append(slotComponent(s))
+                                .withStyle(hasS ? ChatFormatting.GREEN : ChatFormatting.DARK_GRAY));
+                        }
+                        line.append(Component.literal(")").withStyle(ChatFormatting.GRAY));
+                    }
                     msg.append(line);
                 }
             }
-            long others = unlocked.stream()
-                .filter(id -> SkinCatalog.byId(id).map(e -> !e.origin().equals(origin)).orElse(false))
-                .count();
-            if (others > 0) {
+            int otherOriginsSets = 0;
+            for (SkinCatalog.Entry e : allEntries) {
+                if (!e.origin().equals(origin) && SkinUnlocks.hasAnyPiece(tokens, e.id())) {
+                    otherOriginsSets++;
+                }
+            }
+            if (otherOriginsSets > 0) {
                 msg.append(Component.literal("\n")).append(
-                    Component.translatable("command.yggdrasil_origins.skin.list.other_origins", others)
+                    Component.translatable("command.yggdrasil_origins.skin.list.other_origins", otherOriginsSets)
                         .withStyle(ChatFormatting.GRAY));
             }
         }
@@ -429,10 +1360,27 @@ public final class SkinCommands {
             msg.append(Component.literal("\n")).append(wardrobeOpenButton());
         }
         source.sendSuccess(() -> msg, false);
-        return unlocked.size();
+        return ownedPieces;
     }
 
-    private static void notifyUnlock(ServerPlayer player, SkinCatalog.Entry entry) {
+    private static SkinCatalog.Entry detectActiveFullSet(VisualStyle worn, String origin) {
+        if (worn == null || !worn.hasSkin()) return null;
+        for (SkinCatalog.Entry e : SkinCatalog.forOrigin(origin)) {
+            boolean matches = true;
+            for (CosmeticSlot slot : CosmeticSlot.values()) {
+                String actual = worn.slotSkin(slot);
+                if (e.hasSlot(slot)) {
+                    if (!e.id().equals(actual)) { matches = false; break; }
+                } else if (!actual.isEmpty()) {
+                    matches = false; break;
+                }
+            }
+            if (matches) return e;
+        }
+        return null;
+    }
+
+    static void notifyUnlock(ServerPlayer player, SkinCatalog.Entry entry) {
         MutableComponent rarityTag = Component.literal("[")
             .append(Component.translatable(entry.rarity().translationKey()))
             .append(Component.literal("] "))
@@ -440,11 +1388,64 @@ public final class SkinCommands {
         MutableComponent body = Component.empty()
             .append(rarityTag)
             .append(Component.translatable(
-                "command.yggdrasil_origins.skin.notify_one",
+                entry.isWholeSetOnly()
+                    ? "command.yggdrasil_origins.skin.notify_whole"
+                    : "command.yggdrasil_origins.skin.notify_one",
                 Component.translatable(entry.translationKey()),
-                Component.translatable("origin.yggdrasil_origins." + entry.origin() + ".name"))
+                originName(entry.origin()))
                 .withStyle(entry.isLegendary() ? ChatFormatting.GOLD : ChatFormatting.YELLOW));
         sendUnlockMessage(player, body, entry.isLegendary());
+    }
+
+    static void notifyPieceUnlock(ServerPlayer player, SkinCatalog.Entry entry,
+                                  StyleManager.PieceGrantResult res) {
+        MutableComponent rarityTag = Component.literal("[")
+            .append(Component.translatable(entry.rarity().translationKey()))
+            .append(Component.literal("] "))
+            .withStyle(entry.rarity().chatColor(), ChatFormatting.BOLD);
+        MutableComponent body = Component.empty()
+            .append(rarityTag)
+            .append(Component.translatable(
+                "command.yggdrasil_origins.skin.notify_piece",
+                slotComponent(res.slot()).withStyle(ChatFormatting.AQUA, ChatFormatting.BOLD),
+                Component.translatable(entry.translationKey()),
+                res.ownedCount(), res.totalCount())
+                .withStyle(entry.isLegendary() ? ChatFormatting.GOLD : ChatFormatting.YELLOW));
+        if (res.completedFullSet()) {
+            body.append(Component.literal("\n  ★ "))
+                .append(Component.translatable("command.yggdrasil_origins.skin.notify_set_completed",
+                    Component.translatable(entry.translationKey()))
+                    .withStyle(ChatFormatting.GREEN, ChatFormatting.BOLD));
+        }
+        sendUnlockMessage(player, body, res.completedFullSet() && entry.isLegendary());
+    }
+
+    private static MutableComponent originName(String originPath) {
+        String clean = SkinCatalog.originPathOf(originPath);
+        return org.origins_yggdrasil.yggdrasil_origins.clazz.ClassRegistry.INSTANCE.resolveOriginId(clean)
+            .map(id -> Component.translatable("origin." + id.getNamespace() + "." + id.getPath() + ".name"))
+            .orElseGet(() -> Component.translatable("origin.yggdrasil_origins." + clean + ".name"));
+    }
+
+    private static MutableComponent slotComponent(CosmeticSlot slot) {
+        return Component.translatable("gui.yggdrasil_origins.customise.zone." + slot.key());
+    }
+
+    private static String formatSlotList(Set<CosmeticSlot> slots) {
+        List<String> keys = new ArrayList<>(slots.size());
+        for (CosmeticSlot s : slots) keys.add(s.key());
+        return String.join(", ", keys);
+    }
+
+    private static MutableComponent clickChip(Component label, ChatFormatting color,
+                                              ClickEvent.Action action, String value, Component hover) {
+        return Component.literal("[")
+            .append(label)
+            .append(Component.literal("]"))
+            .withStyle(Style.EMPTY
+                .withColor(color)
+                .withClickEvent(new ClickEvent(action, value))
+                .withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT, hover)));
     }
 
     private static void sendUnlockMessage(ServerPlayer player, MutableComponent text) {
@@ -452,16 +1453,15 @@ public final class SkinCommands {
     }
 
     private static void sendUnlockMessage(ServerPlayer player, MutableComponent text, boolean legendary) {
-        MutableComponent full = text.withStyle(legendary ? ChatFormatting.GOLD : ChatFormatting.YELLOW)
+        MutableComponent full = Component.literal(legendary ? "★ " : "✦ ")
+            .withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD)
+            .append(text)
             .append(Component.literal(" "))
             .append(wardrobeOpenButton());
         player.sendSystemMessage(full);
-        if (legendary) {
-            player.playNotifySound(SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, SoundSource.PLAYERS, 0.70f, 1.05f);
-            player.playNotifySound(SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 0.80f, 1.25f);
-        } else {
-            player.playNotifySound(SoundEvents.AMETHYST_BLOCK_CHIME, SoundSource.PLAYERS, 0.72f, 1.18f);
-        }
+        player.playNotifySound(
+            legendary ? SoundEvents.UI_TOAST_CHALLENGE_COMPLETE : SoundEvents.PLAYER_LEVELUP,
+            SoundSource.PLAYERS, legendary ? 0.85f : 0.65f, legendary ? 1.05f : 1.35f);
     }
 
     private static MutableComponent wardrobeOpenButton() {
@@ -469,9 +1469,8 @@ public final class SkinCommands {
             .withStyle(Style.EMPTY
                 .withColor(ChatFormatting.AQUA)
                 .withUnderlined(true)
-                .withClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, "/ygg customise"))
+                .withClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, "/ygg skin gui"))
                 .withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT,
-                    Component.translatable("command.yggdrasil_origins.skin.notify_hover")
-                        .withStyle(ChatFormatting.GOLD))));
+                    Component.translatable("command.yggdrasil_origins.skin.notify_hover"))));
     }
 }

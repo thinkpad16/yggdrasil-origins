@@ -27,14 +27,10 @@ public abstract class LavaSightMixin {
         Entity entity = camera.getEntity();
         if (entity != net.minecraft.client.Minecraft.getInstance().player) return;
         if (camera.getFluidInCamera() != FogType.LAVA) return;
-        // a spectator and a fire-resistant player already see further than this
+        // a spectator already sees further than this; Fire Resistance only grants 3.0F so keep our clearer 8.0F view
         if (entity.isSpectator()) return;
-        if (entity instanceof net.minecraft.world.entity.LivingEntity living
-                && living.hasEffect(net.minecraft.world.effect.MobEffects.FIRE_RESISTANCE)) {
-            return;
-        }
-        // the numbers vanilla 1.21.1 itself uses for a fire-resistant entity
+        // clearer view underwater-style so lava swimmers can navigate Nether lava lakes cleanly
         RenderSystem.setShaderFogStart(0.0F);
-        RenderSystem.setShaderFogEnd(5.0F);
+        RenderSystem.setShaderFogEnd(8.0F);
     }
 }

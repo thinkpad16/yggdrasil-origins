@@ -11,10 +11,10 @@ ext.modNamespace = 'yggdrasil_origins'
 
 ext.dataDir = file("src/main/resources/data/${modNamespace}")
 ext.langDir = file("src/main/resources/assets/${modNamespace}/lang")
-ext.layerFile = file("src/main/resources/data/${modNamespace}/selection/class.json")
+ext.layerFile = file("src/main/resources/data/${modNamespace}/selection/origin.json")
 ext.layerDir = file("src/main/resources/data/${modNamespace}/selection")
 
-// All selection layers (class.json is the main one, path.json holds class variations).
+// All selection layers (origin.json is the main one, path.json holds specialization paths).
 ext.layerFiles = { ->
     return (layerDir.listFiles() ?: new File[0]).findAll { it.name.endsWith('.json') }.sort { it.name }
 }
@@ -129,7 +129,7 @@ tasks.register('newOrigin') {
         if (!id) throw new GradleException('Pass an id: ./gradlew newOrigin -Pid=paladin')
         if (!(id ==~ /[a-z0-9_]+/)) throw new GradleException("Invalid id \"${id}\": allowed: a-z, 0-9, _")
 
-        File originFile = new File(dataDir, "classes/${id}.json")
+        File originFile = new File(dataDir, "origins/${id}.json")
         if (originFile.exists()) throw new GradleException("Origin already exists: ${originFile}")
 
         String icon = project.findProperty('icon') ?: 'minecraft:player_head'
@@ -161,12 +161,16 @@ tasks.register('newOrigin') {
             impact : impact,
             powers : powerIds
         ])
-        logger.lifecycle("  + classes/${id}.json")
+        logger.lifecycle("  + origins/${id}.json")
 
         def layer = Json.read(layerFile)
         String fullId = "${modNamespace}:${id}"
-        if (!layer.origins.contains(fullId)) {
-            layer.origins << fullId
+        if (layer.entries == null) layer.entries = []
+        boolean alreadyPresent = layer.entries.any { entry ->
+            (entry instanceof Map && entry.id == fullId) || entry == fullId
+        }
+        if (!alreadyPresent) {
+            layer.entries << [id: fullId]
             Json.write(layerFile, layer)
             logger.lifecycle("  + ${layerFile.name}: added ${fullId}")
         }
@@ -174,6 +178,8 @@ tasks.register('newOrigin') {
         Map<String, String> keys = [:]
         keys["origin.${modNamespace}.${id}.name".toString()] = "TODO: name (${id})"
         keys["origin.${modNamespace}.${id}.description".toString()] = "TODO: description (${id})"
+        keys["origin.${modNamespace}.${id}.gives".toString()] = "TODO: gives (${id})"
+        keys["origin.${modNamespace}.${id}.pays".toString()] = "TODO: pays (${id})"
         powerIds.each { String pid ->
             String path = pid.substring(pid.indexOf(':') + 1)
             keys["power.${modNamespace}.${path}.name".toString()] = "TODO: name (${path})"
@@ -205,7 +211,7 @@ tasks.register('newPower') {
 
         String originId = project.findProperty('origin')
         if (originId) {
-            File originFile = new File(dataDir, "classes/${originId}.json")
+            File originFile = new File(dataDir, "origins/${originId}.json")
             if (!originFile.exists()) throw new GradleException("No such origin: ${originFile}")
             def origin = Json.read(originFile)
             if (origin.powers == null) origin.powers = []
@@ -213,7 +219,7 @@ tasks.register('newPower') {
             if (!origin.powers.contains(fullId)) {
                 origin.powers << fullId
                 Json.write(originFile, origin)
-                logger.lifecycle("  + classes/${originId}.json: added ${fullId}")
+                logger.lifecycle("  + origins/${originId}.json: added ${fullId}")
             }
         }
 
@@ -233,7 +239,7 @@ tasks.register('removeOrigin') {
         String id = project.findProperty('id')
         if (!id) throw new GradleException('Pass an id: ./gradlew removeOrigin -Pid=paladin')
 
-        File originFile = new File(dataDir, "classes/${id}.json")
+        File originFile = new File(dataDir, "origins/${id}.json")
         if (!originFile.exists()) throw new GradleException("No such origin: ${originFile}")
 
         // Powers of this origin that nobody else needs any more
@@ -266,16 +272,25 @@ tasks.register('removeOrigin') {
         }
 
         originFile.delete()
-        logger.lifecycle("  - classes/${id}.json")
+        logger.lifecycle("  - origins/${id}.json")
 
         def layer = Json.read(layerFile)
-        if (layer.origins.remove("${modNamespace}:${id}".toString())) {
-            Json.write(layerFile, layer)
-            logger.lifecycle("  - ${layerFile.name}: removed ${modNamespace}:${id}")
+        String fullId = "${modNamespace}:${id}".toString()
+        if (layer.entries instanceof List) {
+            int before = layer.entries.size()
+            layer.entries.removeAll { entry ->
+                (entry instanceof Map && entry.id == fullId) || entry == fullId
+            }
+            if (layer.entries.size() != before) {
+                Json.write(layerFile, layer)
+                logger.lifecycle("  - ${layerFile.name}: removed ${fullId}")
+            }
         }
 
         Set<String> dropKeys = ["origin.${modNamespace}.${id}.name".toString(),
-                                "origin.${modNamespace}.${id}.description".toString()] as Set
+                                "origin.${modNamespace}.${id}.description".toString(),
+                                "origin.${modNamespace}.${id}.gives".toString(),
+                                "origin.${modNamespace}.${id}.pays".toString()] as Set
         removedPowers.each {
             dropKeys << "power.${modNamespace}.${it}.name".toString()
             dropKeys << "power.${modNamespace}.${it}.description".toString()
@@ -505,6 +520,60 @@ tasks.register('checkOrigins') {
 
         powerFiles.each { File f -> visitNode(Json.read(f), f.name) }
 
+        // 3d. Skins catalog validation
+        Set<String> validRarities = ['common', 'uncommon', 'rare', 'epic', 'legendary'] as Set
+        Set<String> validSlots = ['head', 'torso', 'back', 'right_arm', 'left_arm'] as Set
+        Set<String> skinIds = [] as Set
+        File skinsCatalogFile = new File(dataDir, 'skins_catalog.json')
+        if (skinsCatalogFile.exists()) {
+            def catalog = Json.read(skinsCatalogFile)
+            if (!(catalog instanceof Map) || !(catalog.skins instanceof List)) {
+                errors << "skins_catalog.json: missing \"skins\" array"
+            } else {
+                catalog.skins.each { s ->
+                    if (!(s instanceof Map) || !(s.id instanceof String) || s.id.trim().isEmpty()) {
+                        errors << "skins_catalog.json: skin entry missing string \"id\""
+                        return
+                    }
+                    String sid = s.id.trim().toLowerCase()
+                    if (!skinIds.add(sid)) {
+                        errors << "skins_catalog.json: duplicate skin id \"${sid}\""
+                    }
+                    if (!(s.origin instanceof String) || !originIds.contains(s.origin.trim().toLowerCase())) {
+                        errors << "skins_catalog.json: skin \"${sid}\" points at missing origin \"${s.origin}\""
+                    }
+                    if (s.rarity != null && !validRarities.contains(s.rarity.toString().trim().toLowerCase())) {
+                        errors << "skins_catalog.json: skin \"${sid}\" has invalid rarity \"${s.rarity}\""
+                    }
+                    if (s.slots instanceof List) {
+                        s.slots.each { sl ->
+                            if (!validSlots.contains(sl.toString().trim().toLowerCase())) {
+                                errors << "skins_catalog.json: skin \"${sid}\" has invalid slot \"${sl}\""
+                            }
+                        }
+                    }
+                    // Verify matching 3D Blockbench model JSON and referenced texture assets exist
+                    File modelFile = file("src/main/resources/assets/${modNamespace}/visual_parts/${sid}.json")
+                    if (!modelFile.exists()) {
+                        errors << "skins_catalog.json: skin \"${sid}\" is missing 3D model assets/${modNamespace}/visual_parts/${sid}.json"
+                    } else {
+                        def model = Json.read(modelFile)
+                        if (model instanceof Map) {
+                            [model.texture, model.glow_texture].each { tex ->
+                                if (tex instanceof String && tex.contains(':')) {
+                                    def parts = tex.split(':', 2)
+                                    File texFile = file("src/main/resources/assets/${parts[0]}/${parts[1]}")
+                                    if (!texFile.exists()) {
+                                        errors << "visual_parts/${sid}.json: missing texture asset \"${tex}\""
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+
         // 4. Translations - in EVERY lang file
         Map<String, Map> langs = [:]
         langFiles().each { langs[it.name] = Json.read(it) as Map }
@@ -519,6 +588,9 @@ tasks.register('checkOrigins') {
             // the picker paints these two apart from the rest, so neither may go missing
             required << "origin.${modNamespace}.${it}.gives".toString()
             required << "origin.${modNamespace}.${it}.pays".toString()
+        }
+        skinIds.each {
+            required << "skin.${modNamespace}.${it}".toString()
         }
         powerFiles.each { File f ->
             def power = Json.read(f)
@@ -536,10 +608,19 @@ tasks.register('checkOrigins') {
             }
         }
 
+        // Cross-language 100% key parity across all shipped lang files
+        Set<String> unionKeys = [] as Set
+        langs.values().each { Map data -> unionKeys.addAll(data.keySet()) }
+
         langs.each { String name, Map data ->
             required.each { String key ->
                 if (!data.containsKey(key)) {
                     errors << "${name}: missing key ${key}"
+                }
+            }
+            unionKeys.each { String key ->
+                if (!data.containsKey(key)) {
+                    errors << "${name}: missing parity key ${key} (present in another lang file)"
                 }
             }
             data.each { String key, value ->
@@ -573,7 +654,7 @@ tasks.register('checkOrigins') {
         warnings.each { logger.lifecycle("  warning: " + it) }
 
         logger.lifecycle("checkOrigins: ${originIds.size()} origins, ${layerFiles().size()} layers, ${powerIds.size()} powers, " +
-            "${langs.size()} languages, ${known == null ? 0 : known.size()} known attributes - no errors" + (warnings.isEmpty() ? '' : ", warnings: ${warnings.size()}"))
+            "${skinIds.size()} skins, ${langs.size()} languages (${unionKeys.size()} keys), ${known == null ? 0 : known.size()} known attributes - no errors" + (warnings.isEmpty() ? '' : ", warnings: ${warnings.size()}"))
 
     }
 }

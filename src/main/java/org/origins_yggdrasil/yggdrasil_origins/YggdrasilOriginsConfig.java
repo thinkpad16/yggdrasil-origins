@@ -14,49 +14,114 @@ import java.util.ArrayList;
 import java.util.List;
 
 /**
- * Add-on config: {@code config/yggdrasil_origins.json}.
- * The file is created on first launch with default values.
+ * Complete feature-toggle and modpack-author configuration: {@code config/yggdrasil_origins.json}.
+ * <p>
+ * Every subsystem can be toggled individually on or off, and every server-side setting is re-read
+ * on {@code /reload} or {@code /ygg reload} (except {@code remove_vanilla_origins}, which registers
+ * a built-in datapack at startup).
  */
 public class YggdrasilOriginsConfig {
 
-    private static final Path PATH = FabricLoader.getInstance()
-        .getConfigDir()
-        .resolve(YggdrasilOrigins.MOD_ID + ".json");
+    private static Path configPath() {
+        return FabricLoader.getInstance()
+            .getConfigDir()
+            .resolve(YggdrasilOrigins.MOD_ID + ".json");
+    }
 
     private static final Gson GSON = new GsonBuilder()
         .setFieldNamingPolicy(FieldNamingPolicy.LOWER_CASE_WITH_UNDERSCORES)
         .setPrettyPrinting()
         .create();
 
-    /** Explanations inside the file itself - rewritten on every load. */
+    /** Inline documentation written into config/yggdrasil_origins.json on every load. */
     private static final String[] README = {
-        "remove_vanilla_origins: silences the default Origins layer. Only matters if Origins",
-        "  is still installed; without it the setting does nothing.",
-        "  Works through a built-in datapack, enabled by default. Origins files are not touched.",
-        "  Applies to NEW worlds; for an existing one run",
-        "  /datapack disable \"file/yggdrasil_origins:disable_vanilla_origins\" (or enable), then /reload.",
-        "  A server restart is required.",
-        "enable_visuals: class looks - height, build and small details (ears, fangs, horns).",
-        "  false - every player looks and collides exactly like vanilla Steve.",
-        "  The server value wins: it drives hitboxes and what is sent to clients.",
-        "enable_hud: ability bars above the hotbar. Purely client-side:",
-        "  toggle with /ygghud if another interface mod draws over them.",
-        "show_active_marks: compact status pills in the HUD showing active conditional buffs and curses.",
-        "  Purely client-side: toggle with /ygghud marks.",
-        "enable_particles: subtle ambient elemental particles around visual parts (3rd person / other players).",
-        "  Purely client-side: toggle with /yggparticles.",
-        "disabled_origins: classes to hide from the picker, e.g. [\"yggdrasil_origins:orc\"].",
-        "  Re-read on /reload, no restart needed.",
-        "grace_seconds: how long a player is warded right after picking an origin or respawning.",
-        "  An undead who chooses at noon, or respawns into daylight, would otherwise burn before",
-        "  they could move. During the grace the racial curse is off - and so is the gift that",
-        "  comes with it, exactly like the ward gem. 0 switches the grace off entirely."
+        "=== CORE SYSTEMS (server-authoritative, re-read on /reload) ===",
+        "enable_powers: master toggle for all origin/path gameplay powers (attributes, passives, procs).",
+        "  Set false for cosmetic/roleplay-only origins.",
+        "enable_selection_prompt: auto-open the origin/path picker on first join and respawn.",
+        "enable_paths_layer: enable the specialization path layer (yggdrasil_origins:path).",
+        "enable_wardrobe: enable the 5-slot Dota-style Customisation Wardrobe (Step 3, K key, /ygg customise).",
+        "enable_skins: enable unlockable 3D Blockbench custom skins (equipping, rendering, /ygg skin).",
+        "enable_piece_by_piece_unlocks: allow unlocking & mixing individual slot pieces (skin@slot).",
+        "  When false, skins are granted and equipped as complete sets only.",
+        "enable_whole_only_sets: enforce indivisible Whole-Only sets (whole_set_only / /ygg skin mode).",
+        "  When false, even Whole-Only sets can be mixed piece by piece.",
+        "unlock_all_skins_by_default: treat every catalog skin as unlocked for all players (creative/sandbox).",
+        "unlock_skins_in_creative: allow players in Creative mode to preview & equip every catalog skin freely",
+        "  without altering their real Survival unlocks.",
+        "survival_skin_rewards: automatic cosmetic piece/set unlocks from vanilla Advancements & Boss kills.",
+        "  Values: \"singleplayer\" (default: ON in solo/LAN worlds, OFF on dedicated servers), \"always\", or \"off\".",
+        "enable_external_skin_storage: persist unlocks & per-origin loadouts in <server_root>/yggdrasil_skins/",
+        "  so player cosmetics survive seasonal world resets.",
+        "enable_skin_audit_log: write skin unlock/equip/mode audit entries to yggdrasil_skins/skins.log.",
+        "enable_datapack_skins: load & sync custom skins from datapacks (data/<ns>/skins/*.json & skins_catalog.json).",
+        "",
+        "=== PHYSICS & POWER SUBSYSTEMS (server-authoritative, synced to clients) ===",
+        "enable_lava_walking: crisp surface collision for apoli:walk_on_fluid (lava & water).",
+        "enable_lava_swimming: 3D water-like swimming & lava immunity for apoli:lava_born.",
+        "enable_lava_sight: clear underwater-style vision inside lava for apoli:lava_born.sight.",
+        "enable_night_vision_dimming: partial night vision brightness scaling (apoli:night_vision.strength).",
+        "enable_wounded_glow: wounded-enemy outline highlight (apoli:entity_glow).",
+        "enable_ambient_particles_server: server-side switch allowing ambient origin & skin particles.",
+        "",
+        "=== VISUALS, BODY SCALING & CLIENT UI ===",
+        "enable_visuals: server master switch for origin looks & body proportions (false = vanilla Steve for all).",
+        "enable_body_scaling: scale player model & matching hitbox height/width (false = vanilla hitbox + 3D parts).",
+        "enable_visual_parts: draw built-in origin 3D parts (ears, horns, tails, wings, etc.).",
+        "enable_first_person_parts: draw arm cosmetics & claws on first-person hands.",
+        "show_visuals: personal client switch (/yggvisuals); never overrides server hitboxes.",
+        "enable_hud: personal client ability cooldown/resource bars (/ygghud).",
+        "enable_particles: personal client ambient particles (/yggparticles).",
+        "show_condition_badges: display [When: ...] condition badges on conditional powers in the Picker & My Origin.",
+        "",
+        "=== ITEMS, ONBOARDING & COMPATIBILITY ===",
+        "remove_vanilla_origins: silence default Origins mod origins if Origins is installed (requires restart).",
+        "enable_class_orb: allow right-clicking yggdrasil_origins:class_orb to reset origin & reopen picker.",
+        "enable_ward_items: allow drinking yggdrasil_origins:warding_draught for temporary curse suppression.",
+        "grace_seconds: temporary warding grace (0..600s) after picking an origin or respawning. 0 = off.",
+        "auto_assign_origin: optional origin ID (e.g. \"yggdrasil_origins:human\") auto-assigned on join.",
+        "admin_permission_level: OP permission level (0..4, default 2) required for admin /ygg commands.",
+        "",
+        "=== MODDER & MODPACK AUTHOR CONTROLS (re-read on /reload) ===",
+        "disable_built_in_origins: hide all built-in yggdrasil_origins:* origins/paths (for total-conversion datapacks).",
+        "disable_built_in_skins: skip built-in yggdrasil_origins skins and load datapack skins only.",
+        "disabled_layers: selection layer IDs to disable, e.g. [\"yggdrasil_origins:path\"].",
+        "disabled_origins: origin/path IDs to hide from the picker, e.g. [\"yggdrasil_origins:orc\"].",
+        "disabled_powers: power IDs to disable globally, e.g. [\"yggdrasil_origins:tiefling_lava_walker\"].",
+        "disabled_skins: skin IDs to hide from catalog & wardrobe, e.g. [\"elf_11_crown\"].",
+        "debug_logging: emit verbose datapack/power loading diagnostics to the server log."
     };
 
     public String[] readme = README;
 
-    public boolean removeVanillaOrigins = true;
+    // --- Core systems ---
+    public boolean enablePowers = true;
+    public boolean enableSelectionPrompt = true;
+    public boolean enablePathsLayer = true;
+    public boolean enableWardrobe = true;
+    public boolean enableSkins = true;
+    public boolean enablePieceByPieceUnlocks = true;
+    public boolean enableWholeOnlySets = true;
+    public boolean unlockAllSkinsByDefault = false;
+    public boolean unlockSkinsInCreative = true;
+    public String survivalSkinRewards = "singleplayer";
+    public boolean enableExternalSkinStorage = true;
+    public boolean enableSkinAuditLog = true;
+    public boolean enableDatapackSkins = true;
+
+    // --- Physics & power subsystems ---
+    public boolean enableLavaWalking = true;
+    public boolean enableLavaSwimming = true;
+    public boolean enableLavaSight = true;
+    public boolean enableNightVisionDimming = true;
+    public boolean enableWoundedGlow = true;
+    public boolean enableAmbientParticlesServer = true;
+
+    // --- Visuals, scaling & client UI ---
     public boolean enableVisuals = true;
+    public boolean enableBodyScaling = true;
+    public boolean enableVisualParts = true;
+    public boolean enableFirstPersonParts = true;
     /**
      * The player's own switch for seeing class looks on this client. Separate from
      * {@code enableVisuals}: in singleplayer and LAN the client and the server share this
@@ -64,48 +129,86 @@ public class YggdrasilOriginsConfig {
      */
     public boolean showVisuals = true;
     public boolean enableHud = true;
-    public boolean showActiveMarks = true;
     public boolean enableParticles = true;
-    public List<String> disabledOrigins = new ArrayList<>();
+    public boolean showConditionBadges = true;
+
+    // --- Items, onboarding & compatibility ---
+    public boolean removeVanillaOrigins = true;
+    public boolean enableClassOrb = true;
+    public boolean enableWardItems = true;
     public int graceSeconds = 30;
+    public String autoAssignOrigin = "";
+    public int adminPermissionLevel = 2;
+
+    // --- Modder & modpack author controls ---
+    public boolean disableBuiltInOrigins = false;
+    public boolean disableBuiltInSkins = false;
+    public List<String> disabledLayers = new ArrayList<>();
+    public List<String> disabledOrigins = new ArrayList<>();
+    public List<String> disabledPowers = new ArrayList<>();
+    public List<String> disabledSkins = new ArrayList<>();
+    public boolean debugLogging = false;
 
     public static YggdrasilOriginsConfig load() {
-
         YggdrasilOriginsConfig config = new YggdrasilOriginsConfig();
+        Path path = configPath();
 
-        if (Files.exists(PATH)) {
-            try (BufferedReader reader = Files.newBufferedReader(PATH, StandardCharsets.UTF_8)) {
+        if (Files.exists(path)) {
+            try (BufferedReader reader = Files.newBufferedReader(path, StandardCharsets.UTF_8)) {
                 YggdrasilOriginsConfig read = GSON.fromJson(reader, YggdrasilOriginsConfig.class);
                 if (read != null) {
                     config = read;
                 }
             } catch (Exception e) {
                 // A broken file is never rewritten, so one stray comma cannot wipe the settings.
-                YggdrasilOrigins.LOGGER.error("Could not read {}: {}. Falling back to defaults.", PATH, e.toString());
+                YggdrasilOrigins.LOGGER.error("Could not read {}: {}. Falling back to defaults.", path, e.toString());
                 return new YggdrasilOriginsConfig();
             }
         }
 
-        if (config.disabledOrigins == null) {
-            config.disabledOrigins = new ArrayList<>();
-        }
+        if (config.disabledLayers == null) config.disabledLayers = new ArrayList<>();
+        if (config.disabledOrigins == null) config.disabledOrigins = new ArrayList<>();
+        if (config.disabledPowers == null) config.disabledPowers = new ArrayList<>();
+        if (config.disabledSkins == null) config.disabledSkins = new ArrayList<>();
+        if (config.autoAssignOrigin == null) config.autoAssignOrigin = "";
+        config.autoAssignOrigin = config.autoAssignOrigin.trim();
+        config.survivalSkinRewards = normalizeRewardMode(config.survivalSkinRewards);
         config.graceSeconds = Math.max(0, Math.min(600, config.graceSeconds));
+        config.adminPermissionLevel = Math.max(0, Math.min(4, config.adminPermissionLevel));
         config.readme = README;
         config.save();
 
         return config;
-
     }
 
-    /** Public: the client toggles looks right in the game. */
+    private static String normalizeRewardMode(String raw) {
+        if (raw == null) return "singleplayer";
+        return switch (raw.trim().toLowerCase(java.util.Locale.ROOT)) {
+            case "always", "on", "true", "all" -> "always";
+            case "off", "false", "none", "disabled" -> "off";
+            default -> "singleplayer";
+        };
+    }
+
+    /** True when advancement/boss skin progression rewards should fire on {@code server}. */
+    public boolean survivalSkinRewardsActive(net.minecraft.server.MinecraftServer server) {
+        if (!enableSkins) return false;
+        String mode = normalizeRewardMode(survivalSkinRewards);
+        if ("always".equals(mode)) return true;
+        if ("singleplayer".equals(mode)) return server != null && !server.isDedicatedServer();
+        return false;
+    }
+
+    /** Public: the client toggles personal settings right in the game. */
     public void save() {
+        Path path = configPath();
         try {
-            Files.createDirectories(PATH.getParent());
-            try (BufferedWriter writer = Files.newBufferedWriter(PATH, StandardCharsets.UTF_8)) {
+            Files.createDirectories(path.getParent());
+            try (BufferedWriter writer = Files.newBufferedWriter(path, StandardCharsets.UTF_8)) {
                 GSON.toJson(this, writer);
             }
         } catch (Exception e) {
-            YggdrasilOrigins.LOGGER.error("Could not write {}: {}", PATH, e.toString());
+            YggdrasilOrigins.LOGGER.error("Could not write {}: {}", path, e.toString());
         }
     }
 }

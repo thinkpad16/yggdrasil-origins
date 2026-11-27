@@ -49,7 +49,7 @@ public final class CustomVisualModels implements SimpleSynchronousResourceReload
     private static final ResourceLocation FABRIC_ID =
         ResourceLocation.fromNamespaceAndPath(YggdrasilOrigins.MOD_ID, "custom_visual_models");
 
-    private Map<String, CustomPart> models = Map.of();
+    private volatile Map<String, CustomPart> models = Map.of();
 
     private CustomVisualModels() { }
 
@@ -139,7 +139,8 @@ public final class CustomVisualModels implements SimpleSynchronousResourceReload
 
     public record CustomPart(String id, VisualPart.Anchor anchor, HiddenBy hiddenBy, String animation,
                              boolean glow, boolean fullBright, boolean skinColored, boolean detail,
-                             float tintStrength, ResourceLocation texture, ResourceLocation glowTexture,
+                             boolean wholeSetOnly, String particle, float tintStrength,
+                             ResourceLocation texture, ResourceLocation glowTexture,
                              List<BakedGroup> groups, EnumSet<CosmeticSlot> slots,
                              float preferredPreviewYaw) {
 
@@ -194,6 +195,8 @@ public final class CustomVisualModels implements SimpleSynchronousResourceReload
         boolean fullBright = bool(json, "full_bright", false);
         boolean skinColored = bool(json, "skin_colored", false);
         boolean detail = bool(json, "detail", false);
+        boolean wholeSetOnly = bool(json, "whole_set_only", false) || bool(json, "indivisible", false);
+        String particle = str(json, "particle", "").trim().toLowerCase(Locale.ROOT);
         float tintStrength = Mth.clamp(flt(json, "tint_strength", fullBright ? 1.0F : 0.5F), 0.0F, 1.0F);
 
         ResourceLocation texture = ResourceLocation.tryParse(
@@ -255,7 +258,7 @@ public final class CustomVisualModels implements SimpleSynchronousResourceReload
         }
 
         return new CustomPart(id, anchor, hiddenBy, animation, glow, fullBright, skinColored,
-            detail, tintStrength, texture, glowTexture, immutableGroups, slots, preferredYaw);
+            detail, wholeSetOnly, particle, tintStrength, texture, glowTexture, immutableGroups, slots, preferredYaw);
     }
 
     /** Infers TORSO (body front) vs BACK for legacy BODY-anchored groups without an explicit JSON {@code slot}. */

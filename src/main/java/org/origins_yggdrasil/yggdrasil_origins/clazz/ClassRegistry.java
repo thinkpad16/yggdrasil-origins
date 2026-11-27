@@ -2,6 +2,7 @@ package org.origins_yggdrasil.yggdrasil_origins.clazz;
 
 import com.google.gson.Gson;
 import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import net.fabricmc.fabric.api.resource.IdentifiableResourceReloadListener;
 import net.minecraft.resources.ResourceLocation;
@@ -10,6 +11,8 @@ import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.server.packs.resources.ResourceManagerReloadListener;
 import org.origins_yggdrasil.yggdrasil_origins.YggdrasilOrigins;
 import org.origins_yggdrasil.yggdrasil_origins.power.PowerEngine;
+import org.origins_yggdrasil.yggdrasil_origins.visual.SkinCatalog;
+import org.origins_yggdrasil.yggdrasil_origins.visual.VisualProfile;
 
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
@@ -23,14 +26,15 @@ import java.util.Optional;
 import java.util.Set;
 
 /**
- * Our own registry of origins and selection layers - no Origins mod involved.
- * Data is read from any datapack:
+ * Our own registry of origins, selection layers, powers, and skin catalog - no Origins mod involved.
+ * 100% datapack-driven across any namespace:
  * <pre>
- *   data/&lt;namespace&gt;/origins/&lt;id&gt;.json      {"icon": {...}, "impact": 0..3, "order": N, "powers": [...]}
- *   data/&lt;namespace&gt;/selection/&lt;layer&gt;.json  {"order": N, "required": true, "default": "...",
- *                                              "entries": [{"id": "...", "requires": "..."}]}
+ *   data/&lt;ns&gt;/powers/&lt;id&gt;.json           Apoli/Yggdrasil power JSON (full power engine)
+ *   data/&lt;ns&gt;/origins/&lt;id&gt;.json          Origin/path definition (supports "replace": false merging &amp; "remove_powers")
+ *   data/&lt;ns&gt;/selection/&lt;layer&gt;.json     Selection layer (merges across datapacks by default; supports "replace": true &amp; "remove")
+ *   data/&lt;ns&gt;/skins_catalog.json         Batch skin catalog (supports "replace": true, "skins", "remove")
+ *   data/&lt;ns&gt;/skins/&lt;id&gt;.json            Individual skin definition/patch (rarity, slots, whole_set_only, particle, name_key)
  * </pre>
- * Powers keep the Apoli JSON shape: we do not rewrite the format, our engine runs it.
  */
 public final class ClassRegistry implements IdentifiableResourceReloadListener, ResourceManagerReloadListener {
 
@@ -40,16 +44,15 @@ public final class ClassRegistry implements IdentifiableResourceReloadListener, 
         ResourceLocation.fromNamespaceAndPath(YggdrasilOrigins.MOD_ID, "origins");
 
     public record Def(ResourceLocation id, ResourceLocation icon, int impact, int order,
-                      List<ResourceLocation> powers,
-                      org.origins_yggdrasil.yggdrasil_origins.visual.VisualProfile visual) { }
+                      List<ResourceLocation> powers, VisualProfile visual) { }
 
     public record Entry(ResourceLocation id, Optional<ResourceLocation> requires) { }
 
     public record Layer(ResourceLocation id, int order, boolean required,
                         Optional<ResourceLocation> defaultId, List<Entry> entries) { }
 
-    private Map<ResourceLocation, Def> defs = Map.of();
-    private List<Layer> layers = List.of();
+    private volatile Map<ResourceLocation, Def> defs = Map.of();
+    private volatile List<Layer> layers = List.of();
 
     private ClassRegistry() { }
 
@@ -58,32 +61,59 @@ public final class ClassRegistry implements IdentifiableResourceReloadListener, 
     }
 
     public List<Layer> layers() {
-        return layers;
+        var cfg = YggdrasilOrigins.config();
+        if (cfg.enablePathsLayer && cfg.disabledLayers.isEmpty()) return layers;
+        Set<String> disabled = Set.copyOf(cfg.disabledLayers);
+        String pathLayer = YggdrasilOrigins.MOD_ID + ":path";
+        List<Layer> filtered = new ArrayList<>(layers.size());
+        for (Layer layer : layers) {
+            String idStr = layer.id().toString();
+            if (!cfg.enablePathsLayer && pathLayer.equals(idStr)) continue;
+            if (disabled.contains(idStr)) continue;
+            filtered.add(layer);
+        }
+        return List.copyOf(filtered);
     }
 
     /** Powers with "hidden": true - granted by the engine, hidden from the picker. */
-    private Set<ResourceLocation> hiddenPowers = Set.of();
+    private volatile Set<ResourceLocation> hiddenPowers = Set.of();
 
     /**
      * Whether a power helps the player (+1), costs him (-1) or is neither (0), worked out from
      * the power's own data rather than from its text, so the picker can colour it and never
      * disagree with what the engine actually does.
      */
-    private Map<ResourceLocation, Integer> powerSense = Map.of();
+    private volatile Map<ResourceLocation, Integer> powerSense = Map.of();
+    /** Compact primary condition badge key per power (e.g. {@code "night"}, {@code "sun"}), or empty. */
+    private volatile Map<ResourceLocation, String> powerConditions = Map.of();
 
     public Optional<Def> def(ResourceLocation id) {
         return Optional.ofNullable(defs.get(id));
     }
 
     public Optional<Layer> layer(ResourceLocation id) {
-        return layers.stream().filter(layer -> layer.id().equals(id)).findFirst();
+        return layers().stream().filter(layer -> layer.id().equals(id)).findFirst();
+    }
+
+    /** Finds the full {@code namespace:path} of an origin/def matching a short path (e.g. {@code "elf"}). */
+    public Optional<ResourceLocation> resolveOriginId(String originPath) {
+        if (originPath == null || originPath.isBlank()) return Optional.empty();
+        String clean = SkinCatalog.originPathOf(originPath);
+        ResourceLocation own = ResourceLocation.fromNamespaceAndPath(YggdrasilOrigins.MOD_ID, clean);
+        if (defs.containsKey(own)) return Optional.of(own);
+        for (ResourceLocation id : defs.keySet()) {
+            if (id.getPath().equals(clean)) return Optional.of(id);
+        }
+        return Optional.empty();
     }
 
     /** Classes of a layer available given choices in other layers and the config. */
     public List<Def> available(Layer layer, Map<String, String> chosen) {
-        Set<String> disabled = Set.copyOf(YggdrasilOrigins.config().disabledOrigins);
+        var cfg = YggdrasilOrigins.config();
+        Set<String> disabled = Set.copyOf(cfg.disabledOrigins);
         List<Def> out = new ArrayList<>();
         for (Entry entry : layer.entries()) {
+            if (cfg.disableBuiltInOrigins && YggdrasilOrigins.MOD_ID.equals(entry.id().getNamespace())) continue;
             if (disabled.contains(entry.id().toString())) continue;
             if (entry.requires().isPresent() && !chosen.containsValue(entry.requires().get().toString())) continue;
             def(entry.id()).ifPresent(out::add);
@@ -124,74 +154,173 @@ public final class ClassRegistry implements IdentifiableResourceReloadListener, 
         hiddenPowers = Set.copyOf(readHidden);
 
         Map<ResourceLocation, Integer> readSense = new LinkedHashMap<>();
-        powerJsons.forEach((id, json) -> readSense.put(id, PowerSense.of(json)));
+        Map<ResourceLocation, String> readConds = new LinkedHashMap<>();
+        powerJsons.forEach((id, json) -> {
+            readSense.put(id, PowerSense.of(json));
+            String condTag = PowerSense.conditionTag(json);
+            if (!condTag.isEmpty()) readConds.put(id, condTag);
+        });
         powerSense = Map.copyOf(readSense);
+        powerConditions = Map.copyOf(readConds);
 
         Map<ResourceLocation, Def> readDefs = new LinkedHashMap<>();
         List<Layer> readLayers = new ArrayList<>();
         int brokenPowers = 0;
 
-        for (Map.Entry<ResourceLocation, Resource> found
-                : manager.listResources("origins", id -> id.getPath().endsWith(".json")).entrySet()) {
+        // Origins & paths: stack-aware so datapacks can replace completely (default) OR patch with "replace": false
+        for (Map.Entry<ResourceLocation, List<Resource>> found
+                : manager.listResourceStacks("origins", id -> id.getPath().endsWith(".json")).entrySet()) {
             ResourceLocation file = found.getKey();
             ResourceLocation id = trim(file, "origins/");
-            try (InputStreamReader reader = new InputStreamReader(found.getValue().open(), StandardCharsets.UTF_8)) {
-                JsonObject json = GSON.fromJson(reader, JsonObject.class);
-                ResourceLocation icon = ResourceLocation.parse(json.has("icon")
-                    ? json.getAsJsonObject("icon").get("id").getAsString()
-                    : "minecraft:player_head");
-                int impact = json.has("impact") ? json.get("impact").getAsInt() : 0;
-                int order = json.has("order") ? json.get("order").getAsInt() : 0;
-                List<ResourceLocation> powers = new ArrayList<>();
-                if (json.has("powers")) {
-                    for (var element : json.getAsJsonArray("powers")) {
-                        ResourceLocation power = ResourceLocation.parse(element.getAsString());
-                        if (!PowerEngine.INSTANCE.hasData(power)) {
-                            YggdrasilOrigins.LOGGER.error("Origin {}: power {} is missing from the data", id, power);
-                            brokenPowers++;
-                            continue;
-                        }
-                        powers.add(power);
+            ResourceLocation icon = ResourceLocation.parse("minecraft:player_head");
+            int impact = 0;
+            int order = 0;
+            Set<ResourceLocation> powers = new LinkedHashSet<>();
+            VisualProfile visual = VisualProfile.NONE;
+            boolean loadedAny = false;
+
+            for (Resource resource : found.getValue()) {
+                try (InputStreamReader reader = new InputStreamReader(resource.open(), StandardCharsets.UTF_8)) {
+                    JsonObject json = GSON.fromJson(reader, JsonObject.class);
+                    if (json == null) continue;
+                    boolean replace = !loadedAny
+                        || !json.has("replace")
+                        || json.get("replace").getAsBoolean();
+                    if (replace) {
+                        icon = ResourceLocation.parse("minecraft:player_head");
+                        impact = 0;
+                        order = 0;
+                        powers.clear();
+                        visual = VisualProfile.NONE;
                     }
+                    if (json.has("icon")) {
+                        JsonElement iconEl = json.get("icon");
+                        String rawIcon = null;
+                        if (iconEl.isJsonObject() && iconEl.getAsJsonObject().has("id")) {
+                            rawIcon = iconEl.getAsJsonObject().get("id").getAsString();
+                        } else if (iconEl.isJsonPrimitive()) {
+                            rawIcon = iconEl.getAsString();
+                        }
+                        ResourceLocation parsedIcon = rawIcon == null ? null : ResourceLocation.tryParse(rawIcon);
+                        if (parsedIcon != null) {
+                            icon = parsedIcon;
+                        } else if (rawIcon != null) {
+                            YggdrasilOrigins.LOGGER.warn("Origin {}: invalid icon id '{}', using default", id, rawIcon);
+                        }
+                    }
+                    if (json.has("impact")) impact = json.get("impact").getAsInt();
+                    if (json.has("order")) order = json.get("order").getAsInt();
+                    if (json.has("powers") && json.get("powers").isJsonArray()) {
+                        for (JsonElement element : json.getAsJsonArray("powers")) {
+                            if (!element.isJsonPrimitive()) continue;
+                            ResourceLocation power = ResourceLocation.tryParse(element.getAsString());
+                            if (power == null || !PowerEngine.INSTANCE.hasData(power)) {
+                                YggdrasilOrigins.LOGGER.error("Origin {}: power {} is missing from the data",
+                                    id, element.getAsString());
+                                brokenPowers++;
+                                continue;
+                            }
+                            powers.add(power);
+                        }
+                    }
+                    if (json.has("remove_powers") && json.get("remove_powers").isJsonArray()) {
+                        for (JsonElement element : json.getAsJsonArray("remove_powers")) {
+                            ResourceLocation rem = ResourceLocation.tryParse(element.getAsString());
+                            if (rem != null) powers.remove(rem);
+                        }
+                    }
+                    if (json.has("visual") && json.get("visual").isJsonObject()) {
+                        VisualProfile parsedVisual = VisualProfile.parse(json.getAsJsonObject("visual"));
+                        visual = replace ? parsedVisual : visual.merge(parsedVisual);
+                    }
+                    loadedAny = true;
+                } catch (Exception e) {
+                    YggdrasilOrigins.LOGGER.error("Could not read class {}: {}", file, e.toString());
                 }
-                var visual = org.origins_yggdrasil.yggdrasil_origins.visual.VisualProfile.parse(
-                    json.has("visual") ? json.getAsJsonObject("visual") : null);
+            }
+            if (loadedAny) {
                 readDefs.put(id, new Def(id, icon, impact, order, List.copyOf(powers), visual));
-            } catch (Exception e) {
-                YggdrasilOrigins.LOGGER.error("Could not read class {}: {}", file, e.toString());
             }
         }
 
-        for (Map.Entry<ResourceLocation, Resource> found
-                : manager.listResources("selection", id -> id.getPath().endsWith(".json")).entrySet()) {
+        // Selection layers: merge across datapack stacks by default ("replace": false) so any pack can
+        // add/remove origins or paths without overwriting built-in entries.
+        for (Map.Entry<ResourceLocation, List<Resource>> found
+                : manager.listResourceStacks("selection", id -> id.getPath().endsWith(".json")).entrySet()) {
             ResourceLocation file = found.getKey();
             ResourceLocation id = trim(file, "selection/");
-            try (InputStreamReader reader = new InputStreamReader(found.getValue().open(), StandardCharsets.UTF_8)) {
-                JsonObject json = GSON.fromJson(reader, JsonObject.class);
-                int order = json.has("order") ? json.get("order").getAsInt() : 0;
-                boolean required = !json.has("required") || json.get("required").getAsBoolean();
-                Optional<ResourceLocation> defaultId = json.has("default")
-                    ? Optional.of(ResourceLocation.parse(json.get("default").getAsString()))
-                    : Optional.empty();
-                List<Entry> entries = new ArrayList<>();
-                JsonArray array = json.has("entries") ? json.getAsJsonArray("entries") : new JsonArray();
-                for (var element : array) {
-                    JsonObject row = element.getAsJsonObject();
-                    ResourceLocation classId = ResourceLocation.parse(row.get("id").getAsString());
-                    Optional<ResourceLocation> requires = row.has("requires")
-                        ? Optional.of(ResourceLocation.parse(row.get("requires").getAsString()))
-                        : Optional.empty();
-                    entries.add(new Entry(classId, requires));
+            int order = 0;
+            boolean required = true;
+            Optional<ResourceLocation> defaultId = Optional.empty();
+            Map<ResourceLocation, Entry> mergedEntries = new LinkedHashMap<>();
+            boolean loadedAny = false;
+
+            for (Resource resource : found.getValue()) {
+                try (InputStreamReader reader = new InputStreamReader(resource.open(), StandardCharsets.UTF_8)) {
+                    JsonObject json = GSON.fromJson(reader, JsonObject.class);
+                    if (json == null) continue;
+                    boolean replace = json.has("replace") && json.get("replace").getAsBoolean();
+                    if (replace) {
+                        mergedEntries.clear();
+                        defaultId = Optional.empty();
+                    }
+                    if (json.has("order")) order = json.get("order").getAsInt();
+                    if (json.has("required")) required = json.get("required").getAsBoolean();
+                    if (json.has("default")) {
+                        JsonElement defEl = json.get("default");
+                        if (defEl.isJsonNull()) {
+                            defaultId = Optional.empty();
+                        } else if (defEl.isJsonPrimitive() && !defEl.getAsString().isBlank()) {
+                            ResourceLocation parsedDef = ResourceLocation.tryParse(defEl.getAsString());
+                            if (parsedDef != null) defaultId = Optional.of(parsedDef);
+                        }
+                    }
+                    if (json.has("entries") && json.get("entries").isJsonArray()) {
+                        for (JsonElement element : json.getAsJsonArray("entries")) {
+                            if (element.isJsonPrimitive()) {
+                                ResourceLocation classId = ResourceLocation.tryParse(element.getAsString());
+                                if (classId != null) mergedEntries.put(classId, new Entry(classId, Optional.empty()));
+                            } else if (element.isJsonObject()) {
+                                JsonObject row = element.getAsJsonObject();
+                                if (!row.has("id") || !row.get("id").isJsonPrimitive()) continue;
+                                ResourceLocation classId = ResourceLocation.tryParse(row.get("id").getAsString());
+                                if (classId == null) continue;
+                                Optional<ResourceLocation> requires = row.has("requires")
+                                    && row.get("requires").isJsonPrimitive()
+                                    && !row.get("requires").getAsString().isBlank()
+                                    ? Optional.ofNullable(ResourceLocation.tryParse(row.get("requires").getAsString()))
+                                    : Optional.empty();
+                                mergedEntries.put(classId, new Entry(classId, requires));
+                            }
+                        }
+                    }
+                    if (json.has("remove") && json.get("remove").isJsonArray()) {
+                        for (JsonElement element : json.getAsJsonArray("remove")) {
+                            if (!element.isJsonPrimitive()) continue;
+                            ResourceLocation rem = ResourceLocation.tryParse(element.getAsString());
+                            if (rem != null) mergedEntries.remove(rem);
+                        }
+                    }
+                    loadedAny = true;
+                } catch (Exception e) {
+                    YggdrasilOrigins.LOGGER.error("Could not read selection layer {}: {}", file, e.toString());
                 }
-                readLayers.add(new Layer(id, order, required, defaultId, List.copyOf(entries)));
-            } catch (Exception e) {
-                YggdrasilOrigins.LOGGER.error("Could not read selection layer {}: {}", file, e.toString());
+            }
+            if (loadedAny) {
+                readLayers.add(new Layer(id, order, required, defaultId, List.copyOf(mergedEntries.values())));
             }
         }
 
         readLayers.sort(Comparator.comparingInt(Layer::order).thenComparing(layer -> layer.id().toString()));
         defs = Map.copyOf(readDefs);
         layers = List.copyOf(readLayers);
+
+        // Reload datapack-driven skin catalog (data/<ns>/skins_catalog.json + data/<ns>/skins/*.json)
+        SkinCatalog.reload(manager);
+
+        org.origins_yggdrasil.yggdrasil_origins.api.YggdrasilEvents.DATA_RELOADED.invoker()
+            .onDataReloaded(defs.size(), layers.size(), PowerEngine.INSTANCE.supportedCount(),
+                SkinCatalog.allIds().size());
 
         // one info line per load - everything else only when something is wrong
         YggdrasilOrigins.LOGGER.info("Loaded: {} origins, {} layers, {} powers",
@@ -229,14 +358,30 @@ public final class ClassRegistry implements IdentifiableResourceReloadListener, 
      */
     private final Map<Map<String, String>, String> layersJson = new java.util.concurrent.ConcurrentHashMap<>();
 
+    /** Clears cached picker layer JSON snapshots (call after live config reloads). */
+    public void invalidateSnapshotCache() {
+        layersJson.clear();
+    }
+
+    /** Returns all raw loaded layers unfiltered by config (used by /ygg doctor validation). */
+    public List<Layer> allLoadedLayers() {
+        return layers;
+    }
+
     /** Client snapshot: everything the picker and customisation wardrobe need. */
     public String snapshot(Map<String, String> chosen, Map<String, Boolean> flags,
                            Map<String, Float> numbers) {
-        return snapshot(chosen, flags, numbers, Set.of());
+        return snapshot(chosen, flags, numbers, Set.of(), Set.of());
     }
 
     public String snapshot(Map<String, String> chosen, Map<String, Boolean> flags,
                            Map<String, Float> numbers, Set<String> unlockedSkins) {
+        return snapshot(chosen, flags, numbers, unlockedSkins, Set.of());
+    }
+
+    public String snapshot(Map<String, String> chosen, Map<String, Boolean> flags,
+                           Map<String, Float> numbers, Set<String> unlockedSkins,
+                           Set<String> wholeOnlySkins) {
         String layersPart = layersJson.get(chosen);
         if (layersPart == null) {
             layersPart = GSON.toJson(layersArray(chosen));
@@ -252,16 +397,19 @@ public final class ClassRegistry implements IdentifiableResourceReloadListener, 
         numbers.forEach(numbersJson::addProperty);
         JsonArray skinsJson = new JsonArray();
         if (unlockedSkins != null) unlockedSkins.forEach(skinsJson::add);
+        JsonArray wholeJson = new JsonArray();
+        if (wholeOnlySkins != null) wholeOnlySkins.forEach(wholeJson::add);
         return "{\"layers\":" + layersPart
             + ",\"chosen\":" + GSON.toJson(chosenJson)
             + ",\"flags\":" + GSON.toJson(flagsJson)
             + ",\"numbers\":" + GSON.toJson(numbersJson)
-            + ",\"unlocked_skins\":" + GSON.toJson(skinsJson) + "}";
+            + ",\"unlocked_skins\":" + GSON.toJson(skinsJson)
+            + ",\"whole_only_skins\":" + GSON.toJson(wholeJson) + "}";
     }
 
     private JsonArray layersArray(Map<String, String> chosen) {
         JsonArray layerArray = new JsonArray();
-        for (Layer layer : layers) {
+        for (Layer layer : layers()) {
             JsonObject layerJson = new JsonObject();
             layerJson.addProperty("id", layer.id().toString());
             layerJson.addProperty("required", layer.required());
@@ -278,6 +426,8 @@ public final class ClassRegistry implements IdentifiableResourceReloadListener, 
                         JsonObject powerJson = new JsonObject();
                         powerJson.addProperty("id", power.toString());
                         powerJson.addProperty("sense", powerSense.getOrDefault(power, 0));
+                        String condTag = powerConditions.getOrDefault(power, "");
+                        if (!condTag.isEmpty()) powerJson.addProperty("cond", condTag);
                         powerArray.add(powerJson);
                     });
                 defJson.add("powers", powerArray);

@@ -1,635 +1,659 @@
 # Yggdrasil Origins
 
-A class and origin system for Minecraft **1.21.1**, Fabric.
+A standalone, 100% data-driven **Origins, Specialization Paths, Power Engine, and Dota-2-Style 3D Cosmetic Wardrobe** mod for **Minecraft 1.21.1 (Fabric)**.
 
-Origins is **not required**: the choice, its storage, the picker screen, the commands and the
-power engine are all ours. Abilities are plain JSON data; the mod reads them, grants them and
-runs them itself.
+Neither Origins nor Apoli is required: selection layers, persistent storage, the picker & encyclopedia GUI, the 5-slot cosmetic wardrobe, commands, fluid physics, and the power execution engine are all built in. **Every subsystem can be toggled individually via config or extended/replaced entirely via datapacks and resource packs — no Java required.**
 
-## What it needs
+---
 
-| Mod | What for |
-|---|---|
-| `fabric-api` | events, networking, resources, data attachments — **the only hard dependency** |
-| RPG stack (`spell_power`, `spell_engine`, `mrpg_lib`, `attributes_ld`, `combat_roll`, `ranged_weapon_api`, `critical_strike`) | **soft** (`suggests`): attributes of other systems — magic school power, proc chances, rolls, bows. If a mod is absent its modifiers are skipped and the rest of the class still works |
+## Table of Contents
 
-Origins and Apoli are not needed at all. If Origins is still installed the mod leaves it alone
-and a built-in datapack silences its default origins.
+1. [Dependencies & Compatibility](#dependencies--compatibility)
+2. [Feature Overview](#feature-overview)
+3. [Controls & Keybindings](#controls--keybindings)
+4. [Commands Reference](#commands-reference)
+5. [Configuration (`config/yggdrasil_origins.json`)](#configuration-configyggdrasil_originsjson)
+6. [Server Deployment & Administration Guide](#server-deployment--administration-guide)
+7. [100% Datapack & Resource Pack Guide](#100-datapack--resource-pack-guide)
+8. [Java Modder & Addon Developer API Guide](#java-modder--addon-developer-api-guide)
+9. [Power Engine Reference](#power-engine-reference)
+10. [RPG Series Soft-Dependency Attributes](#rpg-series-soft-dependency-attributes)
+11. [Localization & Translation](#localization--translation)
+12. [Project Layout, Validation & Release Building](#project-layout-validation--release-building)
 
-There is no external attribute the mod breaks without. Swim speed
-(`yggdrasil_origins:swim_speed`) is **deliberately not a real attribute**: the player attribute
-supplier is built once at startup, and if another mod touches it before our registration runs,
-the attribute simply would not exist on the player (which is exactly what happened next to the
-RPG stack — the value vanished because of load order). The engine computes the
-multiplier itself and `SwimSpeedMixin` applies it: from the engine on the server, from a synced
-number on the client so movement does not stutter. The data format is unchanged — powers still
-use the same id.
+---
 
-## Core principle
+## Dependencies & Compatibility
 
-**Almost nothing needs Java.** Classes, selection layers and abilities are JSON; the Java side
-is a thin shell: a data registry, choice storage, packets, the screen, the commands and the
-engine that executes the data.
-
-## Layout
-
-```
-src/main/resources/
-  fabric.mod.json
-  assets/yggdrasil_origins/
-    icon.png                           mod icon
-    lang/*.json                        every player-facing string (en_us, uk_ua)
-    textures/entity/visual_parts.png   built-in origin visual parts atlas
-    textures/visual_parts/*.png        custom 3D Blockbench skin textures & _glow emissives
-    textures/gui/impact/*.png          impact tier icons
-    visual_parts/*.json                266 unlockable 3D Blockbench skin models (incl. 25 Legendary sets)
-  data/yggdrasil_origins/
-    classes/*.json                     classes: {"icon": {...}, "impact": 0..3, "order": N,
-                                                "powers": [...], "visual": {...}}
-    selection/*.json                   layers: {"order": N, "required": true, "default": "...",
-                                                "entries": [{"id": "...", "requires": "<class>"}]}
-    powers/*.json                      abilities (Apoli-shaped JSON)
-    skins_catalog.json                 shared catalog of all 266 skins, origins, glow flags & rarities
-    recipe/class_orb.json              the respec orb recipe
-    tags/{item,block}/*.json           our own tags
-
-src/main/java/.../
-  clazz/ClassRegistry.java             reads classes/ and selection/ from any datapack
-  clazz/ClassManager.java              stores the choice, grants powers, pushes picker & wardrobe
-  power/PowerEngine.java               the ability engine
-  power/{Actions,Conditions,DamageConditions,PowerState,HudSync}.java
-  visual/{CosmeticSlot,SkinCatalog,SkinCommands,SkinStorage,StyleManager,VisualPart,VisualProfile,VisualStyle,VisualSource}.java
-  mixin/*.java                         only into vanilla, never into other mods
-src/client/java/.../
-  client/ClientClasses.java            client snapshot of registry & unlocked skins
-  client/ClientHud.java                ability cooldown/resource bars & active conditional pills
-  client/gui/ClassSelectScreen.java    picker, "My Origin" hub (L), and All-Origins encyclopedia
-  client/gui/CustomiseScreen.java      Dota-style 5-slot cosmetic wardrobe (K / /ygg customise)
-  client/render/CustomVisualModels.java 3D Blockbench model loader & per-slot renderer
-  client/render/{VisualParts*,FirstPersonParts,AmbientParticles}.java
-```
-
-Any datapack can add its own classes: drop
-`data/<your_namespace>/classes/<id>.json` and add an entry to `selection/class.json`.
-
-## Checklist before a server launch
-
-1. **`/ygg doctor`** must answer "No problems found". Classes rely on attributes from seven
-   third-party mods (`attributes_ld`, `spell_power`, `spell_engine`, `mrpg_lib`, `combat_roll`,
-   `ranged_weapon_api`, `critical_strike`). If one is removed, or renames an attribute in an
-   update, part of the abilities **silently stops working** while the tooltip still promises the
-   bonus. The command names both the attribute and the affected classes. The same goes into the
-   log as a single line at startup — but only when there is a problem.
-2. **If Origins is installed**, keep the datapack `yggdrasil_origins:disable_vanilla_origins`
-   enabled (it is by default), otherwise players are asked about their origin twice.
-3. **The "My Class" key is L.** Not O: in Origins the O key is already "view origin" and one
-   press would open two screens. It is rebindable, and `/yggclass` does the same.
-4. **The class orb is craftable**: 4 gold ingots + an eye of ender. That is a free respec for
-   anyone with gold. If you do not want that, override
-   `data/yggdrasil_origins/recipe/class_orb.json` with a datapack, or remove it with CraftTweaker.
-5. **Ability bars** are toggled by the player with `/ygghud`, class looks with `/yggvisuals`.
-   Neither concerns the server; nothing needs reloading.
-6. **`/ygg stats`** shows how players are spread across classes — the most useful number for
-   balancing a live server; **`/ygg perf`** shows what the engine costs per tick.
-
-Note: Apoli, if installed, will read our power files, because they sit in the usual
-`data/<namespace>/powers/` folder. They are all written with `apoli:*` types, so they parse
-cleanly and simply stay unused — no effect on the game or the log.
-
-## Commands
-
-```
-/ygg gui [player]                                       open origin & path selection (+ Step 3 Customisation)
-/ygg customise [player]  (alias: /ygg look)             open standalone wardrobe (no Back button)
-/ygg skin gui                                           open standalone wardrobe for yourself
-/ygg skin list [player]                                 list unlocked skins and active 5-slot loadout
-/ygg skin unlock <player> <skin_id | <origin> <1..11>>  unlock one Full Set & all its slot elements (OP)
-/ygg skin unlock <player> origin <origin>               unlock all sets of an origin (OP)
-/ygg skin unlock <player> rarity <common..legendary>    unlock all sets of a rarity tier (OP)
-/ygg skin unlock <player> legendary | all               unlock all 25 Legendary sets or all 266 skins (OP)
-/ygg skin lock <player> <skin_id | origin | legendary | all>  revoke unlocked skin(s) (OP)
-/ygg skin equip <player> <standard | skin_id | <origin> <1..11>>  equip a skin (OP)
-/ygg set <player> <layer> <class>                       set a class (OP)
-/ygg clear <player>                                     clear the choice (OP)
-/ygg get <player>                                       what the player has chosen (OP)
-/ygg has <player> <class>                               does the player have that class (OP)
-/ygg random <player> [layer]                            pick a random available class (OP)
-/ygg powers <player>                                    list the granted abilities (OP)
-/ygg give <player>                                      hand out a class orb (OP)
-/ygg cooldowns <player> clear                           reset all ability cooldowns and resources (OP)
-/ygg stats                                              class spread among online players (OP)
-/ygg doctor                                             health report: missing attributes, broken data (OP)
-/ygg perf [reset]                                       engine cost per tick (OP)
-/ygg debug <player>                                     ask the engine directly about one player (OP)
-/ygg list                                               how many classes and layers were read
-/yggclass                                               "My Origin" hub & encyclopedia (client, key L)
-/yggcustomise                                           standalone wardrobe shortcut (client, key K)
-/yggvisuals [on|off]                                    class looks on this client
-/ygghud [on|off]                                        ability bars on this client
-```
-
-Wherever `<player>` appears, **any target** is accepted: a name (`Tester` — the case where
-another mod substitutes `{player}`), `@s`, `@p`, `@a`, `@r` and filtered selectors
-(`@a[team=red,limit=5]`). The command runs for **every** matched player and the return code is a
-count: players for `set`/`clear`/`give`, matches for `has`, abilities for `powers`. That makes
-them useful inside `execute store result score …` and `execute if`.
-
-The choice lives in player data (Fabric Data Attachment) and survives death. Powers are granted
-from the source `yggdrasil_origins:class`, so `/reload` and class changes re-grant them cleanly
-without piling anything up.
-
-## Balance
-
-### Impact tiers
-
-Every origin carries an impact tier, and it matches the **actual sum of its numbers** rather
-than an impression:
-
-| tier | origins | swing | net |
-|---|---|---|---|
-| 0 — none | human | 0 | 0 |
-| 1 — low | halfling, molfar, serpentfolk, mavka | 2.3 | −0.3 |
-| 2 — medium | elf, angel, berehynia, kharakternyk, nichnytsia, tiefling | 3.3 | −0.5 |
-| 3 — high | dwarf, blazing, half-giant, undead, vodianyk, rusalka, horyn, povitrulia, zaliznyak, orc, werewolf, dragonborn | 3.8–4.7 | −0.8 |
-
-"Swing" is the sum of every attribute change by absolute value; "net" is pluses minus minuses.
-**No origin has a positive net**: risks outweigh the gain everywhere, and the tier only says how
-strongly a class changes the game, not how much stronger it is. The higher the tier, the larger
-the swing — and the more a mistake costs.
-
-Paths are a separate, much smaller layer: there gain and cost are balanced to roughly zero, so a
-path is a trade rather than free growth.
-
-Rule of thumb when editing: **the downside has to hit the currency the class plays with.**
-Nerfing heavy weapons for a mage, or a negative `knockback_resistance`, is decoration, not a cost.
-
-### Human
-
-The first entry in the class layer is **Human**: zero abilities, zero attribute changes, zero
-visual parts. Exactly a vanilla player, the way "No Path" works in the path layer. It has no
-paths of its own, so after choosing it the path screen **does not open**: a layer left with a
-single option that is also the default fills itself in, instead of making the player press a
-button on a one-row screen. The same now applies to the other classes without paths (angel,
-vodianyk, mavka, rusalka, halfling, dragonborn).
-
-### Item, potion and block mechanics
-
-These rest **only on vanilla items and the mod's own tags** (`data/yggdrasil_origins/tags/`), so
-everything is edited in one place.
-
-| origin | mechanic | cost |
+| Mod | Requirement | Purpose |
 |---|---|---|
-| undead | carrion (rotten flesh, spider eyes, poisonous potatoes) does not poison and feeds +50% | any normal food feeds −35% |
-| blazing | 30% chance to get a **finished ingot** instead of iron/gold/copper ore | beneficial potions last −35% |
-| undine | beneficial potions last +40% | harmful effects last +40% too |
-| orc | raw meat and fish do not poison, feed +40% and grant strength for 8 s | cooked food feeds −25% |
-| geonite | stone, deepslate, tuff, basalt and netherrack break **by hand** | mining speed −12% |
-| halfling | beneficial potions last **twice as long** | and are one level weaker |
+| `fabricloader` & `minecraft 1.21.1` | **Required** | Core runtime (Java 21) |
+| `fabric-api` | **Required** | Events, networking, resource reload listeners, data attachments |
+| RPG Series Stack (`spell_power`, `spell_engine`, `mrpg_lib`, `attributes_ld`, `combat_roll`, `ranged_weapon_api`, `critical_strike`) | **Optional (`suggests`)** | Extended RPG attributes (magic schools, procs, combat rolls, weapon classes, bows, crits). If absent, missing attribute modifiers are skipped cleanly and the mod still boots and runs all vanilla powers. |
+| `origins` / `apoli` | **Not required** | If Origins is still installed, Yggdrasil Origins ships a built-in datapack (`yggdrasil_origins:disable_vanilla_origins`, enabled by default) to silence vanilla Origins layers so players are not prompted twice. |
 
-## The power engine
+All mixins target **vanilla Minecraft classes only**, never third-party mods.
 
-The mod is **self-contained**: `depends` holds only `fabricloader`, `minecraft` and `fabric-api`.
-Neither Origins nor Apoli is needed to play or to build.
+---
 
-### What the engine supports
+## Feature Overview
 
-| group | types |
-|---|---|
-| attributes | `attribute`, `conditioned_attribute`, `multiple` |
-| passives | `night_vision`, `invisibility`, `effect_immunity`, `fire_immunity`, `walk_on_fluid`, `ignore_water`, `entity_glow`, `disable_regen` |
-| periodic and state | `action_over_time`, `burn`, `cooldown`, `resource` |
-| combat | `action_when_hit`, `attacker_action_when_hit`, `target_action_on_hit`, `prevent_death`, `modify_damage_taken`, `modify_damage_dealt`, `modify_projectile_damage` |
-| items and world | `restrict_armor`, `prevent_item_use`, `modify_food`, `modify_status_effect_duration`, `modify_status_effect_amplifier`, `modify_exhaustion`, `modify_harvest`, `action_on_block_break` |
-| actions | `sequence`, `random_chance`, `heal`, `damage`, `apply_effect`, `clear_effect`, `play_sound`, `gain_air`, `give`, `random_teleport`, `spawn_entity`, `trigger_cooldown`, `change_resource`, `set_resource` |
-| conditions | 29 entity conditions (light, sun, fire, snow, rain, thunder, submersion, dimension, health, fall distance, movement, sneaking, sprinting, swimming, effects, item in slot, block underfoot, entities and blocks in radius, time of day, cooldown, resource), item ones (`ingredient`, `empty`, `armor_value`), block ones (`in_tag`), damage sources (`type`, `projectile`, `fire`, `in_tag`, `explosive`, `from_falling`, `bypasses_armor`) and hit targets — all with `inverted` |
+### 1. 25 Built-In Origins & 51 Specialization Paths (76 Total Definitions, 335 Powers)
+- **Two layered selection steps** (`yggdrasil_origins:origin` -> `yggdrasil_origins:path`, plus optional Step 3 Customisation):
+  - **Human** is a pure vanilla baseline (0 powers, 0 hitbox/visual changes).
+  - **24 fantasy & folklore origins** spanning Impact Tiers `0` (None), `1` (Low), `2` (Medium), and `3` (High), including **Tiefling** (now with crisp lava walking, 3D lava swimming, lava immunity, and lava sight), **Blazing**, **Elf**, **Dwarf**, **Werewolf**, **Undead**, **Angel-Blooded**, **Vodianyk**, **Mavka**, **Rusalka**, **Horyn**, **Povitrulia**, **Berehynia**, **Zaliznyak**, **Kharakternyk**, **Molfar**, **Orc**, **Halfling**, **Dragonborn**, **Half-Giant**, **Serpentfolk**, **Amberborn**, **Lisovyk**, and **Mara**.
+  - **51 specialization paths** tied to their parent origins via `"requires"`, plus neutral **No Path** (`yggdrasil_origins:path_free`).
+- **Automatic Condition Badges in Picker & My Origin (`L`):**
+  - Every ability card displays its polarity badge (`+` gain, `-` cost, `~` mixed/trade-off) alongside an automatically detected **condition pill** (e.g., `When: Night`, `When: Sunlight`, `When: In water`, `When: Allies nearby`, `When: Alone`, `When: Low HP`, `When: Offhand shield`, etc.) parsed straight from the power's Apoli condition JSON — working automatically for datapack powers too.
+  - In **My Origin (`L`)**, conditional powers currently active on your character also display a live pulsing **`ACTIVE`** badge.
 
-Where Fabric events do not reach (damage amount, food, effects, exhaustion, harvesting, natural
-regeneration, fluid physics) there are **our own mixins into Minecraft** — never into other mods.
+### 2. Crisp Fluid Walking & Full 3D Lava Swimming Physics
+- **`apoli:walk_on_fluid` (`LiquidBlockMixin`):** Places collision flush with the true fluid surface height for both source blocks (`~0.907`, strictly above `8/9`) and flowing slopes (`amount 1..7`). Players stand dry on top without half-sinking or lava slowdown, step effortlessly onto solid shore blocks, hold **Shift** to dive cleanly into the fluid, and press **Space** while submerged to pop cleanly back onto the surface.
+- **`apoli:lava_born` (`EntityLavaMixin`, `ClientLavaSwimMixin`, `SwimSpeedMixin`, `LavaSightMixin`):**
+  - Full water-equivalent 3D swimming in lava: horizontal swimming pose via **Ctrl+W** or double-tap **W**, 3D camera-pitch steering, **Space** to climb, **Shift** to dive, shore-ledge hop-out, configurable `"speed"` multiplier, clear underwater-style lava vision (`"sight": true`), and optional `"lava_immune": true` preventing lava damage and lava ignition.
 
-### Decisions baked into the engine
+### 3. Dota-2-Style 5-Slot 3D Cosmetic Wardrobe & Skin Progression
+- **266 built-in 3D Blockbench cosmetic sets** across all 25 origins, organized into **5 rarity tiers**: `Common`, `Uncommon`, `Rare`, `Epic`, and **25 bespoke 5-slot emissive `Legendary` sets** (one per origin).
+- **5 granular cosmetic slots + Full Sets & Colours:**
+  - `Full Sets`, `Head`, `Body (Front)`, `Back`, `Right Arm`, `Left Arm`, and `Colours` (hotkey **`K`**, `/ygg customise`, or Step 3 after choosing an origin).
+  - Independent first-person right/left arm rendering (`FirstPersonParts`), armor-aware visibility, live 3D studio preview (drag to orbit, scroll to zoom, `F` flip, `Space` pause, `A` armor/elytra preview, `Tab` compare with saved look, `Ctrl+Z` / `Ctrl+Y` undo/redo).
+- **Piece-by-Piece Unlocking (`skin_id@slot`):**
+  - Grant or revoke an entire set OR one individual piece at a time (`head`, `torso`, `back`, `right_arm`, `left_arm`, `next`, `random`). Collecting every slot of a set automatically promotes it to a completed Full Set.
+- **Indivisible Whole-Only Sets (`whole_set_only`):**
+  - Any skin can be flagged as an indivisible **Whole-Only** outfit (in datapack JSON, model JSON, or live via `/ygg skin mode <skin> whole|parts`). Whole-Only sets equip as a complete, unmixable outfit and lock individual slot/tint overrides while worn.
+- **Multi-Season External Persistence (`SkinStorage`):**
+  - Player unlocks and per-origin 5-slot loadouts are persisted outside `world/` in `<server_root>/yggdrasil_skins/players/<uuid>.json` (with runtime Whole-Only overrides in `yggdrasil_skins/skin_modes.json`, an auto-rotated audit log in `yggdrasil_skins/skins.log`, and one-command atomic ZIP backups in `yggdrasil_skins/backups/`), surviving seasonal world resets automatically.
+- **Built-In Solo / Survival Progression & Creative Wardrobe Preview:**
+  - In **Singleplayer / LAN**, completing visible vanilla advancements (`Task` → Common/Uncommon piece, `Goal` → Rare/Epic piece, `Challenge` → Legendary piece) and defeating major bosses (`Ender Dragon`, `Wither`, `Warden`, `Elder Guardian` → Legendary piece/set) naturally rewards cosmetic pieces for your origin — no cheats needed! On dedicated servers this defaults to **OFF** (`survival_skin_rewards: "singleplayer"`) so server owners retain full control over shops/events (set `"always"` to enable on servers too).
+  - In **Creative mode** (`unlock_skins_in_creative: true`), every catalog skin is temporarily unlocked for previewing and equipping without modifying your real Survival unlock file.
 
-* **RPG attributes are a soft dependency.** If an attribute is not in the registry the modifier
-  is skipped with a warning and the mod still runs on plain Fabric.
-* **Transient modifiers plus auto-cleanup.** The engine never writes its modifiers into player
-  data and, before each application, strips everything in the `yggdrasil_origins` namespace from
-  all attributes (including leftovers from versions that ran through Apoli).
-* **A client mirror.** Lava physics and the wounded-enemy glow are drawn on the client, so the
-  server sends three flags (`walk_on_lava`, `walk_on_water`, `glow_wounded`) with the class snapshot.
-* **Foreign data cannot break startup.** A power from another datapack that fails to parse is
-  simply not picked up.
+### 4. Synchronized Body Proportions, Visual Parts, Ambient Particles & HUD
+- **Unified Model & Hitbox Scaling (`VisualSource`, `PlayerDimensionsMixin`, `PlayerScaleMixin`):** Height (capped at `1.11x` = `1.998` blocks so every origin fits under 2-block ceilings) and width scale identically on server and client, preserving boat/mount seat heights.
+- **Ambient Elemental Particles (`AmbientParticles`):** Subtle 3rd-person / other-player particles driven by built-in parts, glowing skins, or data-driven `"particle": "minecraft:..."` IDs.
+- **Animated Ability Bars (`ClientHud`):** Compact cooldown and resource bars to the left of the hotbar (no intrusive floating status pills). Toggleable per client with `/ygghud`.
 
-### Extra tools the shipped classes do not use
+### 5. Built-In Items
+- **Orb of Origins (`yggdrasil_origins:class_orb`):** Clears the player's origin/path choices and reopens the selection screen. Default recipe: 4 Gold Ingots + 1 Eye of Ender (override or disable via datapack or `enable_class_orb: false`).
+- **Ward Gem (`yggdrasil_origins:ward_gem`)** & **Warding Draught (`yggdrasil_origins:warding_draught`):** Carry the gem or drink the draught (8 min `yggdrasil_origins:warded` effect) to suppress racial environmental curses (sunburn, rust, Nether drying, etc.). Intentionally uncraftable by default so servers control distribution.
 
-Three mechanics live in the engine that **no class or path JSON in this mod enables**. They are
-building blocks: if they are ever wanted, a power in the data is enough, no code change needed.
+### 6. Dedicated Server Production Readiness & Public Java API
+- **Built for multiplayer scale:** Per-player phased ticking, shared chunk-safe scans (never loads unloaded chunks), fault-isolated power execution (one throwing power disables only itself instead of crashing the tick), pre-serialized skin catalog sync payloads, safe packet bounds, clean `SERVER_STOPPED` & `DISCONNECT` memory cleanup, one-command ZIP backups (`/ygg skin backup`), and live config hot-reload (`/ygg config reload`).
+- **Public Java Modder API (`org.origins_yggdrasil.yggdrasil_origins.api`):** Clean static facade (`YggdrasilOriginsApi`), Fabric event hooks (`YggdrasilEvents` including cancellable `ORIGIN_CHANGING` and `SKIN_UNLOCKED`), and extensible `YggdrasilPowerRegistry` allowing third-party Fabric mods to register custom JSON power types, conditions, and actions.
 
-* **noticeability** — a multiplier on how far away mobs notice the player:
+---
 
-  ```json
-  { "type": "yggdrasil_origins:nature", "notice": 0.6 }
-  ```
+## Controls & Keybindings
 
-  Below 1 means noticed later, above 1 sooner. It scales
-  `LivingEntity#getVisibilityPercent`, so sneaking and mob headwear keep working as always.
-
-* **vulnerability to the attacker's weapon** — two damage conditions:
-
-  ```json
-  { "type": "apoli:modify_damage_taken",
-    "modifier": { "operation": "multiply_base_additive", "amount": 0.3 },
-    "damage_condition": { "type": "yggdrasil_origins:attacker_enchantment",
-                          "enchantment": "minecraft:smite", "min_level": 1 } }
-  ```
-
-  and `yggdrasil_origins:attacker_item` with an `item_condition`, for when the item itself
-  (material, tag) in the attacker's main hand matters.
-
-* **entity families** — the condition `yggdrasil_origins:entity_tag` with vanilla tags
-  (`minecraft:undead`, `arthropod`, `aquatic`, `illager`). It fits both `target_condition` in
-  `modify_damage_dealt` and anywhere a living entity is accepted.
-
-The enchantment level is read through the world registry: in 1.21 enchantments are a dynamic
-registry and the holder in an item component does not always carry an unwrapped key, so a naive
-comparison would silently fail.
-
-### Diagnostics
-
-```
-/ygg doctor           missing attributes, unrecognised powers, unknown ids in the config
-/ygg debug <player>   how many powers the engine drives, fire immunity, damage from 10 units
-/ygg perf             average and peak engine cost per tick
-```
-
-## RPG stack attributes
-
-Most abilities are attribute modifiers that **do not exist in vanilla**. The RPG Series mods
-provide them, and all of them are declared as `suggests` in `fabric.mod.json`: a missing mod costs you
-its modifiers, not the whole class.
-
-| mod id | attribute namespace | what it gives |
+| Default Key | Action | Client Command |
 |---|---|---|
-| `spell_power` | `spell_power:` | magic schools: `fire`, `frost`, `water`, `earth`, `air`, `arcane`, `healing`, `soul`, `nature`, `lightning`, plus `haste`, `critical_chance`, `critical_damage`, `generic` |
-| `spell_engine` | `spell_engine:` | `damage_taken`, `healing_taken`, `evasion_chance` |
-| `mrpg_lib` | `mrpg_lib:` | procs and fuses: `*_fuse_modifier`, `lifesteal_modifier`, `spell_vampire`, `tenacity`, `burning_chance`, `freeze_chance`, `poison_chance`, `bleeding_chance`, `stagger_chance`, `armor_piercing`, `damage_reflect_modifier` |
-| `attributes_ld` | `attributes_ld:` | damage by weapon type: `claymore`, `hammer`, `mace`, `axe`, `dagger`, `glaive`, `spear`, `sickle`, `knuckles`, `stave`, `wand`, plus `warrior/rogue/paladin_weapon_damage`, `archer_melee_damage`, `shield_bonus` |
-| `combat_roll` | `combat_roll:` | `distance`, `count`, `recharge` |
-| `ranged_weapon_api` | `ranged_weapon:` | `damage`, `haste`, `pull_time`, `velocity` |
-| `critical_strike` | `critical_strike:` | `chance`, `damage` |
+| **`L`** | Open **My Origin** hub & **Origins Encyclopedia** (avoids colliding with Origins' `O` key) | `/yggclass` |
+| **`K`** | Open **Customisation Wardrobe** directly | `/yggcustomise` |
+| *Unbound* (rebindable in Controls) | Toggle 3D origin visual parts on this client | `/yggvisuals [on\|off]` |
+| *None* | Toggle HUD ability cooldown/resource bars on this client | `/ygghud [on\|off]` |
+| *None* | Toggle client ambient origin/skin particles | `/yggparticles [on\|off]` |
+| *None* | Toggle `[When: ...]` ability condition badges in Picker & My Origin | `/yggbadges [on\|off]` |
+| *None* | Live-preview any Blockbench `visual_parts/*.json` model (`F3+T` reloads) | `/yggpreview <id\|list\|clear>` |
 
-Our own attribute (nothing to install, it is inside the mod):
+Inside **Picker / My Origin**: `↑↓` select, `Enter` / double-click confirm, `Backspace` previous layer, `F` flip 3D portrait, `Esc` close.  
+Inside **Wardrobe**: `1`–`7` switch category, `Tab` compare with saved look, `A` cycle armor preview, `F` flip front/back, `Space` pause/spin, `R` reset camera, `Ctrl+Z` / `Ctrl+Y` undo/redo, right-click slot to reset to Standard.
 
-| namespace | attribute | mechanic |
+---
+
+## Commands Reference
+
+All admin subcommands respect `admin_permission_level` from `config/yggdrasil_origins.json` (default `2`). Wherever `<players>` appears, any player name or selector (`@s`, `@p`, `@a`, `@r`, `@a[team=red]`) is supported, and commands return integer counts usable in `execute store result score`.
+
+### Core Origin & Admin Commands
+```text
+/ygg help                                   Interactive clickable quick-help summary (extra Admin bar for OPs)
+/ygg gui [players]                          Open origin/path selection flow (+ Step 3 Wardrobe if enabled)
+/ygg customise [players]  (alias /ygg look) Open standalone Customisation Wardrobe
+/ygg set <players> <layer> <origin>         Force-set an origin or path in a layer (Admin)
+/ygg clear <players>                        Clear choices and reopen picker (Admin)
+/ygg get <players>                          Inspect a player's chosen origin and path (Admin)
+/ygg has <players> <origin>                 Check if player(s) have a given origin/path (Admin)
+/ygg random <players> [layer]               Assign a random available origin/path (Admin)
+/ygg powers <players>                       List all powers currently granted to player(s) (Admin)
+/ygg give <players>                         Give an Orb of Origins (Admin)
+/ygg cooldowns <players> clear              Reset all ability cooldowns and resources (Admin)
+/ygg config [show|reload]                   Inspect active server feature toggles or hot-reload config live (Admin)
+/ygg reload                                 Reload datapacks + config and refresh all online players (Admin)
+/ygg stats                                  Show origin & path distribution across online players (Admin)
+/ygg doctor                                 Full health check: RPG attributes, broken powers, config IDs, storage & API (Admin)
+/ygg perf [reset]                           Measure average & peak power engine tick time in microseconds (Admin)
+/ygg debug <players>                        Inspect live engine modifiers, swim speed, and fire immunity (Admin)
+/ygg list                                   List all loaded selection layers and entries
+/ygg info                                   Print total loaded origins and layers
+```
+
+### Zero-Memorization Skin Commands (`/ygg skin ...`)
+```text
+/ygg skin gui                               Open your own Customisation Wardrobe
+/ygg skin list [player]                     View unlocked Full Sets, partial piece progress, and active 5-slot loadout
+/ygg skin catalog [origin|all]              Interactive clickable chat catalog with one-click grant & mode buttons (Admin)
+/ygg skin info <skin_id | origin variant>   Inspect full metadata (rarity, slots, mode, glow, particle, key) (Admin)
+/ygg skin backup                            Create an atomic ZIP backup of yggdrasil_skins/ under backups/ (Admin)
+
+# Grant / Unlock (alias: give | unlock) — Admin
+/ygg skin give <players> <origin> <1..11|legendary> [full|next|random|<slot>]
+/ygg skin give <players> <skin_id> [full|next|random|<slot>]
+/ygg skin give <players> current <1..11|legendary|random_piece|random_set> [full|next|random|<slot>]
+/ygg skin give <players> origin <origin>    Unlock all sets for one origin
+/ygg skin give <players> rarity <common|uncommon|rare|epic|legendary>
+/ygg skin give <players> legendary | all    Unlock all 25 Legendary sets or all catalog skins
+
+# Revoke / Lock (alias: take | lock) — Admin
+/ygg skin take <players> <origin> <1..11|legendary> [full|<slot>]
+/ygg skin take <players> <skin_id> [full|<slot>]
+/ygg skin take <players> current <1..11|legendary> [full|<slot>]
+/ygg skin take <players> origin <origin> | legendary | all
+
+# Whole-Only (Indivisible) Mode — Admin (persisted in yggdrasil_skins/skin_modes.json)
+/ygg skin mode list                         List all Whole-Only sets with one-click toggle buttons
+/ygg skin mode <skin_id> <whole|parts>
+/ygg skin mode <origin> <1..11|legendary> <whole|parts>
+
+# Equip — Admin
+/ygg skin equip <players> standard
+/ygg skin equip <players> <skin_id> [full|<slot>]
+/ygg skin equip <players> <origin> <1..11|legendary> [full|<slot>]
+
+# Offline / Web-Store & Console Automation (works whether player is online or offline!) — Admin
+/ygg skin offline give <name_or_uuid> <skin_id | origin variant> [full|<slot>]
+/ygg skin offline take <name_or_uuid> <skin_id | origin variant> [full|<slot>]
+/ygg skin offline list <name_or_uuid>
+```
+Valid `<slot>` names: `head`, `torso`, `back`, `right_arm`, `left_arm`.
+
+---
+
+## Configuration (`config/yggdrasil_origins.json`)
+
+Created automatically on first launch with inline documentation. Every server-authoritative option reloads live on `/reload` or `/ygg reload` (only `remove_vanilla_origins` requires a restart because it registers a built-in datapack at startup).
+
+### Core Systems (1-by-1 Feature Toggles)
+
+| Key | Default | Description |
 |---|---|---|
-| `yggdrasil_origins` | `swim_speed` | horizontal speed multiplier in water (`SwimSpeedMixin`) |
+| `enable_powers` | `true` | Master toggle for the power engine. Set `false` for cosmetic/roleplay-only origins with zero stat changes. |
+| `enable_selection_prompt` | `true` | Automatically open the picker on first join/respawn when a required layer is unset. |
+| `enable_paths_layer` | `true` | Enable the `yggdrasil_origins:path` specialization layer. `false` hides and skips paths cleanly. |
+| `enable_wardrobe` | `true` | Enable the 5-slot Customisation Wardrobe (`K`, `/ygg customise`, `/ygg skin gui`, Step 3 onboarding, style sync). |
+| `enable_skins` | `true` | Enable unlockable 3D Blockbench custom skins (equipping, rendering, slot validation). |
+| `enable_piece_by_piece_unlocks` | `true` | Allow unlocking and mixing individual cosmetic slot pieces (`skin@slot`). When `false`, skins work as full sets only. |
+| `enable_whole_only_sets` | `true` | Enforce indivisible Whole-Only sets (`whole_set_only` / `/ygg skin mode`). When `false`, all sets can be mixed freely. |
+| `unlock_all_skins_by_default` | `false` | Treat every skin in the catalog as unlocked for all players (ideal for creative/sandbox servers). |
+| `unlock_skins_in_creative` | `true` | Temporarily unlock every catalog skin while a player is in Creative mode without altering their saved Survival unlocks. |
+| `survival_skin_rewards` | `"singleplayer"` | Automatic piece/set rewards from visible Advancements & Boss kills (`"singleplayer"` = solo/LAN only, `"always"` = everywhere, `"off"` = disabled). |
+| `enable_external_skin_storage` | `true` | Save player unlocks & per-origin loadouts in `<server_root>/yggdrasil_skins/` so they survive world resets. |
+| `enable_skin_audit_log` | `true` | Write skin unlock/equip/mode audit lines to `yggdrasil_skins/skins.log`. |
+| `enable_datapack_skins` | `true` | Load and sync custom skins from datapack `data/<ns>/skins_catalog.json` and `data/<ns>/skins/*.json`. |
 
-> **The `more_rpg_classes` namespace is dead.** `more_rpg_library` was renamed to `mrpg_lib`
-> and its attribute namespace changed with it. `checkOrigins` fails the build on the old ids.
+### Physics & Power Subsystems
 
-### Operation rule (otherwise a modifier does nothing)
-
-`add_multiplied_base` means `amount x base_value`, so the right operation depends on the base
-the attribute has in those mods:
-
-| attributes | base | operation for "+/-X%" |
+| Key | Default | Description |
 |---|---|---|
-| `spell_power:<school>` (fire, frost, water, earth, air, arcane, healing, soul, nature, lightning) | 1.0 | **`add_multiplied_total`** |
-| `ranged_weapon:damage`, `velocity`, `pull_time` | 0 / 1.0 (the weapon supplies it) | **`add_multiplied_total`** |
-| `spell_power:generic`, `haste`, `critical_chance` | 100 | `add_multiplied_base` |
-| `spell_engine:damage_taken`, `healing_taken`, `evasion_chance` | 100 | `add_multiplied_base` |
-| `mrpg_lib:*` | 100 | `add_multiplied_base` |
-| `critical_strike:chance`, `damage` | 100 | `add_multiplied_base` |
-| `attributes_ld:*` | 0, but the mod sums modifiers by operation itself | `add_multiplied_base` |
-| `combat_roll:distance` (3), `recharge` (20), `count` (1) | non-zero | `add_multiplied_base` / `add_value` |
-| vanilla (`max_health`, `armor`, `knockback_resistance`, ...) | non-zero | `add_value` or `add_multiplied_base` |
+| `enable_lava_walking` | `true` | Crisp surface collision for `apoli:walk_on_fluid` (lava & water). |
+| `enable_lava_swimming` | `true` | 3D water-equivalent lava swimming & lava immunity for `apoli:lava_born`. |
+| `enable_lava_sight` | `true` | Clear underwater-style vision inside lava (`apoli:lava_born.sight`). |
+| `enable_night_vision_dimming` | `true` | Partial night vision brightness scaling (`apoli:night_vision.strength`). |
+| `enable_wounded_glow` | `true` | Wounded-target outline highlight (`apoli:entity_glow`). |
+| `enable_ambient_particles_server` | `true` | Server switch allowing ambient origin and skin particles. |
 
-Separately: a negative on an attribute whose `min == base` **does nothing**. That covers
-`knockback_resistance` (min 0), `oxygen_bonus` (min 0), every `mrpg_lib:*` and
-`critical_strike:*` (min 100). Class downsides must go through `spell_engine:damage_taken +%`,
-`max_health`, `armor`, speed or conditional penalties instead.
+### Visuals, Scaling & Client UI
 
-### RPG Series item tags
+| Key | Default | Description |
+|---|---|---|
+| `enable_visuals` | `true` | Server master switch for origin visuals & hitboxes (`false` = vanilla Steve for all players). |
+| `enable_body_scaling` | `true` | Scale player model & matching hitbox height/width (`false` keeps vanilla hitbox while keeping 3D parts/skins). |
+| `enable_visual_parts` | `true` | Render built-in origin 3D parts (ears, horns, tails, wings, etc.). |
+| `enable_first_person_parts` | `true` | Render arm cosmetics and claws on first-person hands. |
+| `show_visuals` | `true` | Personal client switch (`/yggvisuals`); never alters server hitboxes. |
+| `enable_hud` | `true` | Personal client switch for ability cooldown/resource bars (`/ygghud`). |
+| `enable_particles` | `true` | Personal client switch for ambient particles (`/yggparticles`). |
+| `show_condition_badges` | `true` | Show `[When: ...]` condition badges on conditional power cards in the Picker & My Origin screen. |
 
-For item conditions (`apoli:ingredient`, `restrict_armor`, `prevent_item_use`) the RPG Series
-mods provide ready tags in the `rpg_series` namespace:
+### Items, Onboarding & Compatibility
 
-* `rpg_series:weapon_type/<type>` — `claymore`, `dagger`, `glaive`, `hammer`, `mace`, `spear`,
-  `sickle`, `sword`, `double_axe`, `short_bow`, `long_bow`, `heavy_crossbow`, `rapid_crossbow`,
-  `damage_staff`, `healing_staff`, `damage_wand`, `healing_wand`, `spell_blade`, `spell_scythe`, `shield`
-* `rpg_series:armor_type/<type>` — `melee`, `magic`, `archery`
-* `rpg_series:archetype/<role>` — `melee_damage_weapon`, `ranged_damage_weapon`,
-  `magic_damage_weapon`, `healing_weapon`, `defense_weapon`
+| Key | Default | Description |
+|---|---|---|
+| `remove_vanilla_origins` | `true` | Silence the default Origins mod layer if Origins is installed (requires restart). |
+| `enable_class_orb` | `true` | Allow right-clicking `yggdrasil_origins:class_orb` to reset origin & reopen picker. |
+| `enable_ward_items` | `true` | Allow drinking `yggdrasil_origins:warding_draught` for temporary curse suppression. |
+| `grace_seconds` | `30` | Temporary `warded` grace duration (`0`..`600` seconds) after choosing an origin or respawning (`0` = off). |
+| `auto_assign_origin` | `""` | Optional origin ID (e.g., `"yggdrasil_origins:human"`) quietly assigned on first join. |
+| `admin_permission_level` | `2` | OP permission level (`0`..`4`) required for admin `/ygg` and `/ygg skin` commands. |
 
-### Apoli version compatibility
+### Modder & Modpack Author Controls
 
-`apoli:apply_effect` in **Apoli 2.12.0-pre.2** reads the effect as
-`{"effect": "...", "duration": N}`, while **pre.3** reads `{"id": "...", "duration": N}`. The
-data therefore carries **both keys at once**, so the files load on either version, and
-`checkOrigins` fails if someone leaves only one. The validator also enforces: `apoli:give` takes
-its stack through `"id"`, sound ids are dotted (`minecraft:item.totem.use`), and every reference
-to a `yggdrasil_origins:*` tag must exist under `data/yggdrasil_origins/tags/`.
+| Key | Default | Description |
+|---|---|---|
+| `disable_built_in_origins` | `false` | Hide all built-in `yggdrasil_origins:*` origins/paths (for total-conversion datapacks). |
+| `disable_built_in_skins` | `false` | Skip built-in `yggdrasil_origins` skins and load datapack skins only. |
+| `disabled_layers` | `[]` | Layer IDs to disable, e.g. `["yggdrasil_origins:path"]`. |
+| `disabled_origins` | `[]` | Origin or path IDs to hide from the picker, e.g. `["yggdrasil_origins:orc"]`. |
+| `disabled_powers` | `[]` | Power IDs to disable globally, e.g. `["yggdrasil_origins:tiefling_lava_walker"]`. |
+| `disabled_skins` | `[]` | Skin IDs to hide from catalog & wardrobe, e.g. `["elf_11_crown"]`. |
+| `debug_logging` | `false` | Emit verbose datapack/power loading diagnostics to the server log. |
 
-## Two selection layers: race and path
+---
 
-`selection/class.json` is the race, `selection/path.json` is a specialisation of that race. A
-path entry carries `"requires": "<class>"`, so the picker only offers the paths of the race that
-was chosen. `"default": "yggdrasil_origins:path_free"` is the neutral "No Path".
+## Server Deployment & Administration Guide
 
-The layers are applied in `order`. A choice in an earlier layer can invalidate a later one — in
-that case the later choice is cleared and the player is asked again.
+Yggdrasil Origins is engineered for long-running dedicated Fabric 1.21.1 servers, seasonal SMP wipes, and large modpacks.
 
-## The picker screen
+### Performance & Reliability Guarantees
+- **Low tick overhead:** Prepared per-player power caches, phased per-player timers (so once-a-second checks never spike on the same tick), shared chunk-safe radius scans that never load unloaded chunks, and deduplicated HUD/sync packets keep typical tick cost to ~5 µs per server tick. Measure live overhead anytime with `/ygg perf` (reset counters with `/ygg perf reset`).
+- **Pre-serialized & bounded network sync:** The datapack skin catalog (`YggPackets.Skins`) is serialized once per reload instead of once per joining player, and picker layer snapshots are cached per unique choice set. Both `Sync` and `Skins` packets support up to 2,000,000 UTF-8 characters with safe overflow logging instead of disconnecting players.
+- **Fault isolation:** Any built-in or third-party addon power that throws an uncaught exception during ticking, hit reactions, or block breaks disables only that single power loudly in the log and surfaces in `/ygg doctor` until `/reload`, rather than crashing the server.
+- **Zero-leak server lifecycle:** Every player cache (powers, scans, movement history, combat timestamps, visuals, HUD, packet debouncers) is purged on disconnect, and all server-scoped runtime maps clear cleanly on `SERVER_STOPPED` (safe for restarts and singleplayer world switching).
+- **Graceful vanilla & fake-player handling:** Players joining without the client mod or fake automation players (`player.connection == null`) are skipped cleanly without throwing packet exceptions.
 
-One screen, everything visible at once: a searchable list on the left, details in the middle, a
-live portrait on the right.
+### Multi-Season Skin Persistence & Backups (`<server_root>/yggdrasil_skins/`)
+Player cosmetic progression is stored outside `world/` so seasonal map resets never wipe earned or purchased skins:
+```text
+<server_root>/yggdrasil_skins/
+  players/<uuid>.json               # Unlocked full sets, partial pieces (skin@slot), and per-origin 5-slot loadouts
+  skin_modes.json                   # Runtime Whole-Only vs Parts overrides set via /ygg skin mode
+  skins.log                         # Concise, auto-rotated (2 MB -> skins.log.old) audit log
+  backups/skins-backup-YYYYMMDD-HHmmss.zip   # Atomic ZIP snapshots created by /ygg skin backup
+```
+- **Seasonal Wipe Procedure:**
+  1. Run `/ygg skin backup` to save a timestamped ZIP archive in `yggdrasil_skins/backups/`.
+  2. Stop the server and replace or delete `world/` (leave `yggdrasil_skins/` untouched).
+  3. Start the server — every player's unlocks and per-origin loadouts restore automatically on join (`RESTORE` event logged in `skins.log`).
+- **Live Config Reload vs Full Datapack Reload:**
+  - Edit `config/yggdrasil_origins.json` and run `/ygg config reload` to hot-reload feature flags and immediately sync all online players without paying a full datapack reload.
+  - Run `/ygg config` (or `/ygg config show`) to verify active toggles in chat.
+  - Run `/ygg reload` after modifying datapack JSON files (`powers/`, `origins/`, `selection/`, `skins/`).
+- **Web-Store / Tebex / Discord Bot Offline Grants:** Use `/ygg skin offline give <username_or_uuid> <skin_id> [full|<slot>]` from the server console. If the player is online, it unlocks and notifies them immediately; if offline, it writes atomically to `yggdrasil_skins/players/<uuid>.json` and restores automatically when they next log in.
+- **Pre-Launch Health Check:** Run `/ygg doctor` after every modpack update. It validates missing soft-dependency attributes, unrecognized power types, runtime-broken powers, typos in `disabled_origins` / `disabled_layers` / `disabled_powers` / `auto_assign_origin`, skin catalog counts, `yggdrasil_skins/` profile health, and loaded third-party Java API extensions.
 
-* search by name and description, plus a filter by impact tier;
-* the selection frame **glides** between rows instead of jumping;
-* after a search or a filter the rows fade in from the top;
-* the portrait shows the player with the looks of the highlighted class and turns slowly; it
-  briefly "breathes" when the selection changes, so the swap is noticed;
-* the background and panels are a single flat tone — a full-height gradient with a small colour
-  difference breaks into visible bands at GUI scale 2 on a 2K screen;
-* `Backspace` goes back a layer, `Enter` confirms, a double click chooses.
+---
 
-The same screen in read-only mode is the **"My Class"** reference: key **L** or `/yggclass`. It
-lists what you have chosen in every layer with the full ability text and the portrait, and has
-no picker buttons. It asks the server for nothing — the client snapshot already holds everything.
+## 100% Datapack & Resource Pack Guide
 
-## Class looks
+Literally every feature of Yggdrasil Origins — origins, specialization paths, custom selection layers, powers, fluid/lava mechanics, unlockable skins, piece-by-piece slots, indivisible Whole-Only sets, 3D Blockbench models, ambient particles, and translations — can be added, patched, or replaced via datapacks (`data/`) and resource packs (`assets/`), reloading live with `/reload` and `F3+T`.
 
-Each class may carry a `visual` block: body proportions, a tint and a list of parts.
+### Directory Map
+```text
+data/<your_namespace>/
+  powers/<power_id>.json          # Apoli / Yggdrasil power JSON
+  origins/<origin_id>.json        # New origin/path, OR patch existing with "replace": false
+  selection/<layer_id>.json       # Custom layer, OR merge into yggdrasil_origins/selection/origin.json
+  skins_catalog.json              # Batch skin catalog ("replace", "skins", "remove")
+  skins/<skin_id>.json            # Individual skin definition, patch, or removal ("remove": true)
 
-```json
-"visual": { "height": 0.95, "width": 1.08, "tint": "#86C06A",
-            "parts": ["fangs", "frill"] }
+assets/<your_namespace>/
+  visual_parts/<skin_id>.json     # 3D Blockbench geometry, slots, animations, "whole_set_only", "particle"
+  textures/visual_parts/<id>.png  # Skin texture (plus optional _glow.png emissive overlay)
+  lang/en_us.json                 # Translations for your namespace (plus uk_ua.json or any locale)
 ```
 
-* **both the model and the hitbox** come from one source (`visual/VisualSource.java`), so
-  collisions never drift from what you see;
-* **width fits two blocks** and **height fits two blocks** for every class: the height
-  multiplier is capped at 1.11, so the tallest class is 1.8 x 1.11 = 1.998 blocks and still
-  walks under a two-block ceiling without suffocating;
-* **armour and held items scale with the body** — vanilla and RPG Series alike, because they go
-  through the same transformation;
-* **parts hide under armour** where it makes sense: beast ears, horns, antennae and brows under
-  a helmet, carapace and pauldrons under a chestplate. Elf ears deliberately stay visible;
-* ears, brows and hair tufts take their colour from the **player's own skin** (drawn against the
-  head UV); everything else uses `textures/entity/visual_parts.png`.
-
-### Dota-Style 5-Slot Cosmetic Wardrobe & Rarities
-
-Every origin ships with unlockable 3D Blockbench cosmetic sets (**266 total** across all 25 origins), organized into **5 rarity tiers** (`Common`, `Uncommon`, `Rare`, `Epic`, and **25 bespoke 5-slot emissive `Legendary` sets** — one per origin):
-
-* **5 granular slots + Full Sets & Colours:** `Full Sets`, `Head`, `Body (Front)`, `Back`, `Right Arm`, `Left Arm`, and `Colours` (hotkey `K`, `/ygg customise`, or Step 3 after origin selection; switch slots with keys `1`–`7`, right-click any slot to reset to Standard).
-* **Cross-set mixing:** Unlocking a Full Set automatically unlocks every constituent slot piece, allowing players to mix Head, Body Front, Back, Right Arm, and Left Arm pieces freely across any of their unlocked sets — with independent first-person right/left hand rendering and ambient slot particles.
-* **Proportional integrity:** Players edit unlocked cosmetic slots and standard colour tints only — never raw scale, shift, tilt, or part-shape sliders — so every origin keeps faithful proportions and colour presets never alter shapes.
-* **Multi-season external persistence:** Unlocked skins and per-origin 5-slot loadouts are stored outside `world/` in `<server_root>/yggdrasil_skins/players/<uuid>.json` (with a compact auto-rotated audit log at `yggdrasil_skins/skins.log`), surviving world resets between seasons automatically.
-
-### Texture conventions
-
-* every part owns a region, and inside it **each box face** (top, bottom, sides, front, back) is
-  painted with its own lighting, so a part reads as a solid object rather than a flat blob;
-* on top of that each face gets a **bevel**: a lighter edge at the top left, a darker one at the
-  bottom right;
-* key parts are built at **double density** — the model box is twice as large and shrinks by half
-  when drawn, so four times as many texels land on it: horn rings, beard strands, feather shafts
-  and individual scales become visible;
-* **a region is always filled completely.** Several boxes of different size can share a region,
-  and a smaller one unwraps differently; without a full fill some of its faces would land on
-  transparent pixels, turn invisible, and you would see the inside of the part.
-
-### Part colour
-
-The class tint is **multiplied** by the part colour, so a dark base darkens twice. Base colours are lifted to a common target brightness (each keeping its own hue), and the class tint is taken at **half strength for solid parts**, while glowing emissive parts (sparks, halo, crescent, wisps, `_glow.png` overlays) render full-bright.
-
-### Animations
-
-Almost nothing stands still: tails ripple segment by segment, wings fold behind the back and
-spread in the air, fins quiver in water, gills move only while submerged, a serpentfolk frill
-flares when running, the halo turns and breathes, antennae sway out of step with each other, the
-beard lags behind the walk, and a beast ear flicks every few seconds — first one, then the other.
-
-Two sign conventions are easy to get wrong, and both were real bugs:
-
-* in model space **+Y points down**, so a *positive* `xRot` lifts a part that extends along `+Z`.
-  A tail needs a negative `xRot` to hang back and down;
-* for the right wing a *positive* `yRot` sweeps it **back behind the spine** (a negative one
-  throws it forward along the arms) and a positive `zRot` lifts the tip. The left wing mirrors
-  both signs. The folded sweep is kept near 0.5 rad: more than that and the wings cross over the back.
-
-While sneaking the torso pitches forward by about half a radian and parts attached to it go
-along, so wings and tails get a counter-correction — otherwise they ride up over the head.
-
-### Cost and the player's switch
-
-Visual parts are drawn only within 64 blocks, and small details only within 20. A class adds at
-most about ten extra boxes to a player. Any player can turn the looks off entirely for
-themselves with `/yggvisuals` or a key in the controls; the server is not involved, and hitboxes
-keep following the server so movement cannot rubber-band.
-
-## Ability bars (HUD)
-
-Cooldowns and resources are drawn to the left of the hotbar and are animated: they fade in and
-out, a resource creeps towards its new value instead of jumping, and a cooldown flashes briefly
-just before it is ready so it is caught by the corner of the eye. A resource with a small range
-is split into ticks (3/5 is readable without the numbers); with a large range it stays a solid
-bar, because a hundred marks on 76 pixels would be a smear.
-
-A player can hide the bars with `/ygghud`.
-
-## The class orb
-
-`yggdrasil_origins:class_orb` clears the choice and opens the picker again. Craftable from 4 gold
-ingots and an eye of ender (see the server checklist if you would rather it were not).
-
-## Config
-
-`config/yggdrasil_origins.json`, created on first launch, with the explanations written into the
-file itself:
-
-| key | meaning |
-|---|---|
-| `remove_vanilla_origins` | silences the default Origins layer; only matters when Origins is installed |
-| `enable_visuals` | class looks and the matching hitboxes; the server value wins |
-| `enable_hud` | ability bars; purely client-side, same as `/ygghud` |
-| `disabled_origins` | classes to hide from the picker, re-read on `/reload` |
-
-## Localisation
-
-**Every string a player can see is a translation key.** Nothing user-facing is hardcoded: class
-and ability names, descriptions, screen labels, command feedback, item names and HUD units all
-live in `assets/yggdrasil_origins/lang/*.json`. The mod ships `en_us` and `uk_ua`; the code
-itself, including comments and log lines, is English only.
-
-Anyone can change the wording or add a language **without touching the jar**:
-
-* **a resource pack** — put `assets/yggdrasil_origins/lang/<locale>.json` in it with only the
-  keys you want to change; Minecraft merges it over ours. This is the normal way to translate
-  the mod into a new language or to reword the classes for your lore;
-* **a server resource pack** — the same file served through `resource-pack` in
-  `server.properties`, if you want every player on the server to see your wording. Command
-  feedback is sent as translatable components and resolved on the client, so a client-side pack
-  governs it;
-* **datapacks can add content but not translations**: `data/` holds classes, powers and tags,
-  while text lives under `assets/`. A datapack that adds its own classes should ship the
-  matching resource pack with its own lang file — or simply use its own namespace keys.
-
-Key shapes, if you are overriding them:
-
-```
-origin.yggdrasil_origins.<class>.name / .description
-power.yggdrasil_origins.<power>.name / .description
-layer.yggdrasil_origins.<layer>.name
-skin.yggdrasil_origins.<skin_id>        3D cosmetic skin titles
-rarity.yggdrasil_origins.<tier>         cosmetic rarity tier names
-gui.yggdrasil_origins.picker.*          picker & "My Origin" hub labels
-gui.yggdrasil_origins.customise.*       5-slot Dota wardrobe labels
-command.yggdrasil_origins.*             command feedback
-message.yggdrasil_origins.*             action-bar messages
-key.yggdrasil_origins.*                 keybind names
-item.yggdrasil_origins.class_orb        item name and tooltip
-hud.yggdrasil_origins.seconds           the seconds suffix on cooldown bars
-```
-
-`checkOrigins` fails the build when a class or ability is missing a key in **any** shipped
-language, so a half-translated release cannot happen by accident.
-
-## Adding a new class
-
-```
-./gradlew newOrigin -Pid=paladin -Picon=minecraft:shield -Pimpact=2
-./gradlew newPower  -Pid=paladin_oath -Porigin=paladin
-./gradlew checkOrigins
-```
-
-`newOrigin` creates the class file, appends it to the selection layer and adds TODO keys to
-**every** lang file at once, so no language falls behind. `removeOrigin -Pid=<id>` deletes the
-class together with the powers only it used and the matching translation keys.
-
-Then describe the abilities in `powers/`, replace the TODO text, and run `checkOrigins`.
-
-## Validation
-
-```
-./gradlew checkOrigins     runs automatically as part of build
-```
-
-What it checks:
-
-1. JSON syntax of every resource file;
-2. layers against origins: a layer that references a missing origin, a `"requires"` pointing at
-   a missing class, an origin that is in no layer at all;
-3. origins against powers: a missing power, a power no origin uses (powers granted by other
-   powers count as used);
-4. attribute ids against `known_attributes.txt`, which is generated from the real mod jars:
-
-   ```
-   ./gradlew scanAttributes -PmodsDir=/path/to/pack/mods
-   ```
-
-   Any attribute that no installed mod provides fails the build — this is what catches a
-   renamed namespace such as the dead `more_rpg_classes`;
-5. version-sensitive formats: the dual `apply_effect` keys, `apoli:give` using `"id"`, dotted
-   sound ids, and references to tags that must exist under `data/yggdrasil_origins/tags/`;
-6. translations in **every** lang file, plus orphan keys that belong to nothing.
-
-## Power JSON reference
-
-### Skeleton
-
+### 1. Adding or Patching Selection Layers (`data/<ns>/selection/*.json`)
+Selection layers **merge across datapacks by default** (`"replace": false`). To add a custom origin to the built-in Origin picker without overwriting the 25 shipped origins, place this at `data/yggdrasil_origins/selection/origin.json`:
 ```json
 {
-  "type": "apoli:attribute",
-  "modifier": { "id": "yggdrasil_origins:<power>_<attr>",
-                "attribute": "minecraft:generic.max_health",
-                "amount": 4, "operation": "add_value" },
-  "condition": { "type": "apoli:sneaking" }
+  "replace": false,
+  "entries": [
+    "my_pack:vampire",
+    { "id": "my_pack:blood_lord", "requires": "my_pack:vampire" }
+  ],
+  "remove": [
+    "yggdrasil_origins:human"
+  ]
+}
+```
+Set `"replace": true` to wipe lower-priority entries and supply a completely custom roster. You can also define brand-new selection layers (e.g. `data/my_pack/selection/zodiac.json` with `"order": 2`, `"required": true`).
+
+### 2. Adding or Patching Origins & Paths (`data/<ns>/origins/*.json`)
+New origin (`data/my_pack/origins/vampire.json`):
+```json
+{
+  "icon": { "id": "minecraft:crimson_fungus" },
+  "order": 30,
+  "impact": 2,
+  "powers": [
+    "my_pack:vampire_blood_swim",
+    "my_pack:vampire_sunburn"
+  ],
+  "visual": {
+    "height": 1.03,
+    "width": 0.96,
+    "tint": "#9E1B32",
+    "parts": ["fangs"],
+    "particle": "minecraft:crimson_spore",
+    "palette": ["#9E1B32", "#2C1628", "#D9C3B0"]
+  }
+}
+```
+Patch an existing origin without copying it (`data/yggdrasil_origins/origins/tiefling.json`):
+```json
+{
+  "replace": false,
+  "powers": ["my_pack:extra_demon_power"],
+  "remove_powers": ["yggdrasil_origins:tiefling_no_shield"],
+  "visual": {
+    "particle": "minecraft:soul_fire_flame"
+  }
 }
 ```
 
-Every modifier needs a unique `id` in our namespace — that is what lets the engine strip exactly
-its own modifiers and nothing else.
+### 3. Adding Powers (`data/<ns>/powers/*.json`)
+Lava walking + 3D lava swimming with immunity & custom speed:
+```json
+{
+  "type": "apoli:lava_born",
+  "swim": true,
+  "sight": true,
+  "lava_immune": true,
+  "speed": 1.15
+}
+```
+```json
+{
+  "type": "apoli:walk_on_fluid",
+  "fluid": "minecraft:lava",
+  "condition": { "type": "apoli:sneaking", "inverted": true }
+}
+```
+Optional custom condition badge override on any power JSON: `"condition_tag": "night"` (otherwise inferred automatically from the `"condition"` block).
 
-### Frequently used types
+### 4. Adding, Patching, or Removing Skins & Whole-Only Sets (`data/<ns>/skins/*.json`)
+Individual custom skin (`data/my_pack/skins/vampire_crimson_lord.json`) — automatically synced live to every client via `YggPackets.Skins` on join and `/reload`:
+```json
+{
+  "id": "vampire_crimson_lord",
+  "origin": "vampire",
+  "index": 1,
+  "rarity": "legendary",
+  "glow": true,
+  "whole_set_only": true,
+  "slots": ["head", "torso", "back", "right_arm", "left_arm"],
+  "particle": "minecraft:crimson_spore",
+  "name_key": "skin.my_pack.vampire_crimson_lord"
+}
+```
+Patch an existing built-in skin into a Whole-Only set or add a custom particle (`data/my_pack/skins/elf_11_crown.json`):
+```json
+{
+  "id": "elf_11_crown",
+  "whole_set_only": true,
+  "particle": "minecraft:cherry_leaves"
+}
+```
+Remove a skin via datapack: `{"id": "elf_01_classic", "remove": true}`.
 
-| type | purpose |
+### 5. Custom 3D Blockbench Models (`assets/<ns>/visual_parts/<skin_id>.json`)
+```json
+{
+  "id": "vampire_crimson_lord",
+  "anchor": "body",
+  "glow": true,
+  "whole_set_only": true,
+  "particle": "minecraft:crimson_spore",
+  "texture": "my_pack:textures/visual_parts/vampire_crimson_lord.png",
+  "glow_texture": "my_pack:textures/visual_parts/vampire_crimson_lord_glow.png",
+  "texture_width": 64,
+  "texture_height": 64,
+  "groups": [
+    {
+      "name": "crown",
+      "anchor": "head",
+      "slot": "head",
+      "hidden_by": "helmet",
+      "animation": "bob",
+      "pivot": [0, 0, 0],
+      "rotation": [0, 0, 0],
+      "cubes": []
+    }
+  ]
+}
+```
+Supported animations: `none`, `bob`, `breathe`, `sway`, `spin`, `spin_z`, `orbit`, `flame`, `ear_flick`, `wing_flap`, `tail_wag`, `tail_whip`, `tail_slither`, `cape_swing`, `stride_swing`.  
+Supported `slot` values: `head`, `torso`, `back`, `right_arm`, `left_arm`.  
+Supported `hidden_by` values: `none`, `helmet`, `chest`, `elytra`.
+
+---
+
+## Java Modder & Addon Developer API Guide
+
+Third-party Fabric mods (RPG integrations, quests, shops, economy plugins, Discord webhooks, custom origin addons) can integrate directly with the stable `org.origins_yggdrasil.yggdrasil_origins.api` package — no mixins or internal classes required.
+
+### 1. Adding Yggdrasil Origins as a Gradle Dependency
+The build publishes both the remapped jar and a `-sources.jar` via `maven-publish`. For local development, publish once from this repo:
+```bash
+./gradlew publishToMavenLocal
+```
+Then add it to your addon mod's `build.gradle`:
+```groovy
+repositories {
+    mavenLocal()
+    // Or via JitPack: maven { url "https://jitpack.io" }
+}
+
+dependencies {
+    modImplementation "org.origins_yggdrasil:yggdrasil-origins:1.0.0"
+    // Or soft-depend with modCompileOnly if Yggdrasil Origins is optional
+}
+```
+And declare it in your `fabric.mod.json` under `"depends"` (required) or `"suggests"` (optional) as `"yggdrasil_origins": ">=1.0.0"`.
+
+### 2. Querying & Modifying Origins, Powers, and Skins (`YggdrasilOriginsApi`)
+```java
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.level.ServerPlayer;
+import org.origins_yggdrasil.yggdrasil_origins.api.YggdrasilOriginsApi;
+import org.origins_yggdrasil.yggdrasil_origins.visual.CosmeticSlot;
+
+// Read player origin & specialization path
+Optional<ResourceLocation> origin = YggdrasilOriginsApi.getOrigin(player);
+Optional<ResourceLocation> path   = YggdrasilOriginsApi.getPath(player);
+boolean isElf = YggdrasilOriginsApi.hasOrigin(player, ResourceLocation.parse("yggdrasil_origins:elf"));
+
+// Force-assign an origin (fires ORIGIN_CHANGING & ORIGIN_CHANGED, re-applies powers, syncs client)
+YggdrasilOriginsApi.setOrigin(player, YggdrasilOriginsApi.ORIGIN_LAYER,
+    ResourceLocation.parse("yggdrasil_origins:tiefling"));
+
+// Check active power engine state, cooldowns & resources
+boolean hasLavaWalk = YggdrasilOriginsApi.walksOnFluid(player, true);
+int stacks = YggdrasilOriginsApi.getResource(player, ResourceLocation.parse("my_addon:fury_stacks"));
+YggdrasilOriginsApi.changeResource(player, ResourceLocation.parse("my_addon:fury_stacks"), 1);
+
+// Grant a full cosmetic set or a single piece (persists to yggdrasil_skins/ and fires SKIN_UNLOCKED)
+YggdrasilOriginsApi.unlockSkin(player, "elf_11_crown");
+var pieceResult = YggdrasilOriginsApi.unlockSkinPiece(player, "tiefling_11_abyssal_archfiend", CosmeticSlot.HEAD);
+if (pieceResult.completedFullSet()) {
+    // Player just collected the final piece of the set!
+}
+
+// Online-or-offline UUID grant (ideal for web stores, Discord bots, or economy plugins)
+YggdrasilOriginsApi.unlockSkinOffline(server, playerUuid, "PlayerName", "elf_11_crown");
+
+// Open the Origin Picker or 5-Slot Wardrobe programmatically
+YggdrasilOriginsApi.openOriginPicker(player);
+YggdrasilOriginsApi.openWardrobe(player);
+```
+
+### 3. Listening to Lifecycle & Gameplay Events (`YggdrasilEvents`)
+Register callbacks in your `ModInitializer#onInitialize()`:
+```java
+import org.origins_yggdrasil.yggdrasil_origins.api.YggdrasilEvents;
+
+// Veto an origin change (e.g. prevent switching during a boss fight or without a quest flag)
+YggdrasilEvents.ORIGIN_CHANGING.register((player, layerId, newOriginId, previousOriginId) -> {
+    if (player.isInCombat()) {
+        return false; // cancels the choice cleanly
+    }
+    return true;
+});
+
+// React after a player picks or switches origin/path
+YggdrasilEvents.ORIGIN_CHANGED.register((player, layerId, newOriginId, previousOriginId) -> {
+    // Grant starter items, update RPG guild roles, sync scoreboards, etc.
+});
+
+// React whenever powers are rebuilt for a player
+YggdrasilEvents.POWERS_APPLIED.register((player, grantedPowers) -> {
+    // Attach addon-specific perks based on grantedPowers
+});
+
+// React when a full skin set or piece is unlocked (slot == null for direct full-set grants)
+YggdrasilEvents.SKIN_UNLOCKED.register((player, entry, slot, completedFullSet) -> {
+    if (completedFullSet && entry.isLegendary()) {
+        // Broadcast server announcement or award an advancement
+    }
+});
+
+// React when a player's equipped wardrobe look changes, or after /reload finishes
+YggdrasilEvents.SKIN_EQUIPPED.register((player, prevStyle, newStyle) -> { /* ... */ });
+YggdrasilEvents.DATA_RELOADED.register((origins, layers, powers, skins) -> { /* ... */ });
+```
+
+### 4. Registering Custom JSON Power Types, Conditions & Actions (`YggdrasilPowerRegistry`)
+Register extensions during `ModInitializer#onInitialize()` (before datapacks load). Datapack authors can then use your custom IDs inside any `data/<ns>/powers/*.json` file, and `/ygg doctor` will automatically count your active API extensions:
+```java
+import net.minecraft.resources.ResourceLocation;
+import org.origins_yggdrasil.yggdrasil_origins.api.YggdrasilPowerRegistry;
+
+// 1. Custom Entity Condition: { "type": "my_addon:min_xp_level", "level": 30 }
+YggdrasilPowerRegistry.registerEntityCondition(
+    ResourceLocation.fromNamespaceAndPath("my_addon", "min_xp_level"),
+    json -> {
+        int minLevel = json.has("level") ? json.get("level").getAsInt() : 1;
+        return player -> player.experienceLevel >= minLevel;
+    }
+);
+
+// 2. Custom Entity Action: { "type": "my_addon:grant_xp", "points": 25 }
+YggdrasilPowerRegistry.registerEntityAction(
+    ResourceLocation.fromNamespaceAndPath("my_addon", "grant_xp"),
+    json -> {
+        int points = json.has("points") ? json.get("points").getAsInt() : 10;
+        return (owner, target) -> owner.giveExperiencePoints(points);
+    }
+);
+
+// 3. Custom Ticking / Grant / Revoke Power Type: { "type": "my_addon:mana_aura", "interval": 20 }
+YggdrasilPowerRegistry.registerPowerType(
+    ResourceLocation.fromNamespaceAndPath("my_addon", "mana_aura"),
+    json -> {
+        int interval = json.has("interval") ? json.get("interval").getAsInt() : 20;
+        return new YggdrasilPowerRegistry.CustomPower() {
+            @Override public int tickInterval() { return interval; }
+            @Override public void onGrant(ServerPlayer player) { /* initialize state */ }
+            @Override public void onRevoke(ServerPlayer player) { /* clean up state */ }
+            @Override public void onTick(ServerPlayer player) { /* periodic server logic */ }
+        };
+    }
+);
+```
+Also available: `registerLivingCondition`, `registerItemCondition`, `registerBlockCondition`, and `registerDamageCondition`. All custom power callbacks run inside the engine's fault-isolation guard so a throwing addon power never crashes the server tick.
+
+---
+
+## Power Engine Reference
+
+### Supported Power Types
+| Category | Power Types |
 |---|---|
-| `apoli:attribute` / `apoli:conditioned_attribute` | permanent or conditional attribute change |
-| `apoli:multiple` | several sub-powers in one file |
-| `apoli:action_over_time` | an action every N ticks |
-| `apoli:action_when_hit`, `apoli:target_action_on_hit` | combat reactions |
-| `apoli:modify_damage_taken` / `_dealt` / `_projectile_damage` | scaling damage |
-| `apoli:prevent_death` | a death save, usually paired with a cooldown |
-| `apoli:cooldown`, `apoli:resource` | state with an optional HUD bar |
-| `apoli:modify_food`, `apoli:modify_status_effect_duration` | food and effects |
-| `apoli:restrict_armor`, `apoli:prevent_item_use` | gear restrictions |
+| Attributes | `apoli:attribute`, `apoli:conditioned_attribute`, `apoli:multiple` |
+| Passives & Fluid Physics | `apoli:night_vision` (`strength`), `apoli:invisibility`, `apoli:effect_immunity`, `apoli:fire_immunity`, `apoli:walk_on_fluid`, `apoli:lava_born` (`swim`, `sight`, `lava_immune`, `speed`), `apoli:ignore_water`, `apoli:entity_glow`, `apoli:disable_regen`, `yggdrasil_origins:nature` (`notice`) |
+| Periodic & State | `apoli:action_over_time`, `apoli:burn`, `apoli:damage_over_time`, `apoli:cooldown`, `apoli:resource` |
+| Combat & Damage | `apoli:action_when_hit`, `apoli:attacker_action_when_hit`, `apoli:target_action_on_hit`, `apoli:prevent_death`, `apoli:invulnerability`, `apoli:modify_damage_taken`, `apoli:modify_damage_dealt`, `apoli:modify_projectile_damage` |
+| Items, Food & World | `apoli:restrict_armor`, `apoli:prevent_item_use`, `apoli:modify_food`, `apoli:modify_status_effect_duration`, `apoli:modify_status_effect_amplifier`, `apoli:modify_exhaustion`, `apoli:modify_harvest`, `apoli:action_on_block_break` |
 
-### Entity actions (`entity_action`)
+### Supported Actions & Conditions
+- **Entity Actions:** `sequence`, `random_chance`, `target_action`, `heal` (supports `fraction_of_damage`), `damage` (supports `fraction_of_max_health` & `fraction_of_owner_max_health`), `absorb` (`fraction_of_max_health`), `apply_effect`, `clear_effect`, `play_sound`, `gain_air`, `give`, `random_teleport`, `spawn_entity`, `trigger_cooldown`, `change_resource`, `set_resource`.
+- **Entity Conditions (all support `"inverted": true`):** `all_of`, `any_of`, `constant`, `brightness`, `daytime`, `time_of_day`, `exposed_to_sky`, `exposed_to_sun`, `in_rain`, `in_snow`, `in_thunderstorm`, `submerged_in`, `fluid_height`, `on_fire`, `invisible`, `sneaking`, `sprinting`, `swimming`, `moving`, `fall_distance`, `health`, `relative_health`, `status_effect`, `dimension`, `on_block`, `block_in_radius`, `entity_in_radius`, `class_in_radius`, `equipped_item`, `inventory_item`, `combat_recently`, `power_active`, `resource`.
+- **Item / Block / Damage / Living Conditions:** `ingredient`, `empty`, `armor_value`, `in_tag`, `type`, `projectile`, `fire`, `explosive`, `from_falling`, `bypasses_armor`, `yggdrasil_origins:attacker_enchantment`, `yggdrasil_origins:attacker_item`, `yggdrasil_origins:entity_tag`, `entity_type`, `living`, `target_condition`.
 
-`heal`, `damage`, `apply_effect`, `clear_effect`, `play_sound`, `gain_air`, `give`,
-`random_teleport`, `spawn_entity`, `trigger_cooldown`, `change_resource`, `set_resource`,
-composed with `sequence`, `random_chance` and `target_action`.
+---
 
-### Entity conditions (`condition`)
+## RPG Series Soft-Dependency Attributes
 
-Light and sky (`brightness`, `exposed_to_sky`, `exposed_to_sun`, `in_rain`, `in_snow`,
-`in_thunderstorm`, `time_of_day`), state (`health`, `relative_health`, `on_fire`, `invisible`,
-`sneaking`, `sprinting`, `swimming`, `moving`, `fall_distance`, `submerged_in`, `status_effect`),
-world (`dimension`, `on_block`, `block_in_radius`, `entity_in_radius`), gear
-(`equipped_item`, `head`, `chest`, `legs`, `feet`, `mainhand`, `offhand`), our own state
-(`power_active`, `resource`), and the combinators `all_of`, `any_of`, `constant` — all accept
-`"inverted": true`.
+| Mod ID | Attribute Namespace | Attributes Used |
+|---|---|---|
+| `spell_power` | `spell_power:` | `fire`, `frost`, `water`, `earth`, `air`, `arcane`, `healing`, `soul`, `nature`, `lightning`, `haste`, `critical_chance`, `critical_damage`, `generic`, `resistance.generic` |
+| `spell_engine` | `spell_engine:` | `damage_taken`, `healing_taken`, `evasion_chance` |
+| `mrpg_lib` | `mrpg_lib:` | `lifesteal_modifier`, `spell_vampire`, `tenacity`, `poison_chance`, `armor_piercing`, `damage_reflect_modifier`, etc. |
+| `attributes_ld` | `attributes_ld:` | `claymore_damage`, `hammer_damage`, `mace_damage`, `axe_damage`, `dagger_damage`, `glaive_damage`, `spear_damage`, `sickle_damage`, `knuckles_damage`, `stave_damage`, `wand_damage`, `warrior_weapon_damage`, `rogue_weapon_damage`, `paladin_weapon_damage`, `archer_melee_damage`, `shield_bonus` |
+| `combat_roll` | `combat_roll:` | `distance`, `count`, `recharge` |
+| `ranged_weapon_api` | `ranged_weapon:` | `damage`, `haste`, `pull_time`, `velocity` |
+| `critical_strike` | `critical_strike:` | `chance`, `damage` |
+| `yggdrasil_origins` (built-in) | `yggdrasil_origins:` | `swim_speed` (virtual multiplier handled directly by `SwimSpeedMixin`) |
 
-### Value modifiers (`modifier` in modify_* powers)
+**Operation Guidelines:**
+- `spell_power:<school>` and `ranged_weapon:damage` / `velocity` / `pull_time`: use **`add_multiplied_total`**.
+- `spell_power:generic`, `haste`, `critical_chance`, `spell_engine:*`, `mrpg_lib:*`, `critical_strike:*`, `attributes_ld:*`: use **`add_multiplied_base`**.
+- Vanilla flat stats (`max_health`, `armor`, `knockback_resistance`, `safe_fall_distance`, `oxygen_bonus`): use **`add_value`**.
 
-`multiply_base_additive` (the usual "+/-X%"), `add_base_early`, `add_base_late`,
-`multiply_base_multiplicative`.
+---
 
-## Performance
+## Localization & Translation
 
-Measured with `/ygg perf` on a live server tick, with a heavy class:
+Every player-facing string is a translation key in `assets/yggdrasil_origins/lang/`:
+- Ships complete **English (`en_us.json`)** and **Ukrainian (`uk_ua.json`)** translations (**1,652 keys each**, enforced at 100% parity by `checkOrigins`).
+- Custom datapack namespaces resolve automatically:
+  - `origin.<namespace>.<id>.name` / `.description` / `.gives` / `.pays`
+  - `power.<namespace>.<id>.name` / `.description`
+  - `layer.<namespace>.<id>.name`
+  - `skin.<namespace>.<skin_id>` (or explicit `"name_key"` in skin JSON)
+  - `gui.yggdrasil_origins.cond.<tag>` (condition pill badges)
+- All Java code, comments, logs, config docs, and documentation are maintained in **English**.
 
+---
+
+## Project Layout, Validation & Release Building
+
+```text
+src/main/java/org/origins_yggdrasil/yggdrasil_origins/
+  YggdrasilOrigins.java               Entrypoint, commands, reload/shutdown lifecycle, damage hooks
+  YggdrasilOriginsConfig.java         Complete 39-option feature-toggle & modpack-author config
+  api/YggdrasilOriginsApi.java        Public Java facade for third-party Fabric mods
+  api/YggdrasilEvents.java            Fabric Event hooks (origin, power, skin & reload lifecycle)
+  api/YggdrasilPowerRegistry.java     Custom JSON power type, condition & action registries
+  clazz/ClassRegistry.java            Stack-merging loader for powers, origins, layers & skins
+  clazz/ClassManager.java             Selection state, syncing, onboarding flow & grace ward
+  clazz/PowerSense.java               Automatic gain/cost polarity & condition badge classifier
+  power/{PowerEngine,Actions,Conditions,DamageConditions,PowerState,HudSync,ClientFlags}.java
+  visual/{CosmeticSlot,SkinCatalog,SkinCommands,SkinStorage,SkinUnlocks,StyleManager,Visual*}.java
+  item/{YggItems,ClassOrbItem,WardItems}.java
+  net/YggPackets.java                 S2C (Sync, Skins, Visuals, Hud, Open, Customise) & C2S packets
+  mixin/*.java                        Vanilla-only physics, fluid, combat, food & hitbox mixins
+
+src/client/java/org/origins_yggdrasil/yggdrasil_origins/
+  client/{YggdrasilOriginsClient,ClientClasses,ClientHud,ClientVisuals,ClassScreenKey,VisualToggle,PreviewCommands}.java
+  client/gui/{ClassSelectScreen,CustomiseScreen,GuiIcons,UiSounds,YggButton}.java
+  client/render/{CustomVisualModels,VisualParts*,FirstPersonParts,AmbientParticles}.java
+  mixin/client/*.java                 Client-side lava swim/sight, night vision, glow, scale & hand mixins
 ```
-engine tick: average 5.0 us, peak 33.1 us over 604 ticks (50000 us = a whole server tick)
+
+### Build, Content Scaffolding & Release Checklist
+```bash
+# Full release build + automated data, skin catalog & translation verification (checkOrigins)
+# Produces remapped mod jar + sources jar in build/libs/
+./gradlew build
+
+# Publish mod jar + sources jar to ~/.m2 for local addon development
+./gradlew publishToMavenLocal
+
+# Launch development client or dedicated server
+./gradlew runClient
+./gradlew runServer
+
+# Content scaffolding & attribute scanning
+./gradlew newOrigin    -Pid=paladin -Picon=minecraft:shield -Pimpact=2 -Ppowers=oath,bulwark
+./gradlew newPower     -Pid=paladin_smite -Porigin=paladin
+./gradlew removeOrigin -Pid=paladin
+./gradlew scanAttributes -PmodsDir=/path/to/mods
 ```
 
-The engine keeps a prepared per-player layout, so a tick only walks what actually has to move;
-packets are sent only on change, profiles only to players who can see each other, and the render
-layer skips detail at distance. A dedicated server starts in about half a second and writes one
-line to the log — everything else is logged only when something is wrong.
-
-## Development
-
-```
-./gradlew build                              builds the jar and runs checkOrigins
-./gradlew runServer                          dedicated server
-./gradlew runClient -PquickPlay="New World"  the client jumps straight into a world
-./gradlew runClient -PquickName=Tester       a fixed player name, handy for command tests
-```
-
-The RPG stack mods are not pulled by Gradle; for a dev run drop them into `run/mods/` from your
-own install. Without them the mod still starts — the affected modifiers are skipped and `/ygg doctor` lists them.
-
-If a dependency change ever produces `AbstractMethodError` or `NoSuchMethodError`, clear the
-Loom remap cache and run again:
-
-```
-rm -rf .gradle/loom-cache/remapped_mods
-```
-
-## Testing
-
-Beyond `checkOrigins`, the mod is verified by running it:
-
-* a dedicated server start, confirming the registry line and a clean log;
-* datapack functions driving `/ygg` commands with `execute store result score` assertions —
-  that is how multi-target selectors, class switching and the ability counts are checked;
-* in-game screenshots from four angles for every visual part, which is how the wing sign error,
-  the broken crescent and the dark-tint problem were found;
-* `/ygg perf` for the tick cost and `/ygg doctor` for the attribute health.
-
-## Documentation
-
-- Origins/Apoli JSON reference: https://origins.readthedocs.io/en/latest/
-- Apoli 1.21.1 sources: https://github.com/apace100/apoli/tree/1.21.x/dev
-- Origins 1.21.1 sources: https://github.com/apace100/origins-fabric/tree/1.21.x/dev
+`./gradlew checkOrigins` and `./gradlew test` (JUnit 5) run automatically during `build` and validate:
+1. Strict JSON syntax across all resources in `src/main/resources/`.
+2. Selection layer ↔ origin ↔ power cross-references and `"requires"` targets.
+3. Attribute IDs against `gradle/known_attributes.txt` and mod-owned tags.
+4. `skins_catalog.json` integrity (duplicate IDs, origin links, rarity tiers, valid slots, skin translation keys, matching `assets/yggdrasil_origins/visual_parts/<id>.json` models, and every referenced texture & glow texture file).
+5. **100% translation key parity** across every shipped language file (`en_us.json`, `uk_ua.json`, etc.).
+6. Automated JUnit 5 core tests (`src/test/java/.../YggdrasilCoreTest.java`) covering `SkinCatalog`, `SkinUnlocks`, `VisualStyle`, `PowerSense`, `YggdrasilPowerRegistry`, offline `SkinStorage`, and ZIP backups.
+7. Java compiles strictly with `-Xlint:all -Xlint:-processing -Xlint:-serial` (zero warnings tolerated).

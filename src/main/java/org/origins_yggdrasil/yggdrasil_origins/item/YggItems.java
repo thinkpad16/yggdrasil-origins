@@ -14,7 +14,8 @@ public final class YggItems {
     public static final ResourceLocation CLASS_ORB_ID =
         ResourceLocation.fromNamespaceAndPath(YggdrasilOrigins.MOD_ID, "class_orb");
 
-    public static final Item CLASS_ORB = new ClassOrbItem(new Item.Properties().stacksTo(16));
+    public static final Item CLASS_ORB = new ClassOrbItem(
+        new Item.Properties().stacksTo(16).rarity(net.minecraft.world.item.Rarity.RARE));
 
     private YggItems() { }
 

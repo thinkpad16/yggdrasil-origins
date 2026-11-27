@@ -8,8 +8,9 @@ Work since 1.0.0. Minecraft 1.21.1, Fabric.
 
 ### Content
 
-- **25 origins and 51 paths**, 334 abilities. Umbral (Nichnytsia) was removed outright, with
+- **25 origins and 51 paths**, 335 abilities. Umbral (Nichnytsia) was removed outright, with
   its three paths and every ability behind them.
+- **Tiefling lava mastery**: Tiefling now walks cleanly on lava (`tiefling_lava_walker`, hold Shift to dive) and swims in full 3D through lava with lava immunity and clear lava vision (`tiefling_lava_born`).
 - **The Beaten Track** (human) is no longer tied to the block underfoot: trodden ground around
   the player stacks three times — a trail, a road, a paved street — up to +9% movement speed
   and +12% roll distance. Raw stone and andesite left the road tag, so a cave is not a road.
@@ -28,14 +29,6 @@ Work since 1.0.0. Minecraft 1.21.1, Fabric.
   a wounded creature within 10 blocks gives the orc +5% movement speed and +6% warrior weapon
   damage.
 - **The vortan fights with Forcemaster knuckles.** Knuckles count as swords in that mod, so Dead Steel used to cut his damage by 46% with them; knuckles are now exempt. Empty Palm became Fist in Iron (+10% movement speed with knuckles in hand; the flat +4.5 unarmed damage is gone), Fists became Knuckles, and Iron Shirt holds with knuckles as well as with empty hands.
-- **The mara**: Waking Dread gives +5% dagger damage, down from +12%. Unseen works in dusk as well as darkness (light 7 or lower, was 3 or lower, which open night never reaches), and after she hits or is hit she cannot vanish for 30 seconds.
-- **Trodden Road** (human path) is gone; Levy is the human's only path.
-- **Mermaid Ring** (mara path) is gone; Veil is the mara's only path.
-- **The serpentfolk**: Serpent Blood gives +5% rogue weapon and dagger damage, down from +11%.
-- **The werewolf**: Night Hunter works by night only (wherever he stands) and is small: +10% movement speed, +3% crit chance, +5% rogue weapon damage, no warrior bonus. Claws give +3% dagger damage, down from +32%. By day in shade neither Night Hunter nor Sun-Weary applies.
-- **The dragonborn**: Dragon Scales give +4 armor, down from +8.
-- **The halfling**: Sling gives +5% dagger damage, down from +14%.
-- **Shieldbreaker** (orc path) is gone; Bloodscent is the orc's only path.
 - **Bloodscent** (orc): the scent and Finish the Bloodied trigger below 10% health instead of 50%, and Finish the Bloodied gives +5% damage, down from +15%.
 - **The orc**: Bloodlust starts below 20% health instead of 50% and gives +10% lifesteal and +10% warrior weapon damage, down from +49% and +37%.
 - **Moon paths** (lunaris): Alone (Bond) is -1.5 hearts and Low Water (Tide) -0.5 hearts instead of +18% and +8% damage taken.
@@ -127,7 +120,31 @@ Work since 1.0.0. Minecraft 1.21.1, Fabric.
   ferrine's studs now sit on a strap that runs the length of the spine.
 - Every element belongs to exactly one origin family.
 
+### Wardrobe, Cosmetics & Physics
+
+- **Dota-2-style 5-slot 3D Cosmetic Wardrobe** (`K` key, `/ygg customise`, Step 3 onboarding): 266 built-in 3D Blockbench sets across 5 rarity tiers (`Common` through `Legendary`), including 25 bespoke 5-slot emissive Legendary sets (one per origin), split across `Head`, `Body (Front)`, `Back`, `Right Arm`, and `Left Arm` with independent first-person hand rendering, undo/redo, live compare (`Tab`), and armor preview (`A`).
+- **Piece-by-piece unlocking & indivisible Whole-Only sets**: unlock individual cosmetic pieces (`skin@slot`, `next`, `random`) that automatically complete into Full Sets once all slots are collected, or flag any set as an indivisible Whole-Only outfit via datapack JSON or live via `/ygg skin mode <skin> whole|parts`.
+- **Multi-season external skin storage & ZIP backups**: unlocks, per-origin loadouts, runtime modes, and an auto-rotated audit log live outside `world/` in `<server_root>/yggdrasil_skins/` and survive seasonal world wipes automatically. Create one-command atomic ZIP snapshots via `/ygg skin backup`, and grant/revoke/inspect offline players seamlessly via `/ygg skin offline give|take|list` (for web stores, Discord bots, and console automation).
+- **Solo survival progression & Creative wardrobe preview**: visible vanilla Advancements (`Task`, `Goal`, `Challenge`) and major Boss kills (`Ender Dragon`, `Wither`, `Warden`, `Elder Guardian`) organically unlock cosmetic pieces and Legendary sets in singleplayer/LAN worlds (`survival_skin_rewards: "singleplayer"`, configurable to `"always"` or `"off"`). Creative mode temporarily unlocks all catalog skins for previewing (`unlock_skins_in_creative: true`) without altering saved Survival unlocks (`GameModeSyncMixin`).
+- **Player & item QoL**: added `/ygg help` (with clickable commands for players and admins) and `/yggbadges [on|off]`; Orb of Origins no longer consumes itself when no origin is chosen yet, has a 1-second anti-double-use cooldown, and both Orb of Origins and Warding Draught show clear action-bar feedback when disabled by server config.
+- **Crisp fluid walking & 3D lava swimming**: `apoli:walk_on_fluid` places exact fluid-surface collision across source blocks and flowing slopes (Shift to dive, Space to pop back out), and `apoli:lava_born` delivers full water-equivalent 3D lava swimming (`swim`, `sight`, `lava_immune`, `speed`) with sprint-swim pose and shore hop-out.
+- **Automatic condition badges & HUD cleanup**: conditional powers automatically display themed `[When: ...]` condition badges in the Picker and My Origin (`L`) screen; floating HUD status mark pills were removed while keeping compact cooldown/resource bars.
+- **Localization audit**: audited and synchronized all English (`en_us.json`) and pure Ukrainian (`uk_ua.json`) keys with exact power-number accuracy and clear conditional/OR wording.
+
+### Datapack Extensibility, Config & Public Modder Java API
+
+- **100% datapack extensibility**: stack-merging selection layers (`"replace": false` / `"remove"`), additive origin patching (`"remove_powers"`), datapack skin catalogs (`data/<ns>/skins_catalog.json` and `data/<ns>/skins/*.json`) synced live via `YggPackets.Skins`, and data-driven `"particle"` IDs on origins, skins, and Blockbench models.
+- **39-option feature-toggle configuration (`config/yggdrasil_origins.json`)**: toggle every core system, physics mechanic, solo/creative skin policy, visual feature, and modpack filter individually, with live inspection and hot-reloading via `/ygg config [show|reload]`.
+- **Public Java API (`org.origins_yggdrasil.yggdrasil_origins.api`)**:
+  - `YggdrasilOriginsApi` facade for querying/setting origins, powers, cooldowns/resources, skins, pieces, Whole-Only modes, sync, and UI triggers.
+  - `YggdrasilEvents` Fabric events (`ORIGIN_CHANGING` cancellable veto, `ORIGIN_CHANGED`, `ORIGINS_CLEARED`, `POWERS_APPLIED`, `SKIN_UNLOCKED`, `SKIN_EQUIPPED`, `DATA_RELOADED`).
+  - `YggdrasilPowerRegistry` for registering custom JSON-driven `CustomPower` types, entity/living/item/block/damage conditions, and entity actions with full engine fault isolation.
+
 ### Server cost and stability
+
+- **Clean server shutdown & disconnect hygiene**: `SERVER_STOPPED` clears all runtime power, scan, visual, HUD, and movement caches (preventing leaks across restarts or singleplayer world switches); `DISCONNECT` purges per-player movement and combat timestamps.
+- **Cached skin catalog packet & safe packet bounds**: `SkinCatalog.toSyncJson()` is pre-serialized once per datapack reload instead of per joining player; `Sync` and `Skins` payloads support up to 2M chars with clean overflow logging.
+- **Server admin tooling**: added `/ygg config [show|reload]`, `/ygg skin info <skin>`, `/ygg skin backup`, and upgraded `/ygg doctor` to validate `disabled_layers`, `disabled_powers`, `auto_assign_origin`, runtime-broken powers, skin catalog/storage health, and registered third-party API extensions.
 
 - **One look instead of three.** Powers that ask the same question about the ground, the
   creatures or the players around them now share one answer: it is kept per player while they
@@ -152,6 +169,13 @@ Work since 1.0.0. Minecraft 1.21.1, Fabric.
 
 ### Fixes
 
+- **Conditional `yggdrasil_origins:swim_speed` now honours its `"condition"`**: Water Breathing, Warding Draught, Ward Gem, and post-respawn grace now cleanly cancel the swim-speed penalties on Dwarf, Blazing, Ferrine, and Undead and sync the updated swim speed to the client automatically.
+- **`apoli:ignore_water` now runs identically on client and server**: synced `ignore_water` state to `ClientFlags` so flowing water currents no longer push Undead players client-side while standing still server-side.
+- **Dimension travel & End-portal respawn polish**: added `AFTER_PLAYER_CHANGE_WORLD` sync (refreshing visuals, hitbox, attributes, and flags across Nether/End portals), forced full visual/attribute resync on `AFTER_RESPAWN`, and restricted post-death grace ward to actual deaths (`!alive`) rather than peaceful End-portal returns.
+- **Lava sight & fluid-config parity**: Fire Resistance no longer reduces `lava_born`'s clear `8.0F` lava sight down to vanilla's `3.0F`; `FluidWalkMixin` and `ALLOW_DAMAGE` now strictly respect `enable_lava_walking` and `enable_lava_swimming` server toggles.
+- **Resilient datapack parsing & live hitbox toggle**: malformed datapack item icons or entry IDs fall back cleanly with a warning instead of aborting the whole sync packet or layer; toggling `enable_body_scaling` via `/ygg config reload` refreshes player dimensions on clients immediately.
+- **`/yggvisuals off` now hides custom 3D skins too** (in both third-person and first-person hands) while still allowing live previews inside the Picker and Wardrobe; `FirstPersonParts` and `AmbientParticles` also strictly respect `enable_visual_parts` and `enable_skins`.
+- **Thread-safe resource reload publication**: marked reloaded registry maps (`ClassRegistry`, `PowerEngine`, `CustomVisualModels`) `volatile` for safe visibility across reload worker and render/server threads.
 - **`moving` works on the server.** It read the player's delta movement, which stays near zero server-side, so "standing still" was always true: Unseen ignored steps, and the stand-still buffs (Resin Set, Bulwark Rooted, Rootbound Hold) never switched off. It now compares positions between checks.
 - Six ability descriptions showed old heart counts after hearts were merged into one penalty per origin: Small and Easily Thrown (halfling), Frail (elf), Demon Blood and Cursed Flesh (tiefling), Hollow Frame (cantharis).
 - Two Temptation descriptions carried a raw line break inside the lang string; it is an escaped \n now.
@@ -254,6 +278,9 @@ Work since 1.0.0. Minecraft 1.21.1, Fabric.
 
 ### Checks
 
+- Fixed `gradle/origins-tools.gradle` scaffolder tasks (`newOrigin`, `newPower`, `removeOrigin`) to use the current `origins/` directory, `selection/origin.json` `entries` schema, and required `.gives`/`.pays` translation keys.
+- `checkOrigins` now also validates `skins_catalog.json` (duplicates, origin refs, rarities, slots, skin translation keys, matching `visual_parts/*.json` models, and referenced texture/glow files) and enforces 100% key parity across every shipped language file.
+- Added automated JUnit 5 core test suite (`YggdrasilCoreTest`) running automatically as part of `./gradlew build`.
 - The element check now counts `CubeDeformation`, and fails the build on an element that does
   not touch the body, a piece that can never be seen under the second skin layer, an element
   armour would swallow, two marks of one origin inside each other, an element named in the data

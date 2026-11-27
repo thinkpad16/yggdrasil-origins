@@ -7,7 +7,10 @@
       "index": 1,
       "slug": "gold_drop",
       "glow": true,
-      "rarity": "common"
+      "rarity": "common",
+      "slots": [
+        "head"
+      ]
     },
     {
       "id": "elf_02_high_gold_cuff",
@@ -15,7 +18,10 @@
       "index": 2,
       "slug": "high_gold_cuff",
       "glow": true,
-      "rarity": "common"
+      "rarity": "common",
+      "slots": [
+        "head"
+      ]
     },
     {
       "id": "elf_03_sylvan_leaf_chain",
@@ -23,7 +29,10 @@
       "index": 3,
       "slug": "sylvan_leaf_chain",
       "glow": false,
-      "rarity": "uncommon"
+      "rarity": "uncommon",
+      "slots": [
+        "head"
+      ]
     },
     {
       "id": "elf_04_ranger_gold_hoops",
@@ -31,7 +40,10 @@
       "index": 4,
       "slug": "ranger_gold_hoops",
       "glow": false,
-      "rarity": "uncommon"
+      "rarity": "uncommon",
+      "slots": [
+        "head"
+      ]
     },
     {
       "id": "elf_05_gold_filigree",
@@ -39,7 +51,10 @@
       "index": 5,
       "slug": "gold_filigree",
       "glow": true,
-      "rarity": "rare"
+      "rarity": "rare",
+      "slots": [
+        "head"
+      ]
     },
     {
       "id": "elf_06_moon_silver",
@@ -47,7 +62,10 @@
       "index": 6,
       "slug": "moon_silver",
       "glow": true,
-      "rarity": "rare"
+      "rarity": "rare",
+      "slots": [
+        "head"
+      ]
     },
     {
       "id": "elf_07_emerald_vine",
@@ -55,7 +73,10 @@
       "index": 7,
       "slug": "emerald_vine",
       "glow": true,
-      "rarity": "rare"
+      "rarity": "rare",
+      "slots": [
+        "head"
+      ]
     },
     {
       "id": "elf_08_venom_jade",
@@ -63,7 +84,10 @@
       "index": 8,
       "slug": "venom_jade",
       "glow": true,
-      "rarity": "rare"
+      "rarity": "rare",
+      "slots": [
+        "head"
+      ]
     },
     {
       "id": "elf_09_frost_sapphire",
@@ -71,7 +95,10 @@
       "index": 9,
       "slug": "frost_sapphire",
       "glow": true,
-      "rarity": "epic"
+      "rarity": "epic",
+      "slots": [
+        "head"
+      ]
     },
     {
       "id": "elf_10_crimson_ruby",
@@ -79,7 +106,10 @@
       "index": 10,
       "slug": "crimson_ruby",
       "glow": true,
-      "rarity": "epic"
+      "rarity": "epic",
+      "slots": [
+        "head"
+      ]
     },
     {
       "id": "elf_11_starleaf_sovereign",
@@ -87,7 +117,11 @@
       "index": 11,
       "slug": "starleaf_sovereign",
       "glow": true,
-      "rarity": "legendary"
+      "rarity": "legendary",
+      "slots": [
+        "head",
+        "back"
+      ]
     },
     {
       "id": "angel_01_classic_seraph",
@@ -95,7 +129,11 @@
       "index": 1,
       "slug": "classic_seraph",
       "glow": true,
-      "rarity": "common"
+      "rarity": "common",
+      "slots": [
+        "head",
+        "back"
+      ]
     },
     {
       "id": "angel_02_dawn_archangel",
@@ -103,7 +141,11 @@
       "index": 2,
       "slug": "dawn_archangel",
       "glow": true,
-      "rarity": "common"
+      "rarity": "common",
+      "slots": [
+        "head",
+        "back"
+      ]
     },
     {
       "id": "angel_03_warden_seraphim",
@@ -111,7 +153,11 @@
       "index": 3,
       "slug": "warden_seraphim",
       "glow": true,
-      "rarity": "uncommon"
+      "rarity": "uncommon",
+      "slots": [
+        "head",
+        "back"
+      ]
     },
     {
       "id": "angel_04_vesper_dove",
@@ -119,7 +165,11 @@
       "index": 4,
       "slug": "vesper_dove",
       "glow": false,
-      "rarity": "uncommon"
+      "rarity": "uncommon",
+      "slots": [
+        "head",
+        "back"
+      ]
     },
     {
       "id": "angel_05_radiant_icon",
@@ -127,7 +177,11 @@
       "index": 5,
       "slug": "radiant_icon",
       "glow": true,
-      "rarity": "rare"
+      "rarity": "rare",
+      "slots": [
+        "head",
+        "back"
+      ]
     },
     {
       "id": "angel_06_folded_vigil",
@@ -135,7 +189,11 @@
       "index": 6,
       "slug": "folded_vigil",
       "glow": true,
-      "rarity": "rare"
+      "rarity": "rare",
+      "slots": [
+        "head",
+        "back"
+      ]
     },
     {
       "id": "angel_07_open_crescent_halo",
@@ -143,7 +201,11 @@
       "index": 7,
       "slug": "open_crescent_halo",
       "glow": true,
-      "rarity": "rare"
+      "rarity": "rare",
+      "slots": [
+        "head",
+        "back"
+      ]
     },
     {
       "id": "angel_08_laurel_seraph",
@@ -151,7 +213,11 @@
       "index": 8,
       "slug": "laurel_seraph",
       "glow": true,
-      "rarity": "rare"
+      "rarity": "rare",
+      "slots": [
+        "head",
+        "back"
+      ]
     },
     {
       "id": "angel_09_six_wing_compact",
@@ -159,7 +225,11 @@
       "index": 9,
       "slug": "six_wing_compact",
       "glow": true,
-      "rarity": "epic"
+      "rarity": "epic",
+      "slots": [
+        "head",
+        "back"
+      ]
     },
     {
       "id": "angel_10_feathered_mantle",
@@ -167,7 +237,12 @@
       "index": 10,
       "slug": "feathered_mantle",
       "glow": false,
-      "rarity": "epic"
+      "rarity": "epic",
+      "slots": [
+        "head",
+        "torso",
+        "back"
+      ]
     },
     {
       "id": "angel_11_archon_of_dawn",
@@ -175,7 +250,12 @@
       "index": 11,
       "slug": "archon_of_dawn",
       "glow": true,
-      "rarity": "legendary"
+      "rarity": "legendary",
+      "slots": [
+        "head",
+        "torso",
+        "back"
+      ]
     },
     {
       "id": "aurelite_01_meadow_chamomile",
@@ -183,7 +263,10 @@
       "index": 1,
       "slug": "meadow_chamomile",
       "glow": true,
-      "rarity": "common"
+      "rarity": "common",
+      "slots": [
+        "head"
+      ]
     },
     {
       "id": "aurelite_02_marigold_ribbons",
@@ -191,7 +274,10 @@
       "index": 2,
       "slug": "marigold_ribbons",
       "glow": true,
-      "rarity": "common"
+      "rarity": "common",
+      "slots": [
+        "head"
+      ]
     },
     {
       "id": "aurelite_03_sunwheat_crown",
@@ -199,7 +285,10 @@
       "index": 3,
       "slug": "sunwheat_crown",
       "glow": true,
-      "rarity": "uncommon"
+      "rarity": "uncommon",
+      "slots": [
+        "head"
+      ]
     },
     {
       "id": "aurelite_04_honey_blossom",
@@ -207,7 +296,10 @@
       "index": 4,
       "slug": "honey_blossom",
       "glow": false,
-      "rarity": "uncommon"
+      "rarity": "uncommon",
+      "slots": [
+        "head"
+      ]
     },
     {
       "id": "aurelite_05_harvest_berry",
@@ -215,7 +307,10 @@
       "index": 5,
       "slug": "harvest_berry",
       "glow": true,
-      "rarity": "rare"
+      "rarity": "rare",
+      "slots": [
+        "head"
+      ]
     },
     {
       "id": "aurelite_06_poppy_kalyna",
@@ -223,7 +318,10 @@
       "index": 6,
       "slug": "poppy_kalyna",
       "glow": false,
-      "rarity": "rare"
+      "rarity": "rare",
+      "slots": [
+        "head"
+      ]
     },
     {
       "id": "aurelite_07_braided_ear_sprigs",
@@ -231,7 +329,10 @@
       "index": 7,
       "slug": "braided_ear_sprigs",
       "glow": true,
-      "rarity": "rare"
+      "rarity": "rare",
+      "slots": [
+        "head"
+      ]
     },
     {
       "id": "aurelite_08_wide_ribbon_bow",
@@ -239,7 +340,10 @@
       "index": 8,
       "slug": "wide_ribbon_bow",
       "glow": false,
-      "rarity": "rare"
+      "rarity": "rare",
+      "slots": [
+        "head"
+      ]
     },
     {
       "id": "aurelite_09_wreath_and_necklace",
@@ -247,7 +351,11 @@
       "index": 9,
       "slug": "wreath_and_necklace",
       "glow": false,
-      "rarity": "epic"
+      "rarity": "epic",
+      "slots": [
+        "head",
+        "torso"
+      ]
     },
     {
       "id": "aurelite_10_sun_crest_vinok",
@@ -255,7 +363,10 @@
       "index": 10,
       "slug": "sun_crest_vinok",
       "glow": true,
-      "rarity": "epic"
+      "rarity": "epic",
+      "slots": [
+        "head"
+      ]
     },
     {
       "id": "aurelite_11_solar_berehynia",
@@ -263,7 +374,12 @@
       "index": 11,
       "slug": "solar_berehynia",
       "glow": true,
-      "rarity": "legendary"
+      "rarity": "legendary",
+      "slots": [
+        "head",
+        "torso",
+        "back"
+      ]
     },
     {
       "id": "amberborn_01_raw_shards",
@@ -271,7 +387,12 @@
       "index": 1,
       "slug": "raw_shards",
       "glow": false,
-      "rarity": "common"
+      "rarity": "common",
+      "slots": [
+        "torso",
+        "right_arm",
+        "left_arm"
+      ]
     },
     {
       "id": "amberborn_02_sunlit_honey",
@@ -279,7 +400,12 @@
       "index": 2,
       "slug": "sunlit_honey",
       "glow": true,
-      "rarity": "common"
+      "rarity": "common",
+      "slots": [
+        "torso",
+        "right_arm",
+        "left_arm"
+      ]
     },
     {
       "id": "amberborn_03_gilded_gorget",
@@ -287,7 +413,12 @@
       "index": 3,
       "slug": "gilded_gorget",
       "glow": true,
-      "rarity": "uncommon"
+      "rarity": "uncommon",
+      "slots": [
+        "torso",
+        "right_arm",
+        "left_arm"
+      ]
     },
     {
       "id": "amberborn_04_cognac_resin",
@@ -295,7 +426,12 @@
       "index": 4,
       "slug": "cognac_resin",
       "glow": true,
-      "rarity": "uncommon"
+      "rarity": "uncommon",
+      "slots": [
+        "torso",
+        "right_arm",
+        "left_arm"
+      ]
     },
     {
       "id": "amberborn_05_blooming_spires",
@@ -303,7 +439,12 @@
       "index": 5,
       "slug": "blooming_spires",
       "glow": true,
-      "rarity": "rare"
+      "rarity": "rare",
+      "slots": [
+        "torso",
+        "right_arm",
+        "left_arm"
+      ]
     },
     {
       "id": "amberborn_06_shoulder_crystals",
@@ -311,7 +452,12 @@
       "index": 6,
       "slug": "shoulder_crystals",
       "glow": true,
-      "rarity": "rare"
+      "rarity": "rare",
+      "slots": [
+        "torso",
+        "right_arm",
+        "left_arm"
+      ]
     },
     {
       "id": "amberborn_07_back_cluster",
@@ -319,7 +465,13 @@
       "index": 7,
       "slug": "back_cluster",
       "glow": true,
-      "rarity": "rare"
+      "rarity": "rare",
+      "slots": [
+        "torso",
+        "back",
+        "right_arm",
+        "left_arm"
+      ]
     },
     {
       "id": "amberborn_08_knuckle_amber",
@@ -327,7 +479,12 @@
       "index": 8,
       "slug": "knuckle_amber",
       "glow": false,
-      "rarity": "epic"
+      "rarity": "epic",
+      "slots": [
+        "torso",
+        "right_arm",
+        "left_arm"
+      ]
     },
     {
       "id": "amberborn_09_fossil_mantle",
@@ -335,7 +492,12 @@
       "index": 9,
       "slug": "fossil_mantle",
       "glow": true,
-      "rarity": "epic"
+      "rarity": "epic",
+      "slots": [
+        "torso",
+        "right_arm",
+        "left_arm"
+      ]
     },
     {
       "id": "amberborn_10_eternal_sunstone",
@@ -343,7 +505,13 @@
       "index": 10,
       "slug": "eternal_sunstone",
       "glow": true,
-      "rarity": "legendary"
+      "rarity": "legendary",
+      "slots": [
+        "head",
+        "torso",
+        "back",
+        "right_arm"
+      ]
     },
     {
       "id": "blazing_01_floating_coals",
@@ -351,7 +519,10 @@
       "index": 1,
       "slug": "floating_coals",
       "glow": true,
-      "rarity": "common"
+      "rarity": "common",
+      "slots": [
+        "head"
+      ]
     },
     {
       "id": "blazing_02_flame_diadem",
@@ -359,7 +530,10 @@
       "index": 2,
       "slug": "flame_diadem",
       "glow": true,
-      "rarity": "common"
+      "rarity": "common",
+      "slots": [
+        "head"
+      ]
     },
     {
       "id": "blazing_03_forge_crest",
@@ -367,7 +541,10 @@
       "index": 3,
       "slug": "forge_crest",
       "glow": true,
-      "rarity": "uncommon"
+      "rarity": "uncommon",
+      "slots": [
+        "head"
+      ]
     },
     {
       "id": "blazing_04_cinder_wisps",
@@ -375,7 +552,10 @@
       "index": 4,
       "slug": "cinder_wisps",
       "glow": true,
-      "rarity": "uncommon"
+      "rarity": "uncommon",
+      "slots": [
+        "head"
+      ]
     },
     {
       "id": "blazing_05_solar_flare_halo",
@@ -383,7 +563,10 @@
       "index": 5,
       "slug": "solar_flare_halo",
       "glow": true,
-      "rarity": "rare"
+      "rarity": "rare",
+      "slots": [
+        "head"
+      ]
     },
     {
       "id": "blazing_06_ember_horns",
@@ -391,7 +574,10 @@
       "index": 6,
       "slug": "ember_horns",
       "glow": true,
-      "rarity": "rare"
+      "rarity": "rare",
+      "slots": [
+        "head"
+      ]
     },
     {
       "id": "blazing_07_back_halo_sparks",
@@ -399,7 +585,11 @@
       "index": 7,
       "slug": "back_halo_sparks",
       "glow": true,
-      "rarity": "epic"
+      "rarity": "epic",
+      "slots": [
+        "head",
+        "back"
+      ]
     },
     {
       "id": "blazing_08_hearth_crown",
@@ -407,7 +597,10 @@
       "index": 8,
       "slug": "hearth_crown",
       "glow": true,
-      "rarity": "epic"
+      "rarity": "epic",
+      "slots": [
+        "head"
+      ]
     },
     {
       "id": "blazing_09_solar_inferno_lord",
@@ -415,7 +608,11 @@
       "index": 9,
       "slug": "solar_inferno_lord",
       "glow": true,
-      "rarity": "legendary"
+      "rarity": "legendary",
+      "slots": [
+        "head",
+        "back"
+      ]
     },
     {
       "id": "cantharis_01_emerald_beetle",
@@ -423,7 +620,11 @@
       "index": 1,
       "slug": "emerald_beetle",
       "glow": false,
-      "rarity": "common"
+      "rarity": "common",
+      "slots": [
+        "head",
+        "back"
+      ]
     },
     {
       "id": "cantharis_02_azure_scarab",
@@ -431,7 +632,11 @@
       "index": 2,
       "slug": "azure_scarab",
       "glow": true,
-      "rarity": "common"
+      "rarity": "common",
+      "slots": [
+        "head",
+        "back"
+      ]
     },
     {
       "id": "cantharis_03_plumed_moth",
@@ -439,7 +644,11 @@
       "index": 3,
       "slug": "plumed_moth",
       "glow": false,
-      "rarity": "uncommon"
+      "rarity": "uncommon",
+      "slots": [
+        "head",
+        "back"
+      ]
     },
     {
       "id": "cantharis_04_stag_chitin",
@@ -447,7 +656,11 @@
       "index": 4,
       "slug": "stag_chitin",
       "glow": false,
-      "rarity": "uncommon"
+      "rarity": "uncommon",
+      "slots": [
+        "head",
+        "back"
+      ]
     },
     {
       "id": "cantharis_05_firefly_lumen",
@@ -455,7 +668,11 @@
       "index": 5,
       "slug": "firefly_lumen",
       "glow": true,
-      "rarity": "rare"
+      "rarity": "rare",
+      "slots": [
+        "head",
+        "back"
+      ]
     },
     {
       "id": "cantharis_06_swept_moth_wings",
@@ -463,7 +680,11 @@
       "index": 6,
       "slug": "swept_moth_wings",
       "glow": true,
-      "rarity": "rare"
+      "rarity": "rare",
+      "slots": [
+        "head",
+        "back"
+      ]
     },
     {
       "id": "cantharis_07_leaf_mantis_collar",
@@ -471,7 +692,12 @@
       "index": 7,
       "slug": "leaf_mantis_collar",
       "glow": false,
-      "rarity": "rare"
+      "rarity": "rare",
+      "slots": [
+        "head",
+        "torso",
+        "back"
+      ]
     },
     {
       "id": "cantharis_08_ridged_cicada",
@@ -479,7 +705,11 @@
       "index": 8,
       "slug": "ridged_cicada",
       "glow": false,
-      "rarity": "epic"
+      "rarity": "epic",
+      "slots": [
+        "head",
+        "back"
+      ]
     },
     {
       "id": "cantharis_09_song_crest_shell",
@@ -487,7 +717,11 @@
       "index": 9,
       "slug": "song_crest_shell",
       "glow": true,
-      "rarity": "epic"
+      "rarity": "epic",
+      "slots": [
+        "head",
+        "back"
+      ]
     },
     {
       "id": "cantharis_10_sovereign_of_glade",
@@ -495,7 +729,11 @@
       "index": 10,
       "slug": "sovereign_of_glade",
       "glow": true,
-      "rarity": "legendary"
+      "rarity": "legendary",
+      "slots": [
+        "head",
+        "back"
+      ]
     },
     {
       "id": "dragonborn_01_jade_drake",
@@ -503,7 +741,13 @@
       "index": 1,
       "slug": "jade_drake",
       "glow": false,
-      "rarity": "common"
+      "rarity": "common",
+      "slots": [
+        "head",
+        "back",
+        "right_arm",
+        "left_arm"
+      ]
     },
     {
       "id": "dragonborn_02_forest_twin_ridge",
@@ -511,7 +755,13 @@
       "index": 2,
       "slug": "forest_twin_ridge",
       "glow": true,
-      "rarity": "common"
+      "rarity": "common",
+      "slots": [
+        "head",
+        "back",
+        "right_arm",
+        "left_arm"
+      ]
     },
     {
       "id": "dragonborn_03_sage_sail",
@@ -519,7 +769,13 @@
       "index": 3,
       "slug": "sage_sail",
       "glow": false,
-      "rarity": "uncommon"
+      "rarity": "uncommon",
+      "slots": [
+        "head",
+        "back",
+        "right_arm",
+        "left_arm"
+      ]
     },
     {
       "id": "dragonborn_04_pine_spined",
@@ -527,7 +783,13 @@
       "index": 4,
       "slug": "pine_spined",
       "glow": true,
-      "rarity": "uncommon"
+      "rarity": "uncommon",
+      "slots": [
+        "head",
+        "back",
+        "right_arm",
+        "left_arm"
+      ]
     },
     {
       "id": "dragonborn_05_moss_elder",
@@ -535,7 +797,13 @@
       "index": 5,
       "slug": "moss_elder",
       "glow": false,
-      "rarity": "rare"
+      "rarity": "rare",
+      "slots": [
+        "head",
+        "back",
+        "right_arm",
+        "left_arm"
+      ]
     },
     {
       "id": "dragonborn_06_swept_horns",
@@ -543,7 +811,13 @@
       "index": 6,
       "slug": "swept_horns",
       "glow": false,
-      "rarity": "rare"
+      "rarity": "rare",
+      "slots": [
+        "head",
+        "back",
+        "right_arm",
+        "left_arm"
+      ]
     },
     {
       "id": "dragonborn_07_cheek_frills",
@@ -551,7 +825,13 @@
       "index": 7,
       "slug": "cheek_frills",
       "glow": false,
-      "rarity": "rare"
+      "rarity": "rare",
+      "slots": [
+        "head",
+        "back",
+        "right_arm",
+        "left_arm"
+      ]
     },
     {
       "id": "dragonborn_08_spined_back_tail",
@@ -559,7 +839,13 @@
       "index": 8,
       "slug": "spined_back_tail",
       "glow": true,
-      "rarity": "epic"
+      "rarity": "epic",
+      "slots": [
+        "head",
+        "back",
+        "right_arm",
+        "left_arm"
+      ]
     },
     {
       "id": "dragonborn_09_elder_chin_scales",
@@ -567,7 +853,13 @@
       "index": 9,
       "slug": "elder_chin_scales",
       "glow": false,
-      "rarity": "epic"
+      "rarity": "epic",
+      "slots": [
+        "head",
+        "back",
+        "right_arm",
+        "left_arm"
+      ]
     },
     {
       "id": "dragonborn_10_elder_wyrmlord",
@@ -575,7 +867,13 @@
       "index": 10,
       "slug": "elder_wyrmlord",
       "glow": true,
-      "rarity": "legendary"
+      "rarity": "legendary",
+      "slots": [
+        "head",
+        "back",
+        "right_arm",
+        "left_arm"
+      ]
     },
     {
       "id": "dwarf_01_classic_bronze",
@@ -583,7 +881,10 @@
       "index": 1,
       "slug": "classic_bronze",
       "glow": false,
-      "rarity": "common"
+      "rarity": "common",
+      "slots": [
+        "head"
+      ]
     },
     {
       "id": "dwarf_02_twin_braids",
@@ -591,7 +892,10 @@
       "index": 2,
       "slug": "twin_braids",
       "glow": false,
-      "rarity": "common"
+      "rarity": "common",
+      "slots": [
+        "head"
+      ]
     },
     {
       "id": "dwarf_03_forge_iron_clasp",
@@ -599,7 +903,10 @@
       "index": 3,
       "slug": "forge_iron_clasp",
       "glow": false,
-      "rarity": "uncommon"
+      "rarity": "uncommon",
+      "slots": [
+        "head"
+      ]
     },
     {
       "id": "dwarf_04_elder_banded",
@@ -607,7 +914,10 @@
       "index": 4,
       "slug": "elder_banded",
       "glow": false,
-      "rarity": "uncommon"
+      "rarity": "uncommon",
+      "slots": [
+        "head"
+      ]
     },
     {
       "id": "dwarf_05_copper_triple_knots",
@@ -615,7 +925,10 @@
       "index": 5,
       "slug": "copper_triple_knots",
       "glow": false,
-      "rarity": "rare"
+      "rarity": "rare",
+      "slots": [
+        "head"
+      ]
     },
     {
       "id": "dwarf_06_forked_royal",
@@ -623,7 +936,10 @@
       "index": 6,
       "slug": "forked_royal",
       "glow": false,
-      "rarity": "rare"
+      "rarity": "rare",
+      "slots": [
+        "head"
+      ]
     },
     {
       "id": "dwarf_07_smith_brows",
@@ -631,7 +947,10 @@
       "index": 7,
       "slug": "smith_brows",
       "glow": false,
-      "rarity": "rare"
+      "rarity": "rare",
+      "slots": [
+        "head"
+      ]
     },
     {
       "id": "dwarf_08_walrus_side_plaits",
@@ -639,7 +958,10 @@
       "index": 8,
       "slug": "walrus_side_plaits",
       "glow": false,
-      "rarity": "rare"
+      "rarity": "rare",
+      "slots": [
+        "head"
+      ]
     },
     {
       "id": "dwarf_09_brow_circlet_beard",
@@ -647,7 +969,10 @@
       "index": 9,
       "slug": "brow_circlet_beard",
       "glow": false,
-      "rarity": "epic"
+      "rarity": "epic",
+      "slots": [
+        "head"
+      ]
     },
     {
       "id": "dwarf_10_beaded_warrior",
@@ -655,7 +980,10 @@
       "index": 10,
       "slug": "beaded_warrior",
       "glow": false,
-      "rarity": "epic"
+      "rarity": "epic",
+      "slots": [
+        "head"
+      ]
     },
     {
       "id": "dwarf_11_runeking_of_depths",
@@ -663,7 +991,11 @@
       "index": 11,
       "slug": "runeking_of_depths",
       "glow": true,
-      "rarity": "legendary"
+      "rarity": "legendary",
+      "slots": [
+        "head",
+        "torso"
+      ]
     },
     {
       "id": "ferrine_01_riveted_steel",
@@ -671,7 +1003,12 @@
       "index": 1,
       "slug": "riveted_steel",
       "glow": false,
-      "rarity": "common"
+      "rarity": "common",
+      "slots": [
+        "back",
+        "right_arm",
+        "left_arm"
+      ]
     },
     {
       "id": "ferrine_02_fluted_knight",
@@ -679,7 +1016,12 @@
       "index": 2,
       "slug": "fluted_knight",
       "glow": false,
-      "rarity": "common"
+      "rarity": "common",
+      "slots": [
+        "back",
+        "right_arm",
+        "left_arm"
+      ]
     },
     {
       "id": "ferrine_03_forged_spikes",
@@ -687,7 +1029,12 @@
       "index": 3,
       "slug": "forged_spikes",
       "glow": false,
-      "rarity": "uncommon"
+      "rarity": "uncommon",
+      "slots": [
+        "back",
+        "right_arm",
+        "left_arm"
+      ]
     },
     {
       "id": "ferrine_04_runic_steel",
@@ -695,7 +1042,12 @@
       "index": 4,
       "slug": "runic_steel",
       "glow": true,
-      "rarity": "uncommon"
+      "rarity": "uncommon",
+      "slots": [
+        "back",
+        "right_arm",
+        "left_arm"
+      ]
     },
     {
       "id": "ferrine_05_bulwark_bastion",
@@ -703,7 +1055,12 @@
       "index": 5,
       "slug": "bulwark_bastion",
       "glow": false,
-      "rarity": "rare"
+      "rarity": "rare",
+      "slots": [
+        "back",
+        "right_arm",
+        "left_arm"
+      ]
     },
     {
       "id": "ferrine_06_forearm_vambraces",
@@ -711,7 +1068,12 @@
       "index": 6,
       "slug": "forearm_vambraces",
       "glow": false,
-      "rarity": "rare"
+      "rarity": "rare",
+      "slots": [
+        "back",
+        "right_arm",
+        "left_arm"
+      ]
     },
     {
       "id": "ferrine_07_collar_gorget",
@@ -719,7 +1081,13 @@
       "index": 7,
       "slug": "collar_gorget",
       "glow": false,
-      "rarity": "rare"
+      "rarity": "rare",
+      "slots": [
+        "torso",
+        "back",
+        "right_arm",
+        "left_arm"
+      ]
     },
     {
       "id": "ferrine_08_chain_pauldrons",
@@ -727,7 +1095,12 @@
       "index": 8,
       "slug": "chain_pauldrons",
       "glow": false,
-      "rarity": "rare"
+      "rarity": "rare",
+      "slots": [
+        "back",
+        "right_arm",
+        "left_arm"
+      ]
     },
     {
       "id": "ferrine_09_runic_spine_crest",
@@ -735,7 +1108,12 @@
       "index": 9,
       "slug": "runic_spine_crest",
       "glow": true,
-      "rarity": "epic"
+      "rarity": "epic",
+      "slots": [
+        "back",
+        "right_arm",
+        "left_arm"
+      ]
     },
     {
       "id": "ferrine_10_iron_brow_guard",
@@ -743,7 +1121,13 @@
       "index": 10,
       "slug": "iron_brow_guard",
       "glow": false,
-      "rarity": "epic"
+      "rarity": "epic",
+      "slots": [
+        "head",
+        "back",
+        "right_arm",
+        "left_arm"
+      ]
     },
     {
       "id": "ferrine_11_iron_hetman",
@@ -751,7 +1135,12 @@
       "index": 11,
       "slug": "iron_hetman",
       "glow": true,
-      "rarity": "legendary"
+      "rarity": "legendary",
+      "slots": [
+        "head",
+        "back",
+        "right_arm"
+      ]
     },
     {
       "id": "geonite_01_raw_quartz",
@@ -759,7 +1148,11 @@
       "index": 1,
       "slug": "raw_quartz",
       "glow": true,
-      "rarity": "common"
+      "rarity": "common",
+      "slots": [
+        "right_arm",
+        "left_arm"
+      ]
     },
     {
       "id": "geonite_02_ice_quartz_geode",
@@ -767,7 +1160,11 @@
       "index": 2,
       "slug": "ice_quartz_geode",
       "glow": true,
-      "rarity": "common"
+      "rarity": "common",
+      "slots": [
+        "right_arm",
+        "left_arm"
+      ]
     },
     {
       "id": "geonite_03_basalt_pillars",
@@ -775,7 +1172,11 @@
       "index": 3,
       "slug": "basalt_pillars",
       "glow": false,
-      "rarity": "uncommon"
+      "rarity": "uncommon",
+      "slots": [
+        "right_arm",
+        "left_arm"
+      ]
     },
     {
       "id": "geonite_04_mossy_quarry",
@@ -783,7 +1184,11 @@
       "index": 4,
       "slug": "mossy_quarry",
       "glow": true,
-      "rarity": "uncommon"
+      "rarity": "uncommon",
+      "slots": [
+        "right_arm",
+        "left_arm"
+      ]
     },
     {
       "id": "geonite_05_deep_slate_crag",
@@ -791,7 +1196,11 @@
       "index": 5,
       "slug": "deep_slate_crag",
       "glow": true,
-      "rarity": "rare"
+      "rarity": "rare",
+      "slots": [
+        "right_arm",
+        "left_arm"
+      ]
     },
     {
       "id": "geonite_06_back_boulders",
@@ -799,7 +1208,12 @@
       "index": 6,
       "slug": "back_boulders",
       "glow": true,
-      "rarity": "rare"
+      "rarity": "rare",
+      "slots": [
+        "back",
+        "right_arm",
+        "left_arm"
+      ]
     },
     {
       "id": "geonite_07_crystal_knuckles",
@@ -807,7 +1221,11 @@
       "index": 7,
       "slug": "crystal_knuckles",
       "glow": true,
-      "rarity": "rare"
+      "rarity": "rare",
+      "slots": [
+        "right_arm",
+        "left_arm"
+      ]
     },
     {
       "id": "geonite_08_layered_shale",
@@ -815,7 +1233,11 @@
       "index": 8,
       "slug": "layered_shale",
       "glow": false,
-      "rarity": "epic"
+      "rarity": "epic",
+      "slots": [
+        "right_arm",
+        "left_arm"
+      ]
     },
     {
       "id": "geonite_09_moss_geode_collar",
@@ -823,7 +1245,11 @@
       "index": 9,
       "slug": "moss_geode_collar",
       "glow": true,
-      "rarity": "epic"
+      "rarity": "epic",
+      "slots": [
+        "right_arm",
+        "left_arm"
+      ]
     },
     {
       "id": "geonite_10_heart_of_mountain",
@@ -831,7 +1257,12 @@
       "index": 10,
       "slug": "heart_of_mountain",
       "glow": true,
-      "rarity": "legendary"
+      "rarity": "legendary",
+      "slots": [
+        "head",
+        "back",
+        "right_arm"
+      ]
     },
     {
       "id": "half_giant_01_classic_mantle",
@@ -839,7 +1270,11 @@
       "index": 1,
       "slug": "classic_mantle",
       "glow": false,
-      "rarity": "common"
+      "rarity": "common",
+      "slots": [
+        "head",
+        "torso"
+      ]
     },
     {
       "id": "half_giant_02_mountain_collar",
@@ -847,7 +1282,11 @@
       "index": 2,
       "slug": "mountain_collar",
       "glow": false,
-      "rarity": "common"
+      "rarity": "common",
+      "slots": [
+        "head",
+        "torso"
+      ]
     },
     {
       "id": "half_giant_03_clan_scarred_pelt",
@@ -855,7 +1294,12 @@
       "index": 3,
       "slug": "clan_scarred_pelt",
       "glow": false,
-      "rarity": "uncommon"
+      "rarity": "uncommon",
+      "slots": [
+        "head",
+        "torso",
+        "back"
+      ]
     },
     {
       "id": "half_giant_04_highland_bear",
@@ -863,7 +1307,13 @@
       "index": 4,
       "slug": "highland_bear",
       "glow": false,
-      "rarity": "uncommon"
+      "rarity": "uncommon",
+      "slots": [
+        "head",
+        "back",
+        "right_arm",
+        "left_arm"
+      ]
     },
     {
       "id": "half_giant_05_chieftain_torc",
@@ -871,7 +1321,11 @@
       "index": 5,
       "slug": "chieftain_torc",
       "glow": false,
-      "rarity": "rare"
+      "rarity": "rare",
+      "slots": [
+        "head",
+        "torso"
+      ]
     },
     {
       "id": "half_giant_06_bone_pauldron",
@@ -879,7 +1333,12 @@
       "index": 6,
       "slug": "bone_pauldron",
       "glow": false,
-      "rarity": "rare"
+      "rarity": "rare",
+      "slots": [
+        "head",
+        "torso",
+        "right_arm"
+      ]
     },
     {
       "id": "half_giant_07_leather_harness",
@@ -887,7 +1346,11 @@
       "index": 7,
       "slug": "leather_harness",
       "glow": false,
-      "rarity": "rare"
+      "rarity": "rare",
+      "slots": [
+        "head",
+        "torso"
+      ]
     },
     {
       "id": "half_giant_08_fur_bracers",
@@ -895,7 +1358,14 @@
       "index": 8,
       "slug": "fur_bracers",
       "glow": false,
-      "rarity": "rare"
+      "rarity": "rare",
+      "slots": [
+        "head",
+        "torso",
+        "back",
+        "right_arm",
+        "left_arm"
+      ]
     },
     {
       "id": "half_giant_09_braided_belt_pelt",
@@ -903,7 +1373,11 @@
       "index": 9,
       "slug": "braided_belt_pelt",
       "glow": false,
-      "rarity": "epic"
+      "rarity": "epic",
+      "slots": [
+        "head",
+        "torso"
+      ]
     },
     {
       "id": "half_giant_10_horn_clasp_cloak",
@@ -911,7 +1385,12 @@
       "index": 10,
       "slug": "horn_clasp_cloak",
       "glow": false,
-      "rarity": "epic"
+      "rarity": "epic",
+      "slots": [
+        "head",
+        "torso",
+        "back"
+      ]
     },
     {
       "id": "half_giant_11_frostpeak_jarl",
@@ -919,7 +1398,12 @@
       "index": 11,
       "slug": "frostpeak_jarl",
       "glow": true,
-      "rarity": "legendary"
+      "rarity": "legendary",
+      "slots": [
+        "head",
+        "back",
+        "right_arm"
+      ]
     },
     {
       "id": "halfling_01_hearth_crimson",
@@ -927,7 +1411,12 @@
       "index": 1,
       "slug": "hearth_crimson",
       "glow": false,
-      "rarity": "common"
+      "rarity": "common",
+      "slots": [
+        "head",
+        "torso",
+        "back"
+      ]
     },
     {
       "id": "halfling_02_berry_cowlick",
@@ -935,7 +1424,12 @@
       "index": 2,
       "slug": "berry_cowlick",
       "glow": false,
-      "rarity": "common"
+      "rarity": "common",
+      "slots": [
+        "head",
+        "torso",
+        "back"
+      ]
     },
     {
       "id": "halfling_03_terracotta_double",
@@ -943,7 +1437,12 @@
       "index": 3,
       "slug": "terracotta_double",
       "glow": false,
-      "rarity": "uncommon"
+      "rarity": "uncommon",
+      "slots": [
+        "head",
+        "torso",
+        "back"
+      ]
     },
     {
       "id": "halfling_04_claret_traveller",
@@ -951,7 +1450,12 @@
       "index": 4,
       "slug": "claret_traveller",
       "glow": false,
-      "rarity": "uncommon"
+      "rarity": "uncommon",
+      "slots": [
+        "head",
+        "torso",
+        "back"
+      ]
     },
     {
       "id": "halfling_05_rose_knit",
@@ -959,7 +1463,12 @@
       "index": 5,
       "slug": "rose_knit",
       "glow": false,
-      "rarity": "rare"
+      "rarity": "rare",
+      "slots": [
+        "head",
+        "torso",
+        "back"
+      ]
     },
     {
       "id": "halfling_06_front_tucked_scarf",
@@ -967,7 +1476,11 @@
       "index": 6,
       "slug": "front_tucked_scarf",
       "glow": false,
-      "rarity": "rare"
+      "rarity": "rare",
+      "slots": [
+        "head",
+        "torso"
+      ]
     },
     {
       "id": "halfling_07_shoulder_capelet",
@@ -975,7 +1488,11 @@
       "index": 7,
       "slug": "shoulder_capelet",
       "glow": false,
-      "rarity": "rare"
+      "rarity": "rare",
+      "slots": [
+        "head",
+        "back"
+      ]
     },
     {
       "id": "halfling_08_satchel_scarf",
@@ -983,7 +1500,12 @@
       "index": 8,
       "slug": "satchel_scarf",
       "glow": false,
-      "rarity": "rare"
+      "rarity": "rare",
+      "slots": [
+        "head",
+        "torso",
+        "back"
+      ]
     },
     {
       "id": "halfling_09_hooded_cowl",
@@ -991,7 +1513,11 @@
       "index": 9,
       "slug": "hooded_cowl",
       "glow": false,
-      "rarity": "epic"
+      "rarity": "epic",
+      "slots": [
+        "head",
+        "back"
+      ]
     },
     {
       "id": "halfling_10_ribbon_tuft_scarf",
@@ -999,7 +1525,12 @@
       "index": 10,
       "slug": "ribbon_tuft_scarf",
       "glow": false,
-      "rarity": "epic"
+      "rarity": "epic",
+      "slots": [
+        "head",
+        "torso",
+        "back"
+      ]
     },
     {
       "id": "halfling_11_lucky_star_wayfarer",
@@ -1007,7 +1538,11 @@
       "index": 11,
       "slug": "lucky_star_wayfarer",
       "glow": true,
-      "rarity": "legendary"
+      "rarity": "legendary",
+      "slots": [
+        "head",
+        "back"
+      ]
     },
     {
       "id": "human_01_woven_linen",
@@ -1015,7 +1550,10 @@
       "index": 1,
       "slug": "woven_linen",
       "glow": false,
-      "rarity": "common"
+      "rarity": "common",
+      "slots": [
+        "head"
+      ]
     },
     {
       "id": "human_02_levy_scout",
@@ -1023,7 +1561,11 @@
       "index": 2,
       "slug": "levy_scout",
       "glow": false,
-      "rarity": "common"
+      "rarity": "common",
+      "slots": [
+        "head",
+        "right_arm"
+      ]
     },
     {
       "id": "human_03_ranger_bracers",
@@ -1031,7 +1573,12 @@
       "index": 3,
       "slug": "ranger_bracers",
       "glow": false,
-      "rarity": "uncommon"
+      "rarity": "uncommon",
+      "slots": [
+        "head",
+        "right_arm",
+        "left_arm"
+      ]
     },
     {
       "id": "human_04_warden_band",
@@ -1039,7 +1586,11 @@
       "index": 4,
       "slug": "warden_band",
       "glow": false,
-      "rarity": "uncommon"
+      "rarity": "uncommon",
+      "slots": [
+        "head",
+        "torso"
+      ]
     },
     {
       "id": "human_05_wayfarer_pack",
@@ -1047,7 +1598,11 @@
       "index": 5,
       "slug": "wayfarer_pack",
       "glow": false,
-      "rarity": "rare"
+      "rarity": "rare",
+      "slots": [
+        "head",
+        "back"
+      ]
     },
     {
       "id": "human_06_utility_belt",
@@ -1055,7 +1610,11 @@
       "index": 6,
       "slug": "utility_belt",
       "glow": false,
-      "rarity": "rare"
+      "rarity": "rare",
+      "slots": [
+        "head",
+        "torso"
+      ]
     },
     {
       "id": "human_07_leather_pauldron",
@@ -1063,7 +1622,12 @@
       "index": 7,
       "slug": "leather_pauldron",
       "glow": false,
-      "rarity": "rare"
+      "rarity": "rare",
+      "slots": [
+        "head",
+        "torso",
+        "right_arm"
+      ]
     },
     {
       "id": "human_08_hooded_scarf",
@@ -1071,7 +1635,11 @@
       "index": 8,
       "slug": "hooded_scarf",
       "glow": false,
-      "rarity": "rare"
+      "rarity": "rare",
+      "slots": [
+        "head",
+        "back"
+      ]
     },
     {
       "id": "human_09_scroll_quiver",
@@ -1079,7 +1647,12 @@
       "index": 9,
       "slug": "scroll_quiver",
       "glow": false,
-      "rarity": "epic"
+      "rarity": "epic",
+      "slots": [
+        "head",
+        "back",
+        "right_arm"
+      ]
     },
     {
       "id": "human_10_scout_capelet",
@@ -1087,7 +1660,11 @@
       "index": 10,
       "slug": "scout_capelet",
       "glow": false,
-      "rarity": "epic"
+      "rarity": "epic",
+      "slots": [
+        "head",
+        "back"
+      ]
     },
     {
       "id": "human_11_yggdrasil_champion",
@@ -1095,7 +1672,11 @@
       "index": 11,
       "slug": "yggdrasil_champion",
       "glow": true,
-      "rarity": "legendary"
+      "rarity": "legendary",
+      "slots": [
+        "head",
+        "back"
+      ]
     },
     {
       "id": "hydroletilus_01_aqua_reef",
@@ -1103,7 +1684,10 @@
       "index": 1,
       "slug": "aqua_reef",
       "glow": true,
-      "rarity": "common"
+      "rarity": "common",
+      "slots": [
+        "head"
+      ]
     },
     {
       "id": "hydroletilus_02_abyssal_lumen",
@@ -1111,7 +1695,10 @@
       "index": 2,
       "slug": "abyssal_lumen",
       "glow": true,
-      "rarity": "common"
+      "rarity": "common",
+      "slots": [
+        "head"
+      ]
     },
     {
       "id": "hydroletilus_03_reef_crest",
@@ -1119,7 +1706,10 @@
       "index": 3,
       "slug": "reef_crest",
       "glow": false,
-      "rarity": "uncommon"
+      "rarity": "uncommon",
+      "slots": [
+        "head"
+      ]
     },
     {
       "id": "hydroletilus_04_frost_crystal_fins",
@@ -1127,7 +1717,12 @@
       "index": 4,
       "slug": "frost_crystal_fins",
       "glow": true,
-      "rarity": "uncommon"
+      "rarity": "uncommon",
+      "slots": [
+        "head",
+        "torso",
+        "back"
+      ]
     },
     {
       "id": "hydroletilus_05_veil_ribbon_fins",
@@ -1135,7 +1730,10 @@
       "index": 5,
       "slug": "veil_ribbon_fins",
       "glow": false,
-      "rarity": "rare"
+      "rarity": "rare",
+      "slots": [
+        "head"
+      ]
     },
     {
       "id": "hydroletilus_06_forearm_fins",
@@ -1143,7 +1741,12 @@
       "index": 6,
       "slug": "forearm_fins",
       "glow": true,
-      "rarity": "rare"
+      "rarity": "rare",
+      "slots": [
+        "head",
+        "right_arm",
+        "left_arm"
+      ]
     },
     {
       "id": "hydroletilus_07_back_dorsal_fin",
@@ -1151,7 +1754,11 @@
       "index": 7,
       "slug": "back_dorsal_fin",
       "glow": true,
-      "rarity": "rare"
+      "rarity": "rare",
+      "slots": [
+        "head",
+        "back"
+      ]
     },
     {
       "id": "hydroletilus_08_barbel_whiskers",
@@ -1159,7 +1766,10 @@
       "index": 8,
       "slug": "barbel_whiskers",
       "glow": true,
-      "rarity": "epic"
+      "rarity": "epic",
+      "slots": [
+        "head"
+      ]
     },
     {
       "id": "hydroletilus_09_shell_pauldrons",
@@ -1167,7 +1777,11 @@
       "index": 9,
       "slug": "shell_pauldrons",
       "glow": false,
-      "rarity": "epic"
+      "rarity": "epic",
+      "slots": [
+        "head",
+        "torso"
+      ]
     },
     {
       "id": "hydroletilus_10_abyssal_sovereign",
@@ -1175,7 +1789,11 @@
       "index": 10,
       "slug": "abyssal_sovereign",
       "glow": true,
-      "rarity": "legendary"
+      "rarity": "legendary",
+      "slots": [
+        "head",
+        "back"
+      ]
     },
     {
       "id": "lisovyk_01_classic_stag",
@@ -1183,7 +1801,10 @@
       "index": 1,
       "slug": "classic_stag",
       "glow": false,
-      "rarity": "common"
+      "rarity": "common",
+      "slots": [
+        "head"
+      ]
     },
     {
       "id": "lisovyk_02_royal_elk",
@@ -1191,7 +1812,10 @@
       "index": 2,
       "slug": "royal_elk",
       "glow": false,
-      "rarity": "common"
+      "rarity": "common",
+      "slots": [
+        "head"
+      ]
     },
     {
       "id": "lisovyk_03_moss_dew_buds",
@@ -1199,7 +1823,10 @@
       "index": 3,
       "slug": "moss_dew_buds",
       "glow": true,
-      "rarity": "uncommon"
+      "rarity": "uncommon",
+      "slots": [
+        "head"
+      ]
     },
     {
       "id": "lisovyk_04_woodland_oak",
@@ -1207,7 +1834,10 @@
       "index": 4,
       "slug": "woodland_oak",
       "glow": false,
-      "rarity": "uncommon"
+      "rarity": "uncommon",
+      "slots": [
+        "head"
+      ]
     },
     {
       "id": "lisovyk_05_dryad_lanterns",
@@ -1215,7 +1845,10 @@
       "index": 5,
       "slug": "dryad_lanterns",
       "glow": true,
-      "rarity": "rare"
+      "rarity": "rare",
+      "slots": [
+        "head"
+      ]
     },
     {
       "id": "lisovyk_06_shoulder_roots",
@@ -1223,7 +1856,11 @@
       "index": 6,
       "slug": "shoulder_roots",
       "glow": false,
-      "rarity": "rare"
+      "rarity": "rare",
+      "slots": [
+        "head",
+        "torso"
+      ]
     },
     {
       "id": "lisovyk_07_hanging_vines",
@@ -1231,7 +1868,10 @@
       "index": 7,
       "slug": "hanging_vines",
       "glow": true,
-      "rarity": "rare"
+      "rarity": "rare",
+      "slots": [
+        "head"
+      ]
     },
     {
       "id": "lisovyk_08_bark_bracers",
@@ -1239,7 +1879,12 @@
       "index": 8,
       "slug": "bark_bracers",
       "glow": false,
-      "rarity": "rare"
+      "rarity": "rare",
+      "slots": [
+        "head",
+        "right_arm",
+        "left_arm"
+      ]
     },
     {
       "id": "lisovyk_09_crown_thicket",
@@ -1247,7 +1892,10 @@
       "index": 9,
       "slug": "crown_thicket",
       "glow": true,
-      "rarity": "epic"
+      "rarity": "epic",
+      "slots": [
+        "head"
+      ]
     },
     {
       "id": "lisovyk_10_hollow_lantern_back",
@@ -1255,7 +1903,11 @@
       "index": 10,
       "slug": "hollow_lantern_back",
       "glow": true,
-      "rarity": "epic"
+      "rarity": "epic",
+      "slots": [
+        "head",
+        "back"
+      ]
     },
     {
       "id": "lisovyk_11_ancient_worldroot",
@@ -1263,7 +1915,11 @@
       "index": 11,
       "slug": "ancient_worldroot",
       "glow": true,
-      "rarity": "legendary"
+      "rarity": "legendary",
+      "slots": [
+        "head",
+        "back"
+      ]
     },
     {
       "id": "lunaris_01_silver_crescent",
@@ -1271,7 +1927,10 @@
       "index": 1,
       "slug": "silver_crescent",
       "glow": true,
-      "rarity": "common"
+      "rarity": "common",
+      "slots": [
+        "head"
+      ]
     },
     {
       "id": "lunaris_02_eclipse_star",
@@ -1279,7 +1938,10 @@
       "index": 2,
       "slug": "eclipse_star",
       "glow": true,
-      "rarity": "common"
+      "rarity": "common",
+      "slots": [
+        "head"
+      ]
     },
     {
       "id": "lunaris_03_triple_moon",
@@ -1287,7 +1949,10 @@
       "index": 3,
       "slug": "triple_moon",
       "glow": true,
-      "rarity": "uncommon"
+      "rarity": "uncommon",
+      "slots": [
+        "head"
+      ]
     },
     {
       "id": "lunaris_04_moonlit_wisps",
@@ -1295,7 +1960,10 @@
       "index": 4,
       "slug": "moonlit_wisps",
       "glow": true,
-      "rarity": "uncommon"
+      "rarity": "uncommon",
+      "slots": [
+        "head"
+      ]
     },
     {
       "id": "lunaris_05_astral_diadem",
@@ -1303,7 +1971,10 @@
       "index": 5,
       "slug": "astral_diadem",
       "glow": true,
-      "rarity": "rare"
+      "rarity": "rare",
+      "slots": [
+        "head"
+      ]
     },
     {
       "id": "lunaris_06_vertical_crescent",
@@ -1311,7 +1982,10 @@
       "index": 6,
       "slug": "vertical_crescent",
       "glow": true,
-      "rarity": "rare"
+      "rarity": "rare",
+      "slots": [
+        "head"
+      ]
     },
     {
       "id": "lunaris_07_star_pendant_crown",
@@ -1319,7 +1993,10 @@
       "index": 7,
       "slug": "star_pendant_crown",
       "glow": true,
-      "rarity": "rare"
+      "rarity": "rare",
+      "slots": [
+        "head"
+      ]
     },
     {
       "id": "lunaris_08_shoulder_moons",
@@ -1327,7 +2004,11 @@
       "index": 8,
       "slug": "shoulder_moons",
       "glow": true,
-      "rarity": "rare"
+      "rarity": "rare",
+      "slots": [
+        "head",
+        "back"
+      ]
     },
     {
       "id": "lunaris_09_astrolabe_ring",
@@ -1335,7 +2016,10 @@
       "index": 9,
       "slug": "astrolabe_ring",
       "glow": true,
-      "rarity": "epic"
+      "rarity": "epic",
+      "slots": [
+        "head"
+      ]
     },
     {
       "id": "lunaris_10_crescent_cape_clasp",
@@ -1343,7 +2027,11 @@
       "index": 10,
       "slug": "crescent_cape_clasp",
       "glow": true,
-      "rarity": "epic"
+      "rarity": "epic",
+      "slots": [
+        "head",
+        "torso"
+      ]
     },
     {
       "id": "lunaris_11_eclipse_molfar",
@@ -1351,7 +2039,11 @@
       "index": 11,
       "slug": "eclipse_molfar",
       "glow": true,
-      "rarity": "legendary"
+      "rarity": "legendary",
+      "slots": [
+        "head",
+        "back"
+      ]
     },
     {
       "id": "mara_01_classic_river_braid",
@@ -1359,7 +2051,11 @@
       "index": 1,
       "slug": "classic_river_braid",
       "glow": false,
-      "rarity": "common"
+      "rarity": "common",
+      "slots": [
+        "head",
+        "back"
+      ]
     },
     {
       "id": "mara_02_twin_beaded_plaits",
@@ -1367,7 +2063,11 @@
       "index": 2,
       "slug": "twin_beaded_plaits",
       "glow": false,
-      "rarity": "common"
+      "rarity": "common",
+      "slots": [
+        "head",
+        "back"
+      ]
     },
     {
       "id": "mara_03_willow_topknot",
@@ -1375,7 +2075,11 @@
       "index": 3,
       "slug": "willow_topknot",
       "glow": false,
-      "rarity": "uncommon"
+      "rarity": "uncommon",
+      "slots": [
+        "head",
+        "back"
+      ]
     },
     {
       "id": "mara_04_dusk_shroud_veil",
@@ -1383,7 +2087,11 @@
       "index": 4,
       "slug": "dusk_shroud_veil",
       "glow": true,
-      "rarity": "uncommon"
+      "rarity": "uncommon",
+      "slots": [
+        "head",
+        "back"
+      ]
     },
     {
       "id": "mara_05_braided_crown",
@@ -1391,7 +2099,11 @@
       "index": 5,
       "slug": "braided_crown",
       "glow": true,
-      "rarity": "rare"
+      "rarity": "rare",
+      "slots": [
+        "head",
+        "back"
+      ]
     },
     {
       "id": "mara_06_side_swept_braid",
@@ -1399,7 +2111,11 @@
       "index": 6,
       "slug": "side_swept_braid",
       "glow": false,
-      "rarity": "rare"
+      "rarity": "rare",
+      "slots": [
+        "torso",
+        "back"
+      ]
     },
     {
       "id": "mara_07_shroud_collar",
@@ -1407,7 +2123,12 @@
       "index": 7,
       "slug": "shroud_collar",
       "glow": true,
-      "rarity": "rare"
+      "rarity": "rare",
+      "slots": [
+        "head",
+        "torso",
+        "back"
+      ]
     },
     {
       "id": "mara_08_twin_low_tails",
@@ -1415,7 +2136,13 @@
       "index": 8,
       "slug": "twin_low_tails",
       "glow": false,
-      "rarity": "rare"
+      "rarity": "rare",
+      "slots": [
+        "head",
+        "back",
+        "right_arm",
+        "left_arm"
+      ]
     },
     {
       "id": "mara_09_willow_comb",
@@ -1423,7 +2150,11 @@
       "index": 9,
       "slug": "willow_comb",
       "glow": true,
-      "rarity": "epic"
+      "rarity": "epic",
+      "slots": [
+        "head",
+        "back"
+      ]
     },
     {
       "id": "mara_10_wisp_orb_shroud",
@@ -1431,7 +2162,11 @@
       "index": 10,
       "slug": "wisp_orb_shroud",
       "glow": true,
-      "rarity": "epic"
+      "rarity": "epic",
+      "slots": [
+        "head",
+        "back"
+      ]
     },
     {
       "id": "mara_11_empress_of_nightmares",
@@ -1439,7 +2174,11 @@
       "index": 11,
       "slug": "empress_of_nightmares",
       "glow": true,
-      "rarity": "legendary"
+      "rarity": "legendary",
+      "slots": [
+        "head",
+        "back"
+      ]
     },
     {
       "id": "orc_01_classic_cheek_paint",
@@ -1447,7 +2186,10 @@
       "index": 1,
       "slug": "classic_cheek_paint",
       "glow": false,
-      "rarity": "common"
+      "rarity": "common",
+      "slots": [
+        "head"
+      ]
     },
     {
       "id": "orc_02_warlord_ringed",
@@ -1455,7 +2197,10 @@
       "index": 2,
       "slug": "warlord_ringed",
       "glow": false,
-      "rarity": "common"
+      "rarity": "common",
+      "slots": [
+        "head"
+      ]
     },
     {
       "id": "orc_03_veteran_chipped",
@@ -1463,7 +2208,10 @@
       "index": 3,
       "slug": "veteran_chipped",
       "glow": false,
-      "rarity": "uncommon"
+      "rarity": "uncommon",
+      "slots": [
+        "head"
+      ]
     },
     {
       "id": "orc_04_shaman_ritual_marks",
@@ -1471,7 +2219,10 @@
       "index": 4,
       "slug": "shaman_ritual_marks",
       "glow": false,
-      "rarity": "uncommon"
+      "rarity": "uncommon",
+      "slots": [
+        "head"
+      ]
     },
     {
       "id": "orc_05_iron_boar_tusks",
@@ -1479,7 +2230,10 @@
       "index": 5,
       "slug": "iron_boar_tusks",
       "glow": false,
-      "rarity": "rare"
+      "rarity": "rare",
+      "slots": [
+        "head"
+      ]
     },
     {
       "id": "orc_06_jaw_piercings",
@@ -1487,7 +2241,10 @@
       "index": 6,
       "slug": "jaw_piercings",
       "glow": false,
-      "rarity": "rare"
+      "rarity": "rare",
+      "slots": [
+        "head"
+      ]
     },
     {
       "id": "orc_07_bone_necklace",
@@ -1495,7 +2252,11 @@
       "index": 7,
       "slug": "bone_necklace",
       "glow": false,
-      "rarity": "rare"
+      "rarity": "rare",
+      "slots": [
+        "head",
+        "torso"
+      ]
     },
     {
       "id": "orc_08_war_bracers",
@@ -1503,7 +2264,12 @@
       "index": 8,
       "slug": "war_bracers",
       "glow": false,
-      "rarity": "rare"
+      "rarity": "rare",
+      "slots": [
+        "head",
+        "right_arm",
+        "left_arm"
+      ]
     },
     {
       "id": "orc_09_shoulder_tusk_strap",
@@ -1511,7 +2277,11 @@
       "index": 9,
       "slug": "shoulder_tusk_strap",
       "glow": false,
-      "rarity": "epic"
+      "rarity": "epic",
+      "slots": [
+        "head",
+        "torso"
+      ]
     },
     {
       "id": "orc_10_elder_braid_tusks",
@@ -1519,7 +2289,10 @@
       "index": 10,
       "slug": "elder_braid_tusks",
       "glow": false,
-      "rarity": "epic"
+      "rarity": "epic",
+      "slots": [
+        "head"
+      ]
     },
     {
       "id": "orc_11_bloodiron_warchief",
@@ -1527,7 +2300,12 @@
       "index": 11,
       "slug": "bloodiron_warchief",
       "glow": true,
-      "rarity": "legendary"
+      "rarity": "legendary",
+      "slots": [
+        "head",
+        "back",
+        "right_arm"
+      ]
     },
     {
       "id": "serpentfolk_01_emerald_viper",
@@ -1535,7 +2313,11 @@
       "index": 1,
       "slug": "emerald_viper",
       "glow": false,
-      "rarity": "common"
+      "rarity": "common",
+      "slots": [
+        "head",
+        "back"
+      ]
     },
     {
       "id": "serpentfolk_02_royal_green_cobra",
@@ -1543,7 +2325,11 @@
       "index": 2,
       "slug": "royal_green_cobra",
       "glow": false,
-      "rarity": "common"
+      "rarity": "common",
+      "slots": [
+        "head",
+        "back"
+      ]
     },
     {
       "id": "serpentfolk_03_horned_adder",
@@ -1551,7 +2337,11 @@
       "index": 3,
       "slug": "horned_adder",
       "glow": false,
-      "rarity": "uncommon"
+      "rarity": "uncommon",
+      "slots": [
+        "head",
+        "back"
+      ]
     },
     {
       "id": "serpentfolk_04_venom_spined",
@@ -1559,7 +2349,11 @@
       "index": 4,
       "slug": "venom_spined",
       "glow": true,
-      "rarity": "uncommon"
+      "rarity": "uncommon",
+      "slots": [
+        "head",
+        "back"
+      ]
     },
     {
       "id": "serpentfolk_05_crested_mamba",
@@ -1567,7 +2361,11 @@
       "index": 5,
       "slug": "crested_mamba",
       "glow": false,
-      "rarity": "rare"
+      "rarity": "rare",
+      "slots": [
+        "head",
+        "back"
+      ]
     },
     {
       "id": "serpentfolk_06_swept_hood_fins",
@@ -1575,7 +2373,11 @@
       "index": 6,
       "slug": "swept_hood_fins",
       "glow": false,
-      "rarity": "rare"
+      "rarity": "rare",
+      "slots": [
+        "head",
+        "back"
+      ]
     },
     {
       "id": "serpentfolk_07_forearm_scales",
@@ -1583,7 +2385,13 @@
       "index": 7,
       "slug": "forearm_scales",
       "glow": false,
-      "rarity": "rare"
+      "rarity": "rare",
+      "slots": [
+        "head",
+        "back",
+        "right_arm",
+        "left_arm"
+      ]
     },
     {
       "id": "serpentfolk_08_crowned_viper",
@@ -1591,7 +2399,11 @@
       "index": 8,
       "slug": "crowned_viper",
       "glow": true,
-      "rarity": "epic"
+      "rarity": "epic",
+      "slots": [
+        "head",
+        "back"
+      ]
     },
     {
       "id": "serpentfolk_09_venom_glands",
@@ -1599,7 +2411,11 @@
       "index": 9,
       "slug": "venom_glands",
       "glow": true,
-      "rarity": "epic"
+      "rarity": "epic",
+      "slots": [
+        "head",
+        "back"
+      ]
     },
     {
       "id": "serpentfolk_10_basilisk_monarch",
@@ -1607,7 +2423,11 @@
       "index": 10,
       "slug": "basilisk_monarch",
       "glow": true,
-      "rarity": "legendary"
+      "rarity": "legendary",
+      "slots": [
+        "head",
+        "back"
+      ]
     },
     {
       "id": "sylph_01_sky_ribbons",
@@ -1615,7 +2435,10 @@
       "index": 1,
       "slug": "sky_ribbons",
       "glow": false,
-      "rarity": "common"
+      "rarity": "common",
+      "slots": [
+        "back"
+      ]
     },
     {
       "id": "sylph_02_gale_fans",
@@ -1623,7 +2446,10 @@
       "index": 2,
       "slug": "gale_fans",
       "glow": false,
-      "rarity": "common"
+      "rarity": "common",
+      "slots": [
+        "back"
+      ]
     },
     {
       "id": "sylph_03_storm_vanes",
@@ -1631,7 +2457,10 @@
       "index": 3,
       "slug": "storm_vanes",
       "glow": true,
-      "rarity": "uncommon"
+      "rarity": "uncommon",
+      "slots": [
+        "back"
+      ]
     },
     {
       "id": "sylph_04_zephyr_halo_scarf",
@@ -1639,7 +2468,10 @@
       "index": 4,
       "slug": "zephyr_halo_scarf",
       "glow": false,
-      "rarity": "uncommon"
+      "rarity": "uncommon",
+      "slots": [
+        "back"
+      ]
     },
     {
       "id": "sylph_05_cirrus_veils",
@@ -1647,7 +2479,10 @@
       "index": 5,
       "slug": "cirrus_veils",
       "glow": true,
-      "rarity": "rare"
+      "rarity": "rare",
+      "slots": [
+        "back"
+      ]
     },
     {
       "id": "sylph_06_hair_wind_ribbons",
@@ -1655,7 +2490,11 @@
       "index": 6,
       "slug": "hair_wind_ribbons",
       "glow": false,
-      "rarity": "rare"
+      "rarity": "rare",
+      "slots": [
+        "head",
+        "back"
+      ]
     },
     {
       "id": "sylph_07_wrist_streamers",
@@ -1663,7 +2502,12 @@
       "index": 7,
       "slug": "wrist_streamers",
       "glow": false,
-      "rarity": "rare"
+      "rarity": "rare",
+      "slots": [
+        "back",
+        "right_arm",
+        "left_arm"
+      ]
     },
     {
       "id": "sylph_08_cloud_shoulder_wisps",
@@ -1671,7 +2515,10 @@
       "index": 8,
       "slug": "cloud_shoulder_wisps",
       "glow": true,
-      "rarity": "rare"
+      "rarity": "rare",
+      "slots": [
+        "back"
+      ]
     },
     {
       "id": "sylph_09_pinwheel_crest",
@@ -1679,7 +2526,11 @@
       "index": 9,
       "slug": "pinwheel_crest",
       "glow": true,
-      "rarity": "epic"
+      "rarity": "epic",
+      "slots": [
+        "head",
+        "back"
+      ]
     },
     {
       "id": "sylph_10_storm_feather_fan",
@@ -1687,7 +2538,10 @@
       "index": 10,
       "slug": "storm_feather_fan",
       "glow": true,
-      "rarity": "epic"
+      "rarity": "epic",
+      "slots": [
+        "back"
+      ]
     },
     {
       "id": "sylph_11_tempest_archsylph",
@@ -1695,7 +2549,11 @@
       "index": 11,
       "slug": "tempest_archsylph",
       "glow": true,
-      "rarity": "legendary"
+      "rarity": "legendary",
+      "slots": [
+        "head",
+        "back"
+      ]
     },
     {
       "id": "tiefling_01_classic_curved",
@@ -1703,7 +2561,11 @@
       "index": 1,
       "slug": "classic_curved",
       "glow": false,
-      "rarity": "common"
+      "rarity": "common",
+      "slots": [
+        "head",
+        "back"
+      ]
     },
     {
       "id": "tiefling_02_ram_spiral",
@@ -1711,7 +2573,11 @@
       "index": 2,
       "slug": "ram_spiral",
       "glow": false,
-      "rarity": "common"
+      "rarity": "common",
+      "slots": [
+        "head",
+        "back"
+      ]
     },
     {
       "id": "tiefling_03_crimson_spikes",
@@ -1719,7 +2585,11 @@
       "index": 3,
       "slug": "crimson_spikes",
       "glow": false,
-      "rarity": "uncommon"
+      "rarity": "uncommon",
+      "slots": [
+        "head",
+        "back"
+      ]
     },
     {
       "id": "tiefling_04_forked_ringed",
@@ -1727,7 +2597,11 @@
       "index": 4,
       "slug": "forked_ringed",
       "glow": false,
-      "rarity": "uncommon"
+      "rarity": "uncommon",
+      "slots": [
+        "head",
+        "back"
+      ]
     },
     {
       "id": "tiefling_05_ember_cracked",
@@ -1735,7 +2609,11 @@
       "index": 5,
       "slug": "ember_cracked",
       "glow": true,
-      "rarity": "rare"
+      "rarity": "rare",
+      "slots": [
+        "head",
+        "back"
+      ]
     },
     {
       "id": "tiefling_06_swept_crown",
@@ -1743,7 +2621,11 @@
       "index": 6,
       "slug": "swept_crown",
       "glow": false,
-      "rarity": "rare"
+      "rarity": "rare",
+      "slots": [
+        "head",
+        "back"
+      ]
     },
     {
       "id": "tiefling_07_quad_brow_horns",
@@ -1751,7 +2633,11 @@
       "index": 7,
       "slug": "quad_brow_horns",
       "glow": false,
-      "rarity": "rare"
+      "rarity": "rare",
+      "slots": [
+        "head",
+        "back"
+      ]
     },
     {
       "id": "tiefling_08_broken_veteran",
@@ -1759,7 +2645,11 @@
       "index": 8,
       "slug": "broken_veteran",
       "glow": false,
-      "rarity": "rare"
+      "rarity": "rare",
+      "slots": [
+        "head",
+        "back"
+      ]
     },
     {
       "id": "tiefling_09_chained_horns",
@@ -1767,7 +2657,11 @@
       "index": 9,
       "slug": "chained_horns",
       "glow": true,
-      "rarity": "epic"
+      "rarity": "epic",
+      "slots": [
+        "head",
+        "back"
+      ]
     },
     {
       "id": "tiefling_10_back_spine_tail",
@@ -1775,7 +2669,11 @@
       "index": 10,
       "slug": "back_spine_tail",
       "glow": true,
-      "rarity": "epic"
+      "rarity": "epic",
+      "slots": [
+        "head",
+        "back"
+      ]
     },
     {
       "id": "tiefling_11_abyssal_archfiend",
@@ -1783,7 +2681,12 @@
       "index": 11,
       "slug": "abyssal_archfiend",
       "glow": true,
-      "rarity": "legendary"
+      "rarity": "legendary",
+      "slots": [
+        "head",
+        "torso",
+        "back"
+      ]
     },
     {
       "id": "undead_01_classic_ribs_spur",
@@ -1791,7 +2694,10 @@
       "index": 1,
       "slug": "classic_ribs_spur",
       "glow": false,
-      "rarity": "common"
+      "rarity": "common",
+      "slots": [
+        "torso"
+      ]
     },
     {
       "id": "undead_02_barrow_king",
@@ -1799,7 +2705,11 @@
       "index": 2,
       "slug": "barrow_king",
       "glow": false,
-      "rarity": "common"
+      "rarity": "common",
+      "slots": [
+        "head",
+        "torso"
+      ]
     },
     {
       "id": "undead_03_spectral_ribs",
@@ -1807,7 +2717,10 @@
       "index": 3,
       "slug": "spectral_ribs",
       "glow": true,
-      "rarity": "uncommon"
+      "rarity": "uncommon",
+      "slots": [
+        "torso"
+      ]
     },
     {
       "id": "undead_04_crypt_bones",
@@ -1815,7 +2728,10 @@
       "index": 4,
       "slug": "crypt_bones",
       "glow": false,
-      "rarity": "uncommon"
+      "rarity": "uncommon",
+      "slots": [
+        "torso"
+      ]
     },
     {
       "id": "undead_05_reaper_spine",
@@ -1823,7 +2739,11 @@
       "index": 5,
       "slug": "reaper_spine",
       "glow": false,
-      "rarity": "rare"
+      "rarity": "rare",
+      "slots": [
+        "torso",
+        "back"
+      ]
     },
     {
       "id": "undead_06_jaw_collar",
@@ -1831,7 +2751,10 @@
       "index": 6,
       "slug": "jaw_collar",
       "glow": false,
-      "rarity": "rare"
+      "rarity": "rare",
+      "slots": [
+        "torso"
+      ]
     },
     {
       "id": "undead_07_forearm_bones",
@@ -1839,7 +2762,12 @@
       "index": 7,
       "slug": "forearm_bones",
       "glow": false,
-      "rarity": "rare"
+      "rarity": "rare",
+      "slots": [
+        "torso",
+        "right_arm",
+        "left_arm"
+      ]
     },
     {
       "id": "undead_08_bone_shoulder_cage",
@@ -1847,7 +2775,10 @@
       "index": 8,
       "slug": "bone_shoulder_cage",
       "glow": false,
-      "rarity": "epic"
+      "rarity": "epic",
+      "slots": [
+        "torso"
+      ]
     },
     {
       "id": "undead_09_spectral_wisps",
@@ -1855,7 +2786,11 @@
       "index": 9,
       "slug": "spectral_wisps",
       "glow": true,
-      "rarity": "epic"
+      "rarity": "epic",
+      "slots": [
+        "torso",
+        "back"
+      ]
     },
     {
       "id": "undead_10_lich_sovereign",
@@ -1863,7 +2798,12 @@
       "index": 10,
       "slug": "lich_sovereign",
       "glow": true,
-      "rarity": "legendary"
+      "rarity": "legendary",
+      "slots": [
+        "head",
+        "torso",
+        "back"
+      ]
     },
     {
       "id": "undine_01_classic_pearl_drop",
@@ -1871,7 +2811,10 @@
       "index": 1,
       "slug": "classic_pearl_drop",
       "glow": true,
-      "rarity": "common"
+      "rarity": "common",
+      "slots": [
+        "head"
+      ]
     },
     {
       "id": "undine_02_seashell_tiara",
@@ -1879,7 +2822,10 @@
       "index": 2,
       "slug": "seashell_tiara",
       "glow": true,
-      "rarity": "common"
+      "rarity": "common",
+      "slots": [
+        "head"
+      ]
     },
     {
       "id": "undine_03_seafoam_circlet",
@@ -1887,7 +2833,10 @@
       "index": 3,
       "slug": "seafoam_circlet",
       "glow": true,
-      "rarity": "uncommon"
+      "rarity": "uncommon",
+      "slots": [
+        "head"
+      ]
     },
     {
       "id": "undine_04_seaglass_crown",
@@ -1895,7 +2844,10 @@
       "index": 4,
       "slug": "seaglass_crown",
       "glow": true,
-      "rarity": "uncommon"
+      "rarity": "uncommon",
+      "slots": [
+        "head"
+      ]
     },
     {
       "id": "undine_05_silver_wave_diadem",
@@ -1903,7 +2855,10 @@
       "index": 5,
       "slug": "silver_wave_diadem",
       "glow": true,
-      "rarity": "rare"
+      "rarity": "rare",
+      "slots": [
+        "head"
+      ]
     },
     {
       "id": "undine_06_pearl_necklace",
@@ -1911,7 +2866,11 @@
       "index": 6,
       "slug": "pearl_necklace",
       "glow": true,
-      "rarity": "rare"
+      "rarity": "rare",
+      "slots": [
+        "head",
+        "torso"
+      ]
     },
     {
       "id": "undine_07_temple_shells",
@@ -1919,7 +2878,10 @@
       "index": 7,
       "slug": "temple_shells",
       "glow": true,
-      "rarity": "rare"
+      "rarity": "rare",
+      "slots": [
+        "head"
+      ]
     },
     {
       "id": "undine_08_water_ribbons",
@@ -1927,7 +2889,10 @@
       "index": 8,
       "slug": "water_ribbons",
       "glow": true,
-      "rarity": "rare"
+      "rarity": "rare",
+      "slots": [
+        "head"
+      ]
     },
     {
       "id": "undine_09_wrist_gills",
@@ -1935,7 +2900,12 @@
       "index": 9,
       "slug": "wrist_gills",
       "glow": true,
-      "rarity": "epic"
+      "rarity": "epic",
+      "slots": [
+        "head",
+        "right_arm",
+        "left_arm"
+      ]
     },
     {
       "id": "undine_10_lily_pearl_crown",
@@ -1943,7 +2913,10 @@
       "index": 10,
       "slug": "lily_pearl_crown",
       "glow": true,
-      "rarity": "epic"
+      "rarity": "epic",
+      "slots": [
+        "head"
+      ]
     },
     {
       "id": "undine_11_tidal_empress",
@@ -1951,7 +2924,11 @@
       "index": 11,
       "slug": "tidal_empress",
       "glow": true,
-      "rarity": "legendary"
+      "rarity": "legendary",
+      "slots": [
+        "head",
+        "back"
+      ]
     },
     {
       "id": "vortan_01_classic_cossack",
@@ -1959,7 +2936,11 @@
       "index": 1,
       "slug": "classic_cossack",
       "glow": false,
-      "rarity": "common"
+      "rarity": "common",
+      "slots": [
+        "head",
+        "torso"
+      ]
     },
     {
       "id": "vortan_02_hetman_braided",
@@ -1967,7 +2948,11 @@
       "index": 2,
       "slug": "hetman_braided",
       "glow": false,
-      "rarity": "common"
+      "rarity": "common",
+      "slots": [
+        "head",
+        "torso"
+      ]
     },
     {
       "id": "vortan_03_vyshyvanka_sash",
@@ -1975,7 +2960,11 @@
       "index": 3,
       "slug": "vyshyvanka_sash",
       "glow": false,
-      "rarity": "uncommon"
+      "rarity": "uncommon",
+      "slots": [
+        "head",
+        "torso"
+      ]
     },
     {
       "id": "vortan_04_steppe_warrior",
@@ -1983,7 +2972,11 @@
       "index": 4,
       "slug": "steppe_warrior",
       "glow": false,
-      "rarity": "uncommon"
+      "rarity": "uncommon",
+      "slots": [
+        "head",
+        "torso"
+      ]
     },
     {
       "id": "vortan_05_charmer_sigil",
@@ -1991,7 +2984,11 @@
       "index": 5,
       "slug": "charmer_sigil",
       "glow": true,
-      "rarity": "rare"
+      "rarity": "rare",
+      "slots": [
+        "head",
+        "torso"
+      ]
     },
     {
       "id": "vortan_06_knuckle_wraps",
@@ -1999,7 +2996,13 @@
       "index": 6,
       "slug": "knuckle_wraps",
       "glow": false,
-      "rarity": "rare"
+      "rarity": "rare",
+      "slots": [
+        "head",
+        "torso",
+        "right_arm",
+        "left_arm"
+      ]
     },
     {
       "id": "vortan_07_shoulder_oseledets",
@@ -2007,7 +3010,11 @@
       "index": 7,
       "slug": "shoulder_oseledets",
       "glow": false,
-      "rarity": "rare"
+      "rarity": "rare",
+      "slots": [
+        "head",
+        "torso"
+      ]
     },
     {
       "id": "vortan_08_steppe_bandolier",
@@ -2015,7 +3022,11 @@
       "index": 8,
       "slug": "steppe_bandolier",
       "glow": false,
-      "rarity": "rare"
+      "rarity": "rare",
+      "slots": [
+        "head",
+        "torso"
+      ]
     },
     {
       "id": "vortan_09_iron_shirt_collar",
@@ -2023,7 +3034,11 @@
       "index": 9,
       "slug": "iron_shirt_collar",
       "glow": true,
-      "rarity": "epic"
+      "rarity": "epic",
+      "slots": [
+        "head",
+        "torso"
+      ]
     },
     {
       "id": "vortan_10_hetman_pouch_sash",
@@ -2031,7 +3046,11 @@
       "index": 10,
       "slug": "hetman_pouch_sash",
       "glow": true,
-      "rarity": "epic"
+      "rarity": "epic",
+      "slots": [
+        "head",
+        "torso"
+      ]
     },
     {
       "id": "vortan_11_grand_kharakternyk",
@@ -2039,7 +3058,12 @@
       "index": 11,
       "slug": "grand_kharakternyk",
       "glow": true,
-      "rarity": "legendary"
+      "rarity": "legendary",
+      "slots": [
+        "head",
+        "torso",
+        "back"
+      ]
     },
     {
       "id": "werewolf_01_timber_wolf",
@@ -2047,7 +3071,11 @@
       "index": 1,
       "slug": "timber_wolf",
       "glow": false,
-      "rarity": "common"
+      "rarity": "common",
+      "slots": [
+        "head",
+        "back"
+      ]
     },
     {
       "id": "werewolf_02_ringed_alpha",
@@ -2055,7 +3083,11 @@
       "index": 2,
       "slug": "ringed_alpha",
       "glow": false,
-      "rarity": "common"
+      "rarity": "common",
+      "slots": [
+        "head",
+        "back"
+      ]
     },
     {
       "id": "werewolf_03_swept_stalker",
@@ -2063,7 +3095,11 @@
       "index": 3,
       "slug": "swept_stalker",
       "glow": false,
-      "rarity": "uncommon"
+      "rarity": "uncommon",
+      "slots": [
+        "head",
+        "back"
+      ]
     },
     {
       "id": "werewolf_04_plush_tawny",
@@ -2071,7 +3107,11 @@
       "index": 4,
       "slug": "plush_tawny",
       "glow": false,
-      "rarity": "uncommon"
+      "rarity": "uncommon",
+      "slots": [
+        "head",
+        "back"
+      ]
     },
     {
       "id": "werewolf_05_russet_bobtail",
@@ -2079,7 +3119,11 @@
       "index": 5,
       "slug": "russet_bobtail",
       "glow": false,
-      "rarity": "rare"
+      "rarity": "rare",
+      "slots": [
+        "head",
+        "back"
+      ]
     },
     {
       "id": "werewolf_06_notched_veteran",
@@ -2087,7 +3131,11 @@
       "index": 6,
       "slug": "notched_veteran",
       "glow": false,
-      "rarity": "rare"
+      "rarity": "rare",
+      "slots": [
+        "head",
+        "back"
+      ]
     },
     {
       "id": "werewolf_07_tufted_lynx_wolf",
@@ -2095,7 +3143,11 @@
       "index": 7,
       "slug": "tufted_lynx_wolf",
       "glow": false,
-      "rarity": "rare"
+      "rarity": "rare",
+      "slots": [
+        "head",
+        "back"
+      ]
     },
     {
       "id": "werewolf_08_neck_ruff_mane",
@@ -2103,7 +3155,12 @@
       "index": 8,
       "slug": "neck_ruff_mane",
       "glow": false,
-      "rarity": "rare"
+      "rarity": "rare",
+      "slots": [
+        "head",
+        "torso",
+        "back"
+      ]
     },
     {
       "id": "werewolf_09_bent_ear_cub",
@@ -2111,7 +3168,11 @@
       "index": 9,
       "slug": "bent_ear_cub",
       "glow": false,
-      "rarity": "epic"
+      "rarity": "epic",
+      "slots": [
+        "head",
+        "back"
+      ]
     },
     {
       "id": "werewolf_10_alpha_claws",
@@ -2119,7 +3180,13 @@
       "index": 10,
       "slug": "alpha_claws",
       "glow": false,
-      "rarity": "epic"
+      "rarity": "epic",
+      "slots": [
+        "head",
+        "back",
+        "right_arm",
+        "left_arm"
+      ]
     },
     {
       "id": "werewolf_11_bloodmoon_alpha",
@@ -2127,7 +3194,13 @@
       "index": 11,
       "slug": "bloodmoon_alpha",
       "glow": true,
-      "rarity": "legendary"
+      "rarity": "legendary",
+      "slots": [
+        "head",
+        "back",
+        "right_arm",
+        "left_arm"
+      ]
     }
   ]
 }

@@ -5,7 +5,10 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.ParticleStatus;
 import net.minecraft.client.player.AbstractClientPlayer;
 import net.minecraft.core.particles.ParticleOptions;
+import net.minecraft.core.particles.ParticleType;
 import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.RandomSource;
 import org.origins_yggdrasil.yggdrasil_origins.YggdrasilOrigins;
 import org.origins_yggdrasil.yggdrasil_origins.client.ClientVisuals;
@@ -16,8 +19,9 @@ import org.origins_yggdrasil.yggdrasil_origins.visual.VisualProfile;
 import org.origins_yggdrasil.yggdrasil_origins.visual.VisualStyle;
 
 /**
- * Subtle client-side ambient elemental particles around players wearing magical/elemental parts
- * or glowing custom Blockbench skins.
+ * Subtle client-side ambient elemental particles around players wearing magical/elemental parts,
+ * glowing custom Blockbench skins, or datapack-defined custom {@code "particle"} IDs on origins,
+ * skins, and visual part models.
  * <p>
  * Respects Minecraft's particle setting, {@code showVisuals}, {@code enableParticles},
  * part visibility ({@link VisualPartsLayer#worn}), and never spawns particles on the local
@@ -36,7 +40,8 @@ public final class AmbientParticles {
     private static void tick(Minecraft client) {
         if (client.isPaused() || client.level == null || client.player == null) return;
         var cfg = YggdrasilOrigins.config();
-        if (!cfg.showVisuals || !cfg.enableParticles) return;
+        if (!cfg.showVisuals || !cfg.enableParticles
+            || !org.origins_yggdrasil.yggdrasil_origins.power.ClientFlags.ambientParticlesServer) return;
         ParticleStatus status = client.options.particles().get();
         if (status == ParticleStatus.MINIMAL) return;
 
@@ -54,18 +59,31 @@ public final class AmbientParticles {
 
             VisualProfile profile = ClientVisuals.of(player.getUUID());
             VisualStyle style = ClientVisuals.styleOf(player.getUUID());
-            boolean allowCustom = !ClientVisuals.hasLocalPreview();
+            boolean allowCustom = !ClientVisuals.hasLocalPreview()
+                && org.origins_yggdrasil.yggdrasil_origins.power.ClientFlags.skinsEnabled;
             CustomVisualModels.CustomPart headSkin     = resolveSlot(allowCustom, style.headSkin(),     CosmeticSlot.HEAD);
             CustomVisualModels.CustomPart torsoSkin    = resolveSlot(allowCustom, style.torsoSkin(),    CosmeticSlot.TORSO);
             CustomVisualModels.CustomPart backSkin     = resolveSlot(allowCustom, style.backSkin(),     CosmeticSlot.BACK);
             CustomVisualModels.CustomPart rightArmSkin = resolveSlot(allowCustom, style.rightArmSkin(), CosmeticSlot.RIGHT_ARM);
             CustomVisualModels.CustomPart leftArmSkin  = resolveSlot(allowCustom, style.leftArmSkin(),  CosmeticSlot.LEFT_ARM);
-            if (profile.parts().isEmpty() && profile.customParts().isEmpty()
+            if (profile.parts().isEmpty() && profile.customParts().isEmpty() && profile.particle().isEmpty()
                 && headSkin == null && torsoSkin == null && backSkin == null
                 && rightArmSkin == null && leftArmSkin == null) continue;
 
             RandomSource rng = player.getRandom();
             double h = player.getBbHeight();
+
+            // Origin-level custom datapack particle ("visual": { "particle": "minecraft:..." })
+            if (!profile.particle().isEmpty() && rng.nextInt(16) == 0) {
+                ParticleOptions customOriginParticle = resolveParticle(profile.particle());
+                if (customOriginParticle != null) {
+                    spawn(client, customOriginParticle,
+                        player.getX() + (rng.nextDouble() - 0.5) * 0.78,
+                        player.getY() + h * 0.65 + (rng.nextDouble() - 0.5) * 0.45,
+                        player.getZ() + (rng.nextDouble() - 0.5) * 0.78,
+                        0.0, 0.012, 0.0);
+                }
+            }
 
             emitSlotParticle(client, player, rng, h, headSkin,     style.headSkin(),     0.92, 16);
             emitSlotParticle(client, player, rng, h, torsoSkin,    style.torsoSkin(),    0.62, 18);
@@ -73,15 +91,16 @@ public final class AmbientParticles {
             emitSlotParticle(client, player, rng, h, rightArmSkin, style.rightArmSkin(), 0.56, 22);
             emitSlotParticle(client, player, rng, h, leftArmSkin,  style.leftArmSkin(),  0.56, 22);
 
-            for (VisualPart part : profile.parts()) {
-                if (!VisualPartsLayer.worn(style, profile, part)) continue;
-                if (part.anchor() == VisualPart.Anchor.HEAD && headSkin != null) continue;
-                if (part.anchor() == VisualPart.Anchor.BODY) {
-                    if (part.cosmeticSlot() == CosmeticSlot.TORSO && torsoSkin != null) continue;
-                    if (part.cosmeticSlot() == CosmeticSlot.BACK && backSkin != null) continue;
-                }
-                if (part.anchor() == VisualPart.Anchor.ARM && rightArmSkin != null && leftArmSkin != null) continue;
-                switch (part) {
+            if (org.origins_yggdrasil.yggdrasil_origins.power.ClientFlags.visualParts) {
+                for (VisualPart part : profile.parts()) {
+                    if (!VisualPartsLayer.worn(style, profile, part)) continue;
+                    if (part.anchor() == VisualPart.Anchor.HEAD && headSkin != null) continue;
+                    if (part.anchor() == VisualPart.Anchor.BODY) {
+                        if (part.cosmeticSlot() == CosmeticSlot.TORSO && torsoSkin != null) continue;
+                        if (part.cosmeticSlot() == CosmeticSlot.BACK && backSkin != null) continue;
+                    }
+                    if (part.anchor() == VisualPart.Anchor.ARM && rightArmSkin != null && leftArmSkin != null) continue;
+                    switch (part) {
                         case EMBERS, FLAME_CROWN -> {
                             if (rng.nextInt(14) == 0) {
                                 spawn(client, rng.nextBoolean() ? ParticleTypes.SMALL_FLAME : ParticleTypes.SMOKE,
@@ -148,11 +167,15 @@ public final class AmbientParticles {
                         default -> { }
                     }
                 }
+            }
 
             for (String customId : profile.customParts()) {
                 CustomVisualModels.CustomPart custom = CustomVisualModels.INSTANCE.get(customId);
-                if (custom != null && (custom.glow() || custom.fullBright()) && rng.nextInt(20) == 0) {
-                    spawn(client, ParticleTypes.ENCHANT,
+                if (custom == null) continue;
+                ParticleOptions explicit = resolveParticle(custom.particle());
+                if (explicit == null && !(custom.glow() || custom.fullBright())) continue;
+                if (rng.nextInt(20) == 0) {
+                    spawn(client, explicit != null ? explicit : ParticleTypes.ENCHANT,
                         player.getX() + (rng.nextDouble() - 0.5) * 0.7,
                         player.getY() + h * (custom.anchor() == VisualPart.Anchor.HEAD ? 0.95 : 0.65),
                         player.getZ() + (rng.nextDouble() - 0.5) * 0.7,
@@ -173,16 +196,30 @@ public final class AmbientParticles {
                                          RandomSource rng, double h,
                                          CustomVisualModels.CustomPart part, String skinId,
                                          double yOff, int chance) {
-        if (part == null || !(part.glow() || part.fullBright())) return;
-        boolean legendary = SkinCatalog.byId(skinId).map(SkinCatalog.Entry::isLegendary).orElse(false);
+        if (part == null) return;
+        SkinCatalog.Entry entry = SkinCatalog.byId(skinId).orElse(null);
+        ParticleOptions explicit = entry != null ? resolveParticle(entry.particle()) : null;
+        if (explicit == null) explicit = resolveParticle(part.particle());
+        if (explicit == null && !(part.glow() || part.fullBright())) return;
+
+        boolean legendary = entry != null && entry.isLegendary();
         int effChance = legendary ? Math.max(8, chance - 5) : chance;
         if (rng.nextInt(effChance) != 0) return;
-        ParticleOptions type = skinParticle(skinId, rng);
+        ParticleOptions type = explicit != null ? explicit : skinParticle(skinId, rng);
         spawn(client, type,
             player.getX() + (rng.nextDouble() - 0.5) * 0.76,
             player.getY() + h * yOff + (rng.nextDouble() - 0.5) * 0.30,
             player.getZ() + (rng.nextDouble() - 0.5) * 0.76,
             0.0, 0.012, 0.0);
+    }
+
+    /** Resolves a data-driven particle ID (e.g. {@code "minecraft:soul_fire_flame"}) if it is a simple particle. */
+    private static ParticleOptions resolveParticle(String rawId) {
+        if (rawId == null || rawId.isBlank()) return null;
+        ResourceLocation id = ResourceLocation.tryParse(rawId.trim());
+        if (id == null) return null;
+        ParticleType<?> type = BuiltInRegistries.PARTICLE_TYPE.get(id);
+        return type instanceof ParticleOptions options ? options : null;
     }
 
     /** Picks a subtle lore-accurate particle for glowing Blockbench skins based on their origin & theme. */

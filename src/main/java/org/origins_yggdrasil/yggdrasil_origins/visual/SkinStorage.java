@@ -29,6 +29,8 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.zip.ZipEntry;
+import java.util.zip.ZipOutputStream;
 
 /**
  * Multi-season external persistence for player skins, stored directly in the server/game root
@@ -48,19 +50,37 @@ public final class SkinStorage {
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
     private static final DateTimeFormatter LOG_TIME =
         DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm:ss", Locale.ROOT).withZone(ZoneOffset.UTC);
+    private static final DateTimeFormatter BACKUP_TIME =
+        DateTimeFormatter.ofPattern("yyyyMMdd-HHmmss", Locale.ROOT).withZone(ZoneOffset.UTC);
 
     private static final Object IO_LOCK = new Object();
 
-    private static volatile Path rootDir = FabricLoader.getInstance().getGameDir().resolve(DIR_NAME);
+    private static volatile Path rootDir;
+
+    private static Path activeRootDir() {
+        Path dir = rootDir;
+        if (dir == null) {
+            dir = FabricLoader.getInstance().getGameDir().resolve(DIR_NAME);
+            rootDir = dir;
+        }
+        return dir;
+    }
 
     public record PlayerRecord(UUID uuid, String playerName, Set<String> unlockedSkins,
                                VisualStyle activeStyle, Map<String, VisualStyle> stylesByOrigin) {
+    }
+
+    public record BackupResult(boolean success, Path archivePath, int fileCount, long sizeBytes, String error) {
+    }
+
+    public record OfflineIdentity(UUID uuid, String name) {
     }
 
     private SkinStorage() { }
 
     /** Initializes {@code <server_root>/yggdrasil_skins/} on server start and logs one summary line. */
     public static void init(Path serverDir) {
+        if (!YggdrasilOrigins.config().enableExternalSkinStorage) return;
         synchronized (IO_LOCK) {
             Path base = (serverDir != null ? serverDir : FabricLoader.getInstance().getGameDir())
                 .toAbsolutePath().normalize().resolve(DIR_NAME);
@@ -71,7 +91,10 @@ public final class SkinStorage {
                 try (var stream = Files.list(playersDir())) {
                     count = stream.filter(p -> p.getFileName().toString().endsWith(".json")).count();
                 }
-                logUnlocked("INIT", "dir=" + base + " profiles=" + count, true);
+                Map<String, Boolean> modes = loadSkinModesUnlocked();
+                SkinCatalog.loadWholeSetOnlyOverrides(modes);
+                logUnlocked("INIT", "dir=" + base + " profiles=" + count
+                    + " whole_only_overrides=" + modes.size(), true);
             } catch (IOException e) {
                 YggdrasilOrigins.LOGGER.error("Failed to initialize skin storage at {}: {}", base, e.toString());
             }
@@ -79,11 +102,83 @@ public final class SkinStorage {
     }
 
     public static Path rootDir() {
-        return rootDir;
+        return activeRootDir();
+    }
+
+    /** Counts stored external player skin profiles ({@code yggdrasil_skins/players/*.json}). */
+    public static long profileCount() {
+        if (!YggdrasilOrigins.config().enableExternalSkinStorage) return 0L;
+        synchronized (IO_LOCK) {
+            Path dir = playersDir();
+            if (!Files.isDirectory(dir)) return 0L;
+            try (var stream = Files.list(dir)) {
+                return stream.filter(p -> p.getFileName().toString().endsWith(".json")).count();
+            } catch (IOException e) {
+                return -1L;
+            }
+        }
+    }
+
+    /**
+     * Creates an atomic ZIP snapshot of {@code yggdrasil_skins/players/*.json} and
+     * {@code yggdrasil_skins/skin_modes.json} under {@code yggdrasil_skins/backups/}.
+     */
+    public static BackupResult createBackup() {
+        if (!YggdrasilOrigins.config().enableExternalSkinStorage) {
+            return new BackupResult(false, null, 0, 0L, "External skin storage is disabled in config");
+        }
+        synchronized (IO_LOCK) {
+            try {
+                Path backupsDir = activeRootDir().resolve("backups");
+                Files.createDirectories(backupsDir);
+                String stamp = BACKUP_TIME.format(Instant.now());
+                Path target = backupsDir.resolve("skins-backup-" + stamp + ".zip");
+                Path tmp = backupsDir.resolve("skins-backup-" + stamp + ".zip.tmp");
+                int files = 0;
+
+                try (ZipOutputStream zip = new ZipOutputStream(Files.newOutputStream(tmp))) {
+                    Path modes = modesFile();
+                    if (Files.isRegularFile(modes)) {
+                        zip.putNextEntry(new ZipEntry("skin_modes.json"));
+                        Files.copy(modes, zip);
+                        zip.closeEntry();
+                        files++;
+                    }
+                    Path pDir = playersDir();
+                    if (Files.isDirectory(pDir)) {
+                        List<Path> jsonFiles;
+                        try (var stream = Files.list(pDir)) {
+                            jsonFiles = stream
+                                .filter(p -> Files.isRegularFile(p) && p.getFileName().toString().endsWith(".json"))
+                                .sorted()
+                                .toList();
+                        }
+                        for (Path file : jsonFiles) {
+                            zip.putNextEntry(new ZipEntry("players/" + file.getFileName().toString()));
+                            Files.copy(file, zip);
+                            zip.closeEntry();
+                            files++;
+                        }
+                    }
+                }
+
+                try {
+                    Files.move(tmp, target, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+                } catch (AtomicMoveNotSupportedException fallback) {
+                    Files.move(tmp, target, StandardCopyOption.REPLACE_EXISTING);
+                }
+                long bytes = Files.size(target);
+                logUnlocked("BACKUP", target.getFileName() + " files=" + files + " bytes=" + bytes, true);
+                return new BackupResult(true, target, files, bytes, "");
+            } catch (Exception e) {
+                YggdrasilOrigins.LOGGER.error("Failed to create skin storage backup: {}", e.toString());
+                return new BackupResult(false, null, 0, 0L, e.getMessage() == null ? e.toString() : e.getMessage());
+            }
+        }
     }
 
     private static Path playersDir() {
-        return rootDir.resolve("players");
+        return activeRootDir().resolve("players");
     }
 
     private static Path playerFile(UUID uuid) {
@@ -91,12 +186,74 @@ public final class SkinStorage {
     }
 
     private static Path logFile() {
-        return rootDir.resolve("skins.log");
+        return activeRootDir().resolve("skins.log");
+    }
+
+    private static Path modesFile() {
+        return activeRootDir().resolve("skin_modes.json");
+    }
+
+    /** Reads runtime Whole-Only skin overrides from {@code yggdrasil_skins/skin_modes.json}. */
+    public static Map<String, Boolean> loadSkinModes() {
+        synchronized (IO_LOCK) {
+            return loadSkinModesUnlocked();
+        }
+    }
+
+    private static Map<String, Boolean> loadSkinModesUnlocked() {
+        Path file = modesFile();
+        if (!Files.exists(file)) return Map.of();
+        try {
+            JsonElement parsed = JsonParser.parseString(Files.readString(file, StandardCharsets.UTF_8));
+            if (!parsed.isJsonObject()) return Map.of();
+            JsonObject root = parsed.getAsJsonObject();
+            JsonObject modes = root.has("whole_set_only") && root.get("whole_set_only").isJsonObject()
+                ? root.getAsJsonObject("whole_set_only") : root;
+            Map<String, Boolean> out = new LinkedHashMap<>();
+            for (var entry : modes.entrySet()) {
+                if (!entry.getValue().isJsonPrimitive() || !entry.getValue().getAsJsonPrimitive().isBoolean()) continue;
+                String id = entry.getKey().trim().toLowerCase(Locale.ROOT);
+                if (SkinCatalog.isValid(id)) out.put(id, entry.getValue().getAsBoolean());
+            }
+            return Map.copyOf(out);
+        } catch (Exception e) {
+            YggdrasilOrigins.LOGGER.error("Failed to read skin modes file: {}", e.toString());
+            return Map.of();
+        }
+    }
+
+    /** Persists runtime Whole-Only skin overrides atomically to {@code yggdrasil_skins/skin_modes.json}. */
+    public static void saveSkinModes(Map<String, Boolean> overrides) {
+        synchronized (IO_LOCK) {
+            try {
+                Files.createDirectories(activeRootDir());
+                JsonObject root = new JsonObject();
+                root.addProperty("format", FORMAT_VERSION);
+                root.addProperty("updated_at", Instant.now().toString());
+                JsonObject mapObj = new JsonObject();
+                List<String> keys = new ArrayList<>(overrides.keySet());
+                Collections.sort(keys);
+                for (String k : keys) {
+                    if (SkinCatalog.isValid(k)) mapObj.addProperty(k, Boolean.TRUE.equals(overrides.get(k)));
+                }
+                root.add("whole_set_only", mapObj);
+                Path target = modesFile();
+                Path tmp = activeRootDir().resolve("skin_modes.json.tmp");
+                Files.writeString(tmp, GSON.toJson(root) + "\n", StandardCharsets.UTF_8);
+                try {
+                    Files.move(tmp, target, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+                } catch (AtomicMoveNotSupportedException fallback) {
+                    Files.move(tmp, target, StandardCopyOption.REPLACE_EXISTING);
+                }
+            } catch (Exception e) {
+                YggdrasilOrigins.LOGGER.error("Failed to save skin modes: {}", e.toString());
+            }
+        }
     }
 
     /** Reads a player's saved skin profile from {@code yggdrasil_skins/players/<uuid>.json}. */
     public static Optional<PlayerRecord> load(UUID uuid) {
-        if (uuid == null) return Optional.empty();
+        if (uuid == null || !YggdrasilOrigins.config().enableExternalSkinStorage) return Optional.empty();
         synchronized (IO_LOCK) {
             Path file = playerFile(uuid);
             if (!Files.exists(file)) return Optional.empty();
@@ -114,9 +271,10 @@ public final class SkinStorage {
                     for (JsonElement el : obj.getAsJsonArray("unlocked_skins")) {
                         if (!el.isJsonPrimitive()) continue;
                         String id = el.getAsString().trim().toLowerCase(Locale.ROOT);
-                        if (SkinCatalog.isValid(id)) unlocked.add(id);
+                        if (SkinUnlocks.isValidToken(id)) unlocked.add(id);
                     }
                 }
+                unlocked = new LinkedHashSet<>(SkinUnlocks.normalize(unlocked));
 
                 VisualStyle active = (obj.has("equipped") && obj.get("equipped").isJsonObject())
                     ? VisualStyle.fromJson(obj.getAsJsonObject("equipped"))
@@ -147,7 +305,7 @@ public final class SkinStorage {
      */
     public static void save(UUID uuid, String playerName, Set<String> unlockedSkins,
                             String originPath, VisualStyle activeStyle) {
-        if (uuid == null) return;
+        if (uuid == null || !YggdrasilOrigins.config().enableExternalSkinStorage) return;
         synchronized (IO_LOCK) {
             try {
                 Files.createDirectories(playersDir());
@@ -165,16 +323,8 @@ public final class SkinStorage {
                     else byOrigin.put(cleanOrigin, cleanStyle);
                 }
 
-                List<String> sortedUnlocks = new ArrayList<>();
-                if (unlockedSkins != null) {
-                    for (String id : unlockedSkins) {
-                        String clean = id == null ? "" : id.trim().toLowerCase(Locale.ROOT);
-                        if (SkinCatalog.isValid(clean) && !sortedUnlocks.contains(clean)) {
-                            sortedUnlocks.add(clean);
-                        }
-                    }
-                    Collections.sort(sortedUnlocks);
-                }
+                List<String> sortedUnlocks = new ArrayList<>(SkinUnlocks.normalize(unlockedSkins));
+                Collections.sort(sortedUnlocks);
 
                 JsonObject root = new JsonObject();
                 root.addProperty("format", FORMAT_VERSION);
@@ -212,6 +362,146 @@ public final class SkinStorage {
         }
     }
 
+    /**
+     * Resolves a player identity from a raw UUID or username by checking online players,
+     * Minecraft's {@code UserCache}, and stored {@code yggdrasil_skins/players/*.json} profiles.
+     */
+    public static Optional<OfflineIdentity> resolveOfflinePlayer(net.minecraft.server.MinecraftServer server,
+                                                                 String nameOrUuid) {
+        if (nameOrUuid == null || nameOrUuid.isBlank()) return Optional.empty();
+        String trimmed = nameOrUuid.trim();
+        try {
+            UUID parsed = UUID.fromString(trimmed);
+            if (server != null) {
+                var online = server.getPlayerList().getPlayer(parsed);
+                if (online != null) return Optional.of(new OfflineIdentity(parsed, online.getGameProfile().getName()));
+                var cache = server.getProfileCache();
+                if (cache != null) {
+                    var cached = cache.get(parsed);
+                    if (cached.isPresent()) return Optional.of(new OfflineIdentity(parsed, cached.get().getName()));
+                }
+            }
+            Optional<PlayerRecord> rec = load(parsed);
+            String label = rec.map(PlayerRecord::playerName).filter(n -> !n.isBlank()).orElse(parsed.toString());
+            return Optional.of(new OfflineIdentity(parsed, label));
+        } catch (IllegalArgumentException ignored) {
+            // Not a UUID — fall through to username lookup
+        }
+
+        if (server != null) {
+            var online = server.getPlayerList().getPlayerByName(trimmed);
+            if (online != null) {
+                return Optional.of(new OfflineIdentity(online.getUUID(), online.getGameProfile().getName()));
+            }
+            var cache = server.getProfileCache();
+            if (cache != null) {
+                var cached = cache.get(trimmed);
+                if (cached.isPresent()) {
+                    return Optional.of(new OfflineIdentity(cached.get().getId(), cached.get().getName()));
+                }
+            }
+        }
+
+        // Fallback: scan stored external skin profiles by saved player_name (case-insensitive)
+        synchronized (IO_LOCK) {
+            Path dir = playersDir();
+            if (!Files.isDirectory(dir)) return Optional.empty();
+            try (var stream = Files.list(dir)) {
+                List<Path> files = stream
+                    .filter(p -> Files.isRegularFile(p) && p.getFileName().toString().endsWith(".json"))
+                    .toList();
+                for (Path file : files) {
+                    String fname = file.getFileName().toString();
+                    String uuidStr = fname.substring(0, fname.length() - ".json".length());
+                    UUID id;
+                    try {
+                        id = UUID.fromString(uuidStr);
+                    } catch (IllegalArgumentException bad) {
+                        continue;
+                    }
+                    Optional<PlayerRecord> rec = load(id);
+                    if (rec.isPresent() && trimmed.equalsIgnoreCase(rec.get().playerName())) {
+                        return Optional.of(new OfflineIdentity(id, rec.get().playerName()));
+                    }
+                }
+            } catch (IOException ignored) {
+            }
+        }
+        return Optional.empty();
+    }
+
+    /**
+     * Grants a full skin set (when {@code slot == null}) or a single piece directly to external
+     * storage ({@code yggdrasil_skins/players/<uuid>.json}) for an offline player.
+     *
+     * @return {@code true} if the player's unlocks changed.
+     */
+    public static boolean grantOffline(UUID uuid, String playerName, String skinId, CosmeticSlot slot) {
+        if (uuid == null || !YggdrasilOrigins.config().enableExternalSkinStorage) return false;
+        Optional<SkinCatalog.Entry> entryOpt = SkinCatalog.byId(skinId);
+        if (entryOpt.isEmpty()) return false;
+        SkinCatalog.Entry entry = entryOpt.get();
+        if (slot != null && (entry.isWholeSetOnly() || !entry.hasSlot(slot))) return false;
+
+        synchronized (IO_LOCK) {
+            Optional<PlayerRecord> existing = load(uuid);
+            Set<String> owned = existing.map(PlayerRecord::unlockedSkins).orElse(Set.of());
+            Set<String> next;
+            if (slot == null) {
+                if (SkinUnlocks.hasFullSet(owned, entry.id())) return false;
+                next = SkinUnlocks.addFullSet(owned, entry.id());
+            } else {
+                if (SkinUnlocks.hasSlot(owned, entry.id(), slot)) return false;
+                next = SkinUnlocks.addPiece(owned, entry.id(), slot);
+            }
+            String savedName = (playerName != null && !playerName.isBlank())
+                ? playerName : existing.map(PlayerRecord::playerName).orElse("");
+            VisualStyle active = existing.map(PlayerRecord::activeStyle).orElse(VisualStyle.EMPTY);
+            save(uuid, savedName, next, "", active);
+            logUnlocked("OFFLINE_UNLOCK",
+                (savedName.isEmpty() ? uuid.toString() : savedName + " (" + uuid + ")")
+                    + " +[" + entry.id() + (slot != null ? "@" + slot.key() : "") + "] tokens=" + next.size(),
+                true);
+            return true;
+        }
+    }
+
+    /**
+     * Revokes a full skin set (when {@code slot == null}) or a single piece directly from external
+     * storage ({@code yggdrasil_skins/players/<uuid>.json}) for an offline player.
+     *
+     * @return {@code true} if the player's unlocks changed.
+     */
+    public static boolean revokeOffline(UUID uuid, String playerName, String skinId, CosmeticSlot slot) {
+        if (uuid == null || !YggdrasilOrigins.config().enableExternalSkinStorage) return false;
+        Optional<SkinCatalog.Entry> entryOpt = SkinCatalog.byId(skinId);
+        if (entryOpt.isEmpty()) return false;
+        SkinCatalog.Entry entry = entryOpt.get();
+        if (slot != null && entry.isWholeSetOnly()) return false;
+
+        synchronized (IO_LOCK) {
+            Optional<PlayerRecord> existing = load(uuid);
+            if (existing.isEmpty()) return false;
+            Set<String> owned = existing.get().unlockedSkins();
+            Set<String> next;
+            if (slot == null) {
+                if (!SkinUnlocks.hasAnyPiece(owned, entry.id())) return false;
+                next = SkinUnlocks.removeFullSet(owned, entry.id());
+            } else {
+                if (!SkinUnlocks.hasSlot(owned, entry.id(), slot)) return false;
+                next = SkinUnlocks.removePiece(owned, entry.id(), slot);
+            }
+            String savedName = (playerName != null && !playerName.isBlank())
+                ? playerName : existing.get().playerName();
+            save(uuid, savedName, next, "", existing.get().activeStyle());
+            logUnlocked("OFFLINE_LOCK",
+                (savedName.isEmpty() ? uuid.toString() : savedName + " (" + uuid + ")")
+                    + " -[" + entry.id() + (slot != null ? "@" + slot.key() : "") + "] tokens=" + next.size(),
+                true);
+            return true;
+        }
+    }
+
     /** Appends one concise line to {@code yggdrasil_skins/skins.log} (and optionally server log). */
     public static void logEvent(String event, String detail, boolean alsoServerLog) {
         synchronized (IO_LOCK) {
@@ -223,11 +513,13 @@ public final class SkinStorage {
         if (alsoServerLog) {
             YggdrasilOrigins.LOGGER.info("Skins [{}] {}", event, detail);
         }
+        if (!YggdrasilOrigins.config().enableExternalSkinStorage
+            || !YggdrasilOrigins.config().enableSkinAuditLog) return;
         try {
-            Files.createDirectories(rootDir);
+            Files.createDirectories(activeRootDir());
             Path log = logFile();
             if (Files.exists(log) && Files.size(log) > MAX_LOG_BYTES) {
-                Path old = rootDir.resolve("skins.log.old");
+                Path old = activeRootDir().resolve("skins.log.old");
                 Files.move(log, old, StandardCopyOption.REPLACE_EXISTING);
             }
             String line = LOG_TIME.format(Instant.now()) + " [" + event + "] " + detail + "\n";

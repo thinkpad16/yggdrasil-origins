@@ -11,8 +11,10 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.item.ArmorItem;
+import org.origins_yggdrasil.yggdrasil_origins.client.ClientClasses;
 import org.origins_yggdrasil.yggdrasil_origins.client.ClientVisuals;
 import org.origins_yggdrasil.yggdrasil_origins.visual.CosmeticSlot;
+import org.origins_yggdrasil.yggdrasil_origins.visual.SkinCatalog;
 import org.origins_yggdrasil.yggdrasil_origins.visual.VisualPart;
 import org.origins_yggdrasil.yggdrasil_origins.visual.VisualProfile;
 import org.origins_yggdrasil.yggdrasil_origins.visual.VisualStyle;
@@ -46,12 +48,18 @@ public final class FirstPersonParts {
                               AbstractClientPlayer player, HumanoidArm side,
                               PlayerModel<AbstractClientPlayer> model) {
         if (player.isInvisible()) return;
+        if (!org.origins_yggdrasil.yggdrasil_origins.YggdrasilOrigins.config().showVisuals) return;
+        if (!org.origins_yggdrasil.yggdrasil_origins.power.ClientFlags.firstPersonParts) return;
         VisualProfile profile = ClientVisuals.of(player.getUUID());
         VisualStyle style = ClientVisuals.styleOf(player.getUUID());
         boolean left = side == HumanoidArm.LEFT;
         CosmeticSlot armSlot = left ? CosmeticSlot.LEFT_ARM : CosmeticSlot.RIGHT_ARM;
         String armSkinId = style.slotSkin(armSlot);
-        CustomVisualModels.CustomPart armSkin = (!ClientVisuals.hasLocalPreview() && !armSkinId.isEmpty())
+        String curOrigin = ClientClasses.currentOriginPath();
+        boolean originMatches = !curOrigin.isEmpty() && !armSkinId.isEmpty()
+            && SkinCatalog.byId(armSkinId).map(e -> e.origin().equals(curOrigin)).orElse(false);
+        CustomVisualModels.CustomPart armSkin = (org.origins_yggdrasil.yggdrasil_origins.power.ClientFlags.skinsEnabled
+            && !ClientVisuals.hasLocalPreview() && originMatches)
             ? CustomVisualModels.INSTANCE.get(armSkinId) : null;
         if (armSkin != null && !armSkin.hasSlot(armSlot)) armSkin = null;
         if (profile.parts().isEmpty() && profile.customParts().isEmpty() && armSkin == null) return;
@@ -81,6 +89,7 @@ public final class FirstPersonParts {
         }
 
         if (armSkin != null) return;
+        if (!org.origins_yggdrasil.yggdrasil_origins.power.ClientFlags.visualParts) return;
 
         for (VisualPart part : profile.parts()) {
             if (part.anchor() != VisualPart.Anchor.ARM) continue;

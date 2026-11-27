@@ -1,0 +1,333 @@
+package org.origins_yggdrasil.yggdrasil_origins;
+
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import net.minecraft.SharedConstants;
+import net.minecraft.resources.ResourceLocation;
+import net.minecraft.server.Bootstrap;
+import org.junit.jupiter.api.BeforeAll;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.io.TempDir;
+import org.origins_yggdrasil.yggdrasil_origins.api.YggdrasilPowerRegistry;
+import org.origins_yggdrasil.yggdrasil_origins.clazz.PowerSense;
+import org.origins_yggdrasil.yggdrasil_origins.visual.CosmeticSlot;
+import org.origins_yggdrasil.yggdrasil_origins.visual.SkinCatalog;
+import org.origins_yggdrasil.yggdrasil_origins.visual.SkinStorage;
+import org.origins_yggdrasil.yggdrasil_origins.visual.SkinUnlocks;
+import org.origins_yggdrasil.yggdrasil_origins.visual.VisualStyle;
+
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.List;
+import java.util.Set;
+import java.util.UUID;
+
+import static org.junit.jupiter.api.Assertions.*;
+
+/**
+ * Fast, standalone unit tests verifying core Yggdrasil Origins data structures, progression/unlock
+ * invariants, Whole-Only set rules, PowerSense classification, external storage backups, and
+ * third-party Java API registries without requiring a full Minecraft runtime.
+ */
+class YggdrasilCoreTest {
+
+    @BeforeAll
+    static void bootstrapRegistries() {
+        SharedConstants.tryDetectVersion();
+        Bootstrap.bootStrap();
+    }
+
+    @Test
+    void skinCatalogLoadsAllBundledOriginsAndLegendaries() {
+        List<SkinCatalog.Entry> all = SkinCatalog.all();
+        assertTrue(all.size() >= 260, "Expected at least 260 bundled skins, got " + all.size());
+        assertEquals(25, SkinCatalog.origins().size(), "Expected skins for all 25 origins");
+
+        List<SkinCatalog.Entry> legendaries = SkinCatalog.byRarity(SkinCatalog.Rarity.LEGENDARY);
+        assertEquals(25, legendaries.size(), "Expected exactly 1 Legendary set per origin");
+
+        String syncJson = SkinCatalog.toSyncJson();
+        assertNotNull(syncJson);
+        assertTrue(syncJson.contains("\"skins\""));
+        assertSame(syncJson, SkinCatalog.toSyncJson(), "Sync JSON snapshot should be cached per catalog build");
+    }
+
+    @Test
+    void pieceByPieceUnlocksPromoteAutomaticallyToFullSet() {
+        SkinCatalog.Entry multiSlot = SkinCatalog.all().stream()
+            .filter(e -> e.slotCount() >= 3 && !e.isWholeSetOnly())
+            .findFirst()
+            .orElseThrow();
+
+        Set<String> tokens = Set.of();
+        int added = 0;
+        for (CosmeticSlot slot : multiSlot.slots()) {
+            assertFalse(SkinUnlocks.hasFullSet(tokens, multiSlot.id()));
+            tokens = SkinUnlocks.addPiece(tokens, multiSlot.id(), slot);
+            added++;
+            assertTrue(SkinUnlocks.hasSlot(tokens, multiSlot.id(), slot));
+            if (added < multiSlot.slotCount()) {
+                assertFalse(SkinUnlocks.hasFullSet(tokens, multiSlot.id()));
+            }
+        }
+        assertTrue(SkinUnlocks.hasFullSet(tokens, multiSlot.id()),
+            "Collecting all slots must auto-promote to Full Set ownership");
+        assertTrue(tokens.contains(multiSlot.id()),
+            "Auto-promoted set should collapse partial tokens into the full skin ID");
+
+        // Removing a single piece from a Full Set splits it into the remaining pieces
+        CosmeticSlot firstSlot = multiSlot.slots().iterator().next();
+        Set<String> reduced = SkinUnlocks.removePiece(tokens, multiSlot.id(), firstSlot);
+        assertFalse(SkinUnlocks.hasFullSet(reduced, multiSlot.id()));
+        assertFalse(SkinUnlocks.hasSlot(reduced, multiSlot.id(), firstSlot));
+        assertEquals(multiSlot.slotCount() - 1, SkinUnlocks.ownedSlots(reduced, multiSlot.id()).size());
+    }
+
+    @Test
+    void wholeSetOnlyOverrideTogglesCleanly() {
+        SkinCatalog.Entry entry = SkinCatalog.all().get(0);
+        boolean original = SkinCatalog.isWholeSetOnly(entry.id());
+        try {
+            SkinCatalog.setWholeSetOnlyOverride(entry.id(), !original);
+            assertEquals(!original, SkinCatalog.isWholeSetOnly(entry.id()));
+            SkinCatalog.setWholeSetOnlyOverride(entry.id(), null);
+            assertEquals(original, SkinCatalog.isWholeSetOnly(entry.id()));
+        } finally {
+            SkinCatalog.clearRuntimeOverrides();
+        }
+    }
+
+    @Test
+    void visualStyleFiveSlotRoundtrip() {
+        VisualStyle style = VisualStyle.EMPTY
+            .withSlot(CosmeticSlot.HEAD, "elf_01_classic")
+            .withSlot(CosmeticSlot.BACK, "elf_05_cloak")
+            .withSlot(CosmeticSlot.RIGHT_ARM, "elf_07_bracer")
+            .withSlot(CosmeticSlot.LEFT_ARM, "elf_09_gauntlet");
+
+        VisualStyle fromJson = VisualStyle.fromJson(style.toJson());
+        assertEquals(style, fromJson);
+        assertEquals("elf_01_classic", fromJson.slotSkin(CosmeticSlot.HEAD));
+        assertEquals("", fromJson.slotSkin(CosmeticSlot.TORSO));
+        assertEquals("elf_05_cloak", fromJson.slotSkin(CosmeticSlot.BACK));
+        assertEquals("elf_07_bracer", fromJson.slotSkin(CosmeticSlot.RIGHT_ARM));
+        assertEquals("elf_09_gauntlet", fromJson.slotSkin(CosmeticSlot.LEFT_ARM));
+
+        VisualStyle fromStorage = VisualStyle.fromStorage(style.toStorage());
+        assertEquals(style, fromStorage);
+        assertFalse(fromStorage.withSkin("").hasSkin());
+    }
+
+    @Test
+    void powerSenseDetectsConditionBadgesAndIgnoresPureWardClauses() {
+        JsonObject nightPower = JsonParser.parseString("""
+            {
+              "type": "apoli:conditioned_attribute",
+              "condition": {
+                "type": "apoli:all_of",
+                "conditions": [
+                  { "type": "apoli:status_effect", "effect": "yggdrasil_origins:warded", "inverted": true },
+                  { "type": "apoli:daytime", "inverted": true }
+                ]
+              },
+              "modifier": { "attribute": "minecraft:generic.movement_speed", "operation": "add_multiplied_base", "amount": 0.1 }
+            }
+            """).getAsJsonObject();
+
+        assertEquals(1, PowerSense.of(nightPower));
+        assertEquals("night", PowerSense.conditionTag(nightPower));
+
+        JsonObject explicitTag = JsonParser.parseString("""
+            { "type": "apoli:simple", "condition_tag": "lava" }
+            """).getAsJsonObject();
+        assertEquals("lava", PowerSense.conditionTag(explicitTag));
+    }
+
+    @Test
+    void customPowerRegistryResolvesExactAndShortNames() {
+        ResourceLocation condId = ResourceLocation.fromNamespaceAndPath("test_addon", "unit_cond");
+        ResourceLocation actId = ResourceLocation.fromNamespaceAndPath("test_addon", "unit_act");
+        ResourceLocation powId = ResourceLocation.fromNamespaceAndPath("test_addon", "unit_pow");
+
+        YggdrasilPowerRegistry.registerEntityCondition(condId, json -> player -> true);
+        YggdrasilPowerRegistry.registerEntityAction(actId, json -> (owner, target) -> { });
+        YggdrasilPowerRegistry.registerPowerType(powId, json -> new YggdrasilPowerRegistry.CustomPower() {
+            @Override
+            public int tickInterval() {
+                return 20;
+            }
+        });
+
+        assertNotNull(YggdrasilPowerRegistry.parseEntityCondition("test_addon:unit_cond", new JsonObject()));
+        assertNotNull(YggdrasilPowerRegistry.parseEntityCondition("unit_cond", new JsonObject()));
+        assertNotNull(YggdrasilPowerRegistry.parseEntityAction("test_addon:unit_act", new JsonObject()));
+        var parsedPower = YggdrasilPowerRegistry.parsePowerType("test_addon:unit_pow", new JsonObject());
+        assertNotNull(parsedPower);
+        assertEquals(20, parsedPower.tickInterval());
+        assertTrue(YggdrasilPowerRegistry.totalRegisteredExtensions() >= 3);
+    }
+
+    @Test
+    void offlineSkinStorageGrantRevokeAndZipBackup(@TempDir Path tempServerDir) {
+        SkinStorage.init(tempServerDir);
+        UUID playerId = UUID.randomUUID();
+        SkinCatalog.Entry sample = SkinCatalog.all().stream()
+            .filter(e -> e.slotCount() >= 2 && !e.isWholeSetOnly())
+            .findFirst()
+            .orElseThrow();
+        CosmeticSlot slot = sample.slots().iterator().next();
+
+        assertTrue(SkinStorage.grantOffline(playerId, "TestHero", sample.id(), slot));
+        assertFalse(SkinStorage.grantOffline(playerId, "TestHero", sample.id(), slot), "Duplicate piece grant should return false");
+
+        var loaded = SkinStorage.load(playerId);
+        assertTrue(loaded.isPresent());
+        assertEquals("TestHero", loaded.get().playerName());
+        assertTrue(SkinUnlocks.hasSlot(loaded.get().unlockedSkins(), sample.id(), slot));
+
+        assertTrue(SkinStorage.grantOffline(playerId, "TestHero", sample.id(), null));
+        var loadedFull = SkinStorage.load(playerId).orElseThrow();
+        assertTrue(SkinUnlocks.hasFullSet(loadedFull.unlockedSkins(), sample.id()));
+        assertEquals(1L, SkinStorage.profileCount());
+
+        var backup = SkinStorage.createBackup();
+        assertTrue(backup.success(), "Backup should succeed: " + backup.error());
+        assertNotNull(backup.archivePath());
+        assertTrue(Files.isRegularFile(backup.archivePath()));
+        assertTrue(backup.fileCount() >= 1);
+
+        assertTrue(SkinStorage.revokeOffline(playerId, "TestHero", sample.id(), null));
+        var afterRevoke = SkinStorage.load(playerId).orElseThrow();
+        assertFalse(SkinUnlocks.hasAnyPiece(afterRevoke.unlockedSkins(), sample.id()));
+    }
+
+    @Test
+    void clientFlagsSetAndResetCoversFluidAndWaterPushFlags() {
+        var flags = org.origins_yggdrasil.yggdrasil_origins.power.ClientFlags.class;
+        assertNotNull(flags);
+        org.origins_yggdrasil.yggdrasil_origins.power.ClientFlags.set(
+            true, true, true, 0.45f, 1.35f, true, true, true, 1.25f, true);
+        assertTrue(org.origins_yggdrasil.yggdrasil_origins.power.ClientFlags.walkOnLava);
+        assertTrue(org.origins_yggdrasil.yggdrasil_origins.power.ClientFlags.lavaSwim);
+        assertTrue(org.origins_yggdrasil.yggdrasil_origins.power.ClientFlags.lavaSight);
+        assertTrue(org.origins_yggdrasil.yggdrasil_origins.power.ClientFlags.lavaImmune);
+        assertTrue(org.origins_yggdrasil.yggdrasil_origins.power.ClientFlags.ignoreWaterPush);
+        assertEquals(1.25f, org.origins_yggdrasil.yggdrasil_origins.power.ClientFlags.lavaSwimSpeed, 0.001f);
+
+        org.origins_yggdrasil.yggdrasil_origins.power.ClientFlags.reset();
+        assertFalse(org.origins_yggdrasil.yggdrasil_origins.power.ClientFlags.walkOnLava);
+        assertFalse(org.origins_yggdrasil.yggdrasil_origins.power.ClientFlags.lavaSwim);
+        assertFalse(org.origins_yggdrasil.yggdrasil_origins.power.ClientFlags.ignoreWaterPush);
+        assertEquals(1.0f, org.origins_yggdrasil.yggdrasil_origins.power.ClientFlags.swimSpeed, 0.001f);
+        assertEquals(1.0f, org.origins_yggdrasil.yggdrasil_origins.power.ClientFlags.lavaSwimSpeed, 0.001f);
+    }
+
+    @Test
+    void configDefaultsAndSurvivalRewardModesWorkCleanly() {
+        YggdrasilOriginsConfig cfg = new YggdrasilOriginsConfig();
+        assertTrue(cfg.unlockSkinsInCreative);
+        assertEquals("singleplayer", cfg.survivalSkinRewards);
+        assertFalse(cfg.survivalSkinRewardsActive(null));
+
+        cfg.survivalSkinRewards = "always";
+        assertTrue(cfg.survivalSkinRewardsActive(null));
+
+        cfg.enableSkins = false;
+        assertFalse(cfg.survivalSkinRewardsActive(null), "Disabling skins must also disable progression rewards");
+
+        cfg.enableSkins = true;
+        cfg.survivalSkinRewards = "off";
+        assertFalse(cfg.survivalSkinRewardsActive(null));
+    }
+
+    @Test
+    void powerEngineLoadsConditionalSwimLavaBornAndCustomPower() {
+        ResourceLocation customType = ResourceLocation.fromNamespaceAndPath("test_addon", "engine_custom_test");
+        YggdrasilPowerRegistry.registerPowerType(customType, json -> new YggdrasilPowerRegistry.CustomPower() {
+            @Override
+            public int tickInterval() {
+                return 10;
+            }
+        });
+
+        ResourceLocation swimId = ResourceLocation.fromNamespaceAndPath("test_pack", "cond_swim");
+        ResourceLocation lavaId = ResourceLocation.fromNamespaceAndPath("test_pack", "lava_swim");
+        ResourceLocation customId = ResourceLocation.fromNamespaceAndPath("test_pack", "custom_pow");
+
+        java.util.Map<ResourceLocation, JsonObject> powers = new java.util.LinkedHashMap<>();
+        powers.put(swimId, JsonParser.parseString("""
+            {
+              "type": "apoli:conditioned_attribute",
+              "condition": { "type": "apoli:constant", "value": true },
+              "modifier": {
+                "attribute": "yggdrasil_origins:swim_speed",
+                "operation": "add_multiplied_base",
+                "amount": -0.5
+              }
+            }
+            """).getAsJsonObject());
+        powers.put(lavaId, JsonParser.parseString("""
+            { "type": "apoli:lava_born", "swim": true, "sight": true, "lava_immune": true, "speed": 1.2 }
+            """).getAsJsonObject());
+        powers.put(customId, JsonParser.parseString("""
+            { "type": "test_addon:engine_custom_test" }
+            """).getAsJsonObject());
+
+        var engine = org.origins_yggdrasil.yggdrasil_origins.power.PowerEngine.INSTANCE;
+        engine.load(powers);
+        assertTrue(engine.supports(swimId), "Conditional swim_speed power must parse cleanly");
+        assertTrue(engine.supports(lavaId), "lava_born power must parse cleanly");
+        assertTrue(engine.supports(customId), "Registered custom API power type must parse cleanly");
+        assertTrue(engine.unsupportedPowers().isEmpty(), "No valid test powers should be marked unsupported");
+    }
+
+    @Test
+    void allShippedPowersHaveValidSenseAndTranslatedConditionBadges() throws Exception {
+        Path powersDir = Path.of("src/main/resources/data/yggdrasil_origins/powers");
+        Path enLang = Path.of("src/main/resources/assets/yggdrasil_origins/lang/en_us.json");
+        Path ukLang = Path.of("src/main/resources/assets/yggdrasil_origins/lang/uk_ua.json");
+        JsonObject en = JsonParser.parseString(Files.readString(enLang)).getAsJsonObject();
+        JsonObject uk = JsonParser.parseString(Files.readString(ukLang)).getAsJsonObject();
+
+        int checked = 0;
+        try (var stream = Files.list(powersDir)) {
+            for (Path file : stream.filter(p -> p.toString().endsWith(".json")).toList()) {
+                JsonObject json = JsonParser.parseString(Files.readString(file)).getAsJsonObject();
+                int sense = PowerSense.of(json);
+                assertTrue(sense >= -1 && sense <= 1, "Invalid sense for " + file.getFileName() + ": " + sense);
+                String tag = PowerSense.conditionTag(json);
+                if (!tag.isEmpty()) {
+                    String key = "gui.yggdrasil_origins.cond." + tag;
+                    assertTrue(en.has(key), "Missing EN translation for condition badge '" + tag + "' from " + file.getFileName());
+                    assertTrue(uk.has(key), "Missing UK translation for condition badge '" + tag + "' from " + file.getFileName());
+                }
+                checked++;
+            }
+        }
+        assertTrue(checked >= 330, "Expected at least 330 shipped powers, checked " + checked);
+    }
+
+    @Test
+    void allShippedOriginVisualProfilesFitTwoBlockCeilingsAndRoundtrip() throws Exception {
+        Path originsDir = Path.of("src/main/resources/data/yggdrasil_origins/origins");
+        int checked = 0;
+        try (var stream = Files.list(originsDir)) {
+            for (Path file : stream.filter(p -> p.toString().endsWith(".json")).toList()) {
+                JsonObject json = JsonParser.parseString(Files.readString(file)).getAsJsonObject();
+                if (json.has("visual") && json.get("visual").isJsonObject()) {
+                    var profile = org.origins_yggdrasil.yggdrasil_origins.visual.VisualProfile
+                        .parse(json.getAsJsonObject("visual"));
+                    assertTrue(profile.height() <= 1.115f,
+                        file.getFileName() + " height " + profile.height() + " exceeds 2-block ceiling cap (1.11)");
+                    assertTrue(profile.width() >= 0.5f && profile.width() <= 1.5f,
+                        file.getFileName() + " width out of safe bounds: " + profile.width());
+                    var roundtrip = org.origins_yggdrasil.yggdrasil_origins.visual.VisualProfile
+                        .fromJson(profile.toJson());
+                    assertEquals(profile, roundtrip, "VisualProfile JSON roundtrip mismatch in " + file.getFileName());
+                }
+                checked++;
+            }
+        }
+        assertEquals(76, checked, "Expected 76 shipped origin/path definitions");
+    }
+}

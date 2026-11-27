@@ -106,10 +106,13 @@ public class YggdrasilOrigins implements ModInitializer {
 
         ServerTickEvents.END_SERVER_TICK.register(PowerEngine.INSTANCE::tick);
 
-        // fire immunity: cancel the fire damage itself
+        // fire & lava immunity: cancel the damage itself
         ServerLivingEntityEvents.ALLOW_DAMAGE.register((entity, source, amount) -> {
             if (!(entity instanceof ServerPlayer player)) return true;
             if (source.is(DamageTypeTags.IS_FIRE) && PowerEngine.INSTANCE.fireImmune(player)) return false;
+            if (source.is(net.minecraft.world.damagesource.DamageTypes.LAVA)
+                && config().enableLavaSwimming
+                && PowerEngine.INSTANCE.lavaImmune(player)) return false;
             // invulnerability powers: damage of their kind does not land at all
             return !PowerEngine.INSTANCE.invulnerableTo(player, source);
         });
@@ -129,6 +132,14 @@ public class YggdrasilOrigins implements ModInitializer {
         // powers that save from death
         ServerLivingEntityEvents.ALLOW_DEATH.register((entity, source, amount) ->
             !(entity instanceof ServerPlayer player) || !PowerEngine.INSTANCE.preventDeath(player, source));
+
+        // optional survival boss-kill skin progression (solo/LAN by default, off on dedicated servers)
+        net.fabricmc.fabric.api.entity.event.v1.ServerEntityCombatEvents.AFTER_KILLED_OTHER_ENTITY.register(
+            (world, killer, killed) -> {
+                if (killer instanceof ServerPlayer serverPlayer) {
+                    org.origins_yggdrasil.yggdrasil_origins.visual.SkinProgression.onBossKilled(serverPlayer, killed);
+                }
+            });
 
         // actions on breaking a block (e.g. the forge palm of the blazing class)
         net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents.AFTER.register(
@@ -156,24 +167,49 @@ public class YggdrasilOrigins implements ModInitializer {
 
         ServerPlayerEvents.AFTER_RESPAWN.register((oldPlayer, newPlayer, alive) -> {
             ClassManager.apply(newPlayer);
-            ClassManager.sync(newPlayer);
-            // a respawn point is not a choice: an undead must not land in daylight already burning
-            ClassManager.grantGrace(newPlayer);
+            ClassManager.syncNow(newPlayer);
+            ClassManager.pushAttributes(newPlayer);
+            org.origins_yggdrasil.yggdrasil_origins.visual.Visuals.sendSelf(newPlayer);
+            // Only grant post-death grace on actual death (not when returning alive via the End portal)
+            if (!alive) {
+                ClassManager.grantGrace(newPlayer);
+            }
             // the player could die with the picker open - bring them back to it
             ClassManager.promptIfNeeded(newPlayer);
         });
 
+        net.fabricmc.fabric.api.entity.event.v1.ServerEntityWorldChangeEvents.AFTER_PLAYER_CHANGE_WORLD
+            .register((player, origin, destination) -> {
+                org.origins_yggdrasil.yggdrasil_origins.visual.Visuals.refresh(player);
+                org.origins_yggdrasil.yggdrasil_origins.visual.Visuals.sendSelf(player);
+                ClassManager.syncNow(player);
+                ClassManager.pushAttributes(player);
+            });
+
         ServerLifecycleEvents.SERVER_STARTED.register(server ->
             org.origins_yggdrasil.yggdrasil_origins.visual.SkinStorage.init(server.getServerDirectory()));
+
+        ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
+            PowerEngine.INSTANCE.clearRuntimeState();
+            ClassManager.clearServerState();
+            org.origins_yggdrasil.yggdrasil_origins.visual.Visuals.clear();
+            org.origins_yggdrasil.yggdrasil_origins.power.HudSync.clear();
+            org.origins_yggdrasil.yggdrasil_origins.visual.SkinCatalog.clearRuntimeOverrides();
+        });
 
         ServerLifecycleEvents.END_DATA_PACK_RELOAD.register((server, manager, success) -> {
             config = YggdrasilOriginsConfig.load();
             if (!success) return;
+            org.origins_yggdrasil.yggdrasil_origins.visual.SkinCatalog.loadWholeSetOnlyOverrides(
+                org.origins_yggdrasil.yggdrasil_origins.visual.SkinStorage.loadSkinModes());
             for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+                // push updated datapack skin catalog first so client resolves custom skins & modes cleanly
+                ClassManager.syncSkinsCatalog(player);
                 // a reload may have removed the class the player had - then they must pick again
                 ClassManager.dropUnknown(player);
+                org.origins_yggdrasil.yggdrasil_origins.visual.StyleManager.revalidateEquipped(player);
                 ClassManager.apply(player);
-                ClassManager.sync(player);
+                ClassManager.syncNow(player);
                 ClassManager.pushAttributes(player);
                 ClassManager.promptIfNeeded(player);
             }
@@ -181,6 +217,10 @@ public class YggdrasilOrigins implements ModInitializer {
 
         CommandRegistrationCallback.EVENT.register((dispatcher, registry, environment) ->
             dispatcher.register(buildCommand()));
+    }
+
+    private static boolean isAdmin(CommandSourceStack source) {
+        return source.hasPermission(config().adminPermissionLevel);
     }
 
     private static com.mojang.brigadier.builder.LiteralArgumentBuilder<CommandSourceStack> buildCommand() {
@@ -197,14 +237,14 @@ public class YggdrasilOrigins implements ModInitializer {
                     return 1;
                 })
                 .then(Commands.argument("player", EntityArgument.players())
-                    .requires(source -> source.hasPermission(2))
+                    .requires(YggdrasilOrigins::isAdmin)
                     .executes(context -> {
                         var targets = EntityArgument.getPlayers(context, "player");
                         targets.forEach(ClassManager::openFor);
                         return targets.size();
                     })))
             .then(Commands.literal("set")
-                .requires(source -> source.hasPermission(2))
+                .requires(YggdrasilOrigins::isAdmin)
                 .then(Commands.argument("player", EntityArgument.players())
                     .then(Commands.argument("layer", ResourceLocationArgument.id()).suggests(layerIds)
                         .then(Commands.argument("class", ResourceLocationArgument.id()).suggests(classIds)
@@ -229,7 +269,7 @@ public class YggdrasilOrigins implements ModInitializer {
                                 return count;
                             })))))
             .then(Commands.literal("clear")
-                .requires(source -> source.hasPermission(2))
+                .requires(YggdrasilOrigins::isAdmin)
                 .then(Commands.argument("player", EntityArgument.players())
                     .executes(context -> {
                         var targets = EntityArgument.getPlayers(context, "player");
@@ -239,7 +279,7 @@ public class YggdrasilOrigins implements ModInitializer {
                         return targets.size();
                     })))
             .then(Commands.literal("get")
-                .requires(source -> source.hasPermission(2))
+                .requires(YggdrasilOrigins::isAdmin)
                 .then(Commands.argument("player", EntityArgument.players())
                     .executes(context -> {
                         var targets = EntityArgument.getPlayers(context, "player");
@@ -258,7 +298,7 @@ public class YggdrasilOrigins implements ModInitializer {
                         return targets.size();
                     })))
             .then(Commands.literal("has")
-                .requires(source -> source.hasPermission(2))
+                .requires(YggdrasilOrigins::isAdmin)
                 .then(Commands.argument("player", EntityArgument.players())
                     .then(Commands.argument("class", ResourceLocationArgument.id()).suggests(classIds)
                         .executes(context -> {
@@ -278,14 +318,14 @@ public class YggdrasilOrigins implements ModInitializer {
                             return matches;
                         }))))
             .then(Commands.literal("random")
-                .requires(source -> source.hasPermission(2))
+                .requires(YggdrasilOrigins::isAdmin)
                 .then(Commands.argument("player", EntityArgument.players())
                     .executes(context -> randomFor(context, null))
                     .then(Commands.argument("layer", ResourceLocationArgument.id()).suggests(layerIds)
                         .executes(context -> randomFor(context,
                             ResourceLocationArgument.getId(context, "layer"))))))
             .then(Commands.literal("powers")
-                .requires(source -> source.hasPermission(2))
+                .requires(YggdrasilOrigins::isAdmin)
                 .then(Commands.argument("player", EntityArgument.players())
                     .executes(context -> {
                         var targets = EntityArgument.getPlayers(context, "player");
@@ -313,7 +353,7 @@ public class YggdrasilOrigins implements ModInitializer {
                     return 1;
                 }))
             .then(Commands.literal("give")
-                .requires(source -> source.hasPermission(2))
+                .requires(YggdrasilOrigins::isAdmin)
                 .then(Commands.argument("player", EntityArgument.players())
                     .executes(context -> {
                         var targets = EntityArgument.getPlayers(context, "player");
@@ -324,7 +364,7 @@ public class YggdrasilOrigins implements ModInitializer {
                         return targets.size();
                     })))
             .then(Commands.literal("debug")
-                .requires(source -> source.hasPermission(2))
+                .requires(YggdrasilOrigins::isAdmin)
                 .then(Commands.argument("player", EntityArgument.players())
                     .executes(context -> {
                         for (ServerPlayer player : EntityArgument.getPlayers(context, "player")) {
@@ -347,7 +387,7 @@ public class YggdrasilOrigins implements ModInitializer {
                         return 1;
                     })))
             .then(Commands.literal("cooldowns")
-                .requires(source -> source.hasPermission(2))
+                .requires(YggdrasilOrigins::isAdmin)
                 .then(Commands.argument("player", EntityArgument.players())
                     .then(Commands.literal("clear")
                         .executes(context -> {
@@ -366,19 +406,19 @@ public class YggdrasilOrigins implements ModInitializer {
                 .executes(context -> openStandaloneCustomise(context.getSource(),
                     List.of(context.getSource().getPlayerOrException())))
                 .then(Commands.argument("targets", EntityArgument.players())
-                    .requires(source -> source.hasPermission(2))
+                    .requires(YggdrasilOrigins::isAdmin)
                     .executes(context -> openStandaloneCustomise(context.getSource(),
                         EntityArgument.getPlayers(context, "targets")))))
             .then(Commands.literal("look")
                 .executes(context -> openStandaloneCustomise(context.getSource(),
                     List.of(context.getSource().getPlayerOrException())))
                 .then(Commands.argument("targets", EntityArgument.players())
-                    .requires(source -> source.hasPermission(2))
+                    .requires(YggdrasilOrigins::isAdmin)
                     .executes(context -> openStandaloneCustomise(context.getSource(),
                         EntityArgument.getPlayers(context, "targets")))))
             .then(org.origins_yggdrasil.yggdrasil_origins.visual.SkinCommands.branch())
             .then(Commands.literal("reload")
-                .requires(source -> source.hasPermission(2))
+                .requires(YggdrasilOrigins::isAdmin)
                 .executes(context -> {
                     // a full datapack reload, which the END_DATA_PACK_RELOAD hook follows by
                     // re-granting every online player their powers - edit a file, run this,
@@ -402,7 +442,7 @@ public class YggdrasilOrigins implements ModInitializer {
                     return online;
                 }))
             .then(Commands.literal("stats")
-                .requires(source -> source.hasPermission(2))
+                .requires(YggdrasilOrigins::isAdmin)
                 .executes(context -> {
                     MinecraftServer server = context.getSource().getServer();
                     List<ServerPlayer> online = server.getPlayerList().getPlayers();
@@ -442,7 +482,7 @@ public class YggdrasilOrigins implements ModInitializer {
                     return online.size();
                 }))
             .then(Commands.literal("doctor")
-                .requires(source -> source.hasPermission(2))
+                .requires(YggdrasilOrigins::isAdmin)
                 .executes(context -> {
                     MutableComponent report = Component.literal("Mod health in this pack:");
                     int problems = 0;
@@ -494,17 +534,64 @@ public class YggdrasilOrigins implements ModInitializer {
                         }
                     }
 
-                    List<String> unknown = new ArrayList<>();
+                    var runtimeBroken = PowerEngine.INSTANCE.brokenPowers();
+                    if (!runtimeBroken.isEmpty()) {
+                        problems += runtimeBroken.size();
+                        report.append(Component.literal("\n§cPowers disabled by runtime exceptions: "
+                            + runtimeBroken.size() + "§r:"));
+                        runtimeBroken.stream().limit(DOCTOR_LIST_LIMIT).forEach(id ->
+                            report.append(Component.literal("\n  " + id)));
+                        if (runtimeBroken.size() > DOCTOR_LIST_LIMIT) {
+                            report.append(Component.literal("\n  \u2026 and "
+                                + (runtimeBroken.size() - DOCTOR_LIST_LIMIT) + " more"));
+                        }
+                    }
+
+                    List<String> unknownOrigins = new ArrayList<>();
                     for (String id : config().disabledOrigins) {
                         ResourceLocation parsed = ResourceLocation.tryParse(id);
                         if (parsed == null || ClassRegistry.INSTANCE.def(parsed).isEmpty()) {
-                            unknown.add(id);
+                            unknownOrigins.add(id);
                         }
                     }
-                    if (!unknown.isEmpty()) {
-                        problems += unknown.size();
+                    if (!unknownOrigins.isEmpty()) {
+                        problems += unknownOrigins.size();
                         report.append(Component.literal("\n§cUnknown ids in disabled_origins: "
-                            + String.join(", ", unknown) + "§r"));
+                            + String.join(", ", unknownOrigins) + "§r"));
+                    }
+
+                    var loadedLayerIds = ClassRegistry.INSTANCE.allLoadedLayers().stream()
+                        .map(l -> l.id().toString()).collect(java.util.stream.Collectors.toSet());
+                    List<String> unknownLayers = new ArrayList<>();
+                    for (String id : config().disabledLayers) {
+                        if (!loadedLayerIds.contains(id)) unknownLayers.add(id);
+                    }
+                    if (!unknownLayers.isEmpty()) {
+                        problems += unknownLayers.size();
+                        report.append(Component.literal("\n§cUnknown ids in disabled_layers: "
+                            + String.join(", ", unknownLayers) + "§r"));
+                    }
+
+                    List<String> unknownPowers = new ArrayList<>();
+                    for (String id : config().disabledPowers) {
+                        ResourceLocation parsed = ResourceLocation.tryParse(id);
+                        if (parsed == null || !PowerEngine.INSTANCE.hasData(parsed)) {
+                            unknownPowers.add(id);
+                        }
+                    }
+                    if (!unknownPowers.isEmpty()) {
+                        problems += unknownPowers.size();
+                        report.append(Component.literal("\n§cUnknown ids in disabled_powers: "
+                            + String.join(", ", unknownPowers) + "§r"));
+                    }
+
+                    if (!config().autoAssignOrigin.isEmpty()) {
+                        ResourceLocation autoId = ResourceLocation.tryParse(config().autoAssignOrigin);
+                        if (autoId == null || ClassRegistry.INSTANCE.def(autoId).isEmpty()) {
+                            problems++;
+                            report.append(Component.literal("\n§cUnknown auto_assign_origin: "
+                                + config().autoAssignOrigin + "§r"));
+                        }
                     }
 
                     if (FabricLoader.getInstance().isModLoaded("origins")) {
@@ -513,19 +600,41 @@ public class YggdrasilOrigins implements ModInitializer {
                                 + " yggdrasil_origins:disable_vanilla_origins enabled, or players are asked twice"));
                     }
 
+                    int skinCount = org.origins_yggdrasil.yggdrasil_origins.visual.SkinCatalog.allIds().size();
+                    int wholeOnlyCount = org.origins_yggdrasil.yggdrasil_origins.visual.SkinCatalog
+                        .effectiveWholeSetOnlyIds().size();
+                    long savedProfiles = org.origins_yggdrasil.yggdrasil_origins.visual.SkinStorage.profileCount();
+                    int apiExts = org.origins_yggdrasil.yggdrasil_origins.api.YggdrasilPowerRegistry
+                        .totalRegisteredExtensions();
+
                     report.append(Component.literal("\n§7Origins: "
                         + ClassRegistry.INSTANCE.defs().size()
+                        + ", active layers: " + ClassRegistry.INSTANCE.layers().size()
                         + ", working powers: " + PowerEngine.INSTANCE.supportedCount()
                         + ", players online: "
                         + context.getSource().getServer().getPlayerList().getPlayerCount() + "§r"));
+                    report.append(Component.literal("\n§7Skins: " + skinCount
+                        + " (whole-only: " + wholeOnlyCount + ")"
+                        + " | external storage: "
+                        + (config().enableExternalSkinStorage
+                            ? (savedProfiles >= 0 ? savedProfiles + " profiles" : "unreadable")
+                            : "disabled")
+                        + (apiExts > 0 ? (" | API extensions: " + apiExts) : "") + "§r"));
                     if (problems == 0) {
                         report.append(Component.literal("\n§aNo problems found§r"));
                     }
                     context.getSource().sendSuccess(() -> report, false);
                     return problems;
                 }))
+            .then(Commands.literal("config")
+                .requires(YggdrasilOrigins::isAdmin)
+                .executes(context -> showConfigSummary(context.getSource()))
+                .then(Commands.literal("show")
+                    .executes(context -> showConfigSummary(context.getSource())))
+                .then(Commands.literal("reload")
+                    .executes(context -> reloadConfigOnly(context.getSource()))))
             .then(Commands.literal("perf")
-                .requires(source -> source.hasPermission(2))
+                .requires(YggdrasilOrigins::isAdmin)
                 .executes(context -> {
                     String line = PowerEngine.INSTANCE.performance(context.getSource().getServer());
                     context.getSource().sendSuccess(() -> Component.literal(line), true);
@@ -542,15 +651,139 @@ public class YggdrasilOrigins implements ModInitializer {
                 .executes(context -> {
                     int classes = ClassRegistry.INSTANCE.defs().size();
                     int layers = ClassRegistry.INSTANCE.layers().size();
+                    int skins = org.origins_yggdrasil.yggdrasil_origins.visual.SkinCatalog.allIds().size();
                     context.getSource().sendSuccess(() -> Component.literal(
-                        "Origins: " + classes + ", selection layers: " + layers), false);
+                        "Yggdrasil Origins — origins: " + classes + ", layers: " + layers
+                            + ", skins: " + skins), false);
                     return 1;
-                }));
+                }))
+            .then(Commands.literal("help")
+                .executes(context -> showHelp(context.getSource())));
+    }
+
+    private static int showHelp(CommandSourceStack source) {
+        MutableComponent msg = Component.translatable("command.yggdrasil_origins.help.header")
+            .withStyle(net.minecraft.ChatFormatting.GOLD, net.minecraft.ChatFormatting.BOLD);
+        msg.append(Component.literal("\n")).append(Component.translatable("command.yggdrasil_origins.help.keys")
+            .withStyle(net.minecraft.ChatFormatting.AQUA));
+        msg.append(Component.literal("\n")).append(Component.translatable("command.yggdrasil_origins.help.player")
+            .withStyle(net.minecraft.ChatFormatting.WHITE));
+        msg.append(Component.literal("\n")).append(Component.translatable("command.yggdrasil_origins.help.client")
+            .withStyle(net.minecraft.ChatFormatting.GRAY));
+        msg.append(Component.literal("\n  "))
+            .append(helpChip("/ygg look", net.minecraft.ChatFormatting.AQUA))
+            .append(Component.literal(" "))
+            .append(helpChip("/ygg skin list", net.minecraft.ChatFormatting.GREEN))
+            .append(Component.literal(" "))
+            .append(helpChip("/ygg list", net.minecraft.ChatFormatting.YELLOW));
+        if (isAdmin(source)) {
+            msg.append(Component.literal("\n")).append(Component.translatable("command.yggdrasil_origins.help.admin")
+                .withStyle(net.minecraft.ChatFormatting.GOLD));
+            msg.append(Component.literal("\n  "))
+                .append(helpChip("/ygg doctor", net.minecraft.ChatFormatting.GREEN))
+                .append(Component.literal(" "))
+                .append(helpChip("/ygg config", net.minecraft.ChatFormatting.AQUA))
+                .append(Component.literal(" "))
+                .append(helpChip("/ygg skin catalog", net.minecraft.ChatFormatting.LIGHT_PURPLE))
+                .append(Component.literal(" "))
+                .append(helpChip("/ygg skin backup", net.minecraft.ChatFormatting.YELLOW))
+                .append(Component.literal(" "))
+                .append(helpChip("/ygg perf", net.minecraft.ChatFormatting.GRAY));
+        }
+        source.sendSuccess(() -> msg, false);
+        return 1;
+    }
+
+    private static MutableComponent helpChip(String cmd, net.minecraft.ChatFormatting color) {
+        return Component.literal("[" + cmd + "]")
+            .withStyle(net.minecraft.network.chat.Style.EMPTY
+                .withColor(color)
+                .withClickEvent(new net.minecraft.network.chat.ClickEvent(
+                    net.minecraft.network.chat.ClickEvent.Action.RUN_COMMAND, cmd))
+                .withHoverEvent(new net.minecraft.network.chat.HoverEvent(
+                    net.minecraft.network.chat.HoverEvent.Action.SHOW_TEXT, Component.literal(cmd))));
+    }
+
+    private static int showConfigSummary(CommandSourceStack source) {
+        YggdrasilOriginsConfig c = config();
+        MutableComponent msg = Component.translatable("command.yggdrasil_origins.config.header")
+            .withStyle(net.minecraft.ChatFormatting.GOLD, net.minecraft.ChatFormatting.BOLD);
+        msg.append(Component.literal("\n  Core: ")
+            .append(flagChip("powers", c.enablePowers))
+            .append(Component.literal(" "))
+            .append(flagChip("prompt", c.enableSelectionPrompt))
+            .append(Component.literal(" "))
+            .append(flagChip("paths", c.enablePathsLayer))
+            .append(Component.literal(" "))
+            .append(flagChip("wardrobe", c.enableWardrobe))
+            .append(Component.literal(" "))
+            .append(flagChip("skins", c.enableSkins))
+            .append(Component.literal(" "))
+            .append(flagChip("pieces", c.enablePieceByPieceUnlocks))
+            .append(Component.literal(" "))
+            .append(flagChip("whole_only", c.enableWholeOnlySets)));
+        msg.append(Component.literal("\n  Physics: ")
+            .append(flagChip("lava_walk", c.enableLavaWalking))
+            .append(Component.literal(" "))
+            .append(flagChip("lava_swim", c.enableLavaSwimming))
+            .append(Component.literal(" "))
+            .append(flagChip("lava_sight", c.enableLavaSight))
+            .append(Component.literal(" "))
+            .append(flagChip("nv_dim", c.enableNightVisionDimming))
+            .append(Component.literal(" "))
+            .append(flagChip("glow", c.enableWoundedGlow)));
+        msg.append(Component.literal("\n  Visuals & Storage: ")
+            .append(flagChip("visuals", c.enableVisuals))
+            .append(Component.literal(" "))
+            .append(flagChip("scaling", c.enableBodyScaling))
+            .append(Component.literal(" "))
+            .append(flagChip("parts", c.enableVisualParts))
+            .append(Component.literal(" "))
+            .append(flagChip("ext_storage", c.enableExternalSkinStorage))
+            .append(Component.literal(" "))
+            .append(flagChip("creative_skins", c.unlockSkinsInCreative))
+            .append(Component.literal(" "))
+            .append(flagChip("unlock_all", c.unlockAllSkinsByDefault)));
+        msg.append(Component.literal("\n  Limits: grace=" + c.graceSeconds + "s"
+            + ", op=" + c.adminPermissionLevel
+            + ", rewards=" + c.survivalSkinRewards
+            + ", auto_origin=" + (c.autoAssignOrigin.isEmpty() ? "(none)" : c.autoAssignOrigin)
+            + ", disabled[layers=" + c.disabledLayers.size()
+            + ", origins=" + c.disabledOrigins.size()
+            + ", powers=" + c.disabledPowers.size()
+            + ", skins=" + c.disabledSkins.size() + "]")
+            .withStyle(net.minecraft.ChatFormatting.GRAY));
+        source.sendSuccess(() -> msg, false);
+        return 1;
+    }
+
+    private static MutableComponent flagChip(String label, boolean on) {
+        return Component.literal(label + ":" + (on ? "ON" : "OFF"))
+            .withStyle(on ? net.minecraft.ChatFormatting.GREEN : net.minecraft.ChatFormatting.RED);
+    }
+
+    private static int reloadConfigOnly(CommandSourceStack source) {
+        config = YggdrasilOriginsConfig.load();
+        ClassRegistry.INSTANCE.invalidateSnapshotCache();
+        MinecraftServer server = source.getServer();
+        List<ServerPlayer> online = server.getPlayerList().getPlayers();
+        for (ServerPlayer player : online) {
+            org.origins_yggdrasil.yggdrasil_origins.visual.StyleManager.revalidateEquipped(player);
+            ClassManager.apply(player);
+            ClassManager.syncNow(player);
+            ClassManager.pushAttributes(player);
+            org.origins_yggdrasil.yggdrasil_origins.visual.Visuals.refresh(player);
+        }
+        int count = online.size();
+        source.sendSuccess(() -> Component.translatable(
+            "command.yggdrasil_origins.config.reloaded", count), true);
+        return Math.max(1, count);
     }
 
     private static int openStandaloneCustomise(CommandSourceStack source,
                                                java.util.Collection<ServerPlayer> targets) {
-        if (!org.origins_yggdrasil.yggdrasil_origins.visual.VisualStyle.EDITABLE) {
+        if (!org.origins_yggdrasil.yggdrasil_origins.visual.VisualStyle.EDITABLE
+            || !config().enableWardrobe) {
             source.sendFailure(Component.translatable("command.yggdrasil_origins.look.off"));
             return 0;
         }

@@ -34,8 +34,8 @@ public final class PowerSense {
 
     /** Power types that help the player whatever their numbers say. */
     private static final Set<String> ALWAYS_GAIN = Set.of(
-        "effect_immunity", "fire_immunity", "night_vision", "walk_on_fluid", "ignore_water",
-        "entity_glow", "invisibility", "status_effect", "prevent_death");
+        "effect_immunity", "fire_immunity", "night_vision", "walk_on_fluid", "lava_born",
+        "ignore_water", "entity_glow", "invisibility", "status_effect", "prevent_death");
 
     /** Power types that cost the player whatever their numbers say. */
     private static final Set<String> ALWAYS_COST = Set.of(
@@ -53,6 +53,157 @@ public final class PowerSense {
     public static int of(JsonObject json) {
         if (json == null) return NEUTRAL;
         return merge(senses(json));
+    }
+
+    /**
+     * Automatically classifies the primary trigger condition of a power JSON into a compact badge key
+     * (e.g. {@code "night"}, {@code "sun"}, {@code "water"}, {@code "pack"}, {@code "alone"}, {@code "low_hp"})
+     * or {@code ""} when the power is permanent / unconditional.
+     * <p>
+     * Datapacks may also specify an explicit {@code "condition_tag"} string directly on any power JSON.
+     * Pure ward/potion suppression guards (such as {@code warded} / {@code ward_gem} / inverted potion checks)
+     * are ignored so the badge highlights the real environmental or tactical condition.
+     */
+    public static String conditionTag(JsonObject json) {
+        if (json == null) return "";
+        if (json.has("condition_tag") && json.get("condition_tag").isJsonPrimitive()) {
+            return json.get("condition_tag").getAsString().trim().toLowerCase(java.util.Locale.ROOT);
+        }
+        String outerType = type(json);
+        if ("walk_on_fluid".equals(outerType)) return "";
+
+        java.util.LinkedHashSet<String> found = new java.util.LinkedHashSet<>();
+        collectConditions(json, found);
+        if (found.isEmpty()) return "";
+
+        // Priority order: pick the most informative condition tag when a power has compound checks
+        String[] priority = {
+            "night", "sun", "dark", "bright", "shade", "sky",
+            "water", "dry", "lava", "snow", "storm", "fire", "nether",
+            "pack", "alone", "low_hp", "high_hp", "nearby",
+            "shield", "stand_still", "sneak", "sprint", "air", "terrain",
+            "gear", "combat", "effect", "conditional"
+        };
+        for (String tag : priority) {
+            if (found.contains(tag)) return tag;
+        }
+        return found.iterator().next();
+    }
+
+    private static void collectConditions(JsonObject json, Set<String> out) {
+        if (json.has("condition") && json.get("condition").isJsonObject()) {
+            classifyCondition(json.getAsJsonObject("condition"), out);
+        }
+        String outerType = type(json);
+        if ("multiple".equals(outerType)) {
+            for (var entry : json.entrySet()) {
+                if ("type".equals(entry.getKey()) || "hidden".equals(entry.getKey())
+                    || "condition".equals(entry.getKey()) || "condition_tag".equals(entry.getKey())) continue;
+                if (entry.getValue().isJsonObject()) {
+                    collectConditions(entry.getValue().getAsJsonObject(), out);
+                }
+            }
+        }
+    }
+
+    private static boolean isWardSuppressionGuard(JsonObject cond) {
+        String t = type(cond);
+        boolean inv = cond.has("inverted") && cond.get("inverted").getAsBoolean();
+        if ("status_effect".equals(t) && inv) {
+            String eff = cond.has("effect") ? cond.get("effect").getAsString() : "";
+            return eff.contains("warded") || eff.contains("invisibility")
+                || eff.contains("water_breathing") || eff.contains("fire_resistance")
+                || eff.contains("night_vision") || eff.contains("slow_falling");
+        }
+        if ("inventory_item".equals(t) && inv) {
+            String raw = cond.toString();
+            return raw.contains("ward_gem") || raw.contains("warding_draught");
+        }
+        if ("any_of".equals(t) && inv && cond.has("conditions") && cond.get("conditions").isJsonArray()) {
+            String raw = cond.toString();
+            if (raw.contains("ward_gem") || raw.contains("warded")
+                || raw.contains("water_breathing") || raw.contains("fire_resistance")
+                || raw.contains("invisibility") || raw.contains("night_vision")
+                || raw.contains("slow_falling")) {
+                return true;
+            }
+        }
+        if ("power_active".equals(t) || "cooldown".equals(t) || "resource".equals(t)
+            || "invisible".equals(t)) {
+            return true;
+        }
+        return false;
+    }
+
+    private static void classifyCondition(JsonObject cond, Set<String> out) {
+        if (cond == null || isWardSuppressionGuard(cond)) return;
+        String t = type(cond);
+        boolean inv = cond.has("inverted") && cond.get("inverted").getAsBoolean();
+
+        if ("all_of".equals(t) || "any_of".equals(t)) {
+            if (cond.has("conditions") && cond.get("conditions").isJsonArray()) {
+                for (JsonElement child : cond.getAsJsonArray("conditions")) {
+                    if (child.isJsonObject()) classifyCondition(child.getAsJsonObject(), out);
+                }
+            }
+            return;
+        }
+
+        switch (t) {
+            case "daytime" -> out.add(inv ? "night" : "sun");
+            case "exposed_to_sun" -> out.add(inv ? "shade" : "sun");
+            case "exposed_to_sky" -> out.add(inv ? "shade" : "sky");
+            case "brightness" -> {
+                String cmp = cond.has("comparison") ? cond.get("comparison").getAsString() : "<=";
+                boolean low = cmp.contains("<");
+                if (inv) low = !low;
+                out.add(low ? "dark" : "bright");
+            }
+            case "submerged_in" -> {
+                String fluid = cond.has("fluid") ? cond.get("fluid").getAsString() : "";
+                if (fluid.contains("lava")) out.add("lava");
+                else out.add(inv ? "dry" : "water");
+            }
+            case "in_rain" -> out.add(inv ? "dry" : "water");
+            case "in_snow" -> out.add("snow");
+            case "in_thunderstorm" -> out.add("storm");
+            case "on_fire" -> out.add("fire");
+            case "dimension" -> {
+                String dim = cond.has("dimension") ? cond.get("dimension").getAsString() : "";
+                out.add(dim.contains("nether") ? "nether" : "conditional");
+            }
+            case "relative_health", "health" -> {
+                String cmp = cond.has("comparison") ? cond.get("comparison").getAsString() : "<=";
+                boolean low = cmp.contains("<");
+                if (inv) low = !low;
+                out.add(low ? "low_hp" : "high_hp");
+            }
+            case "class_in_radius" -> {
+                String cmp = cond.has("comparison") ? cond.get("comparison").getAsString() : ">=";
+                boolean low = cmp.contains("<");
+                if (inv) low = !low;
+                out.add(low ? "alone" : "pack");
+            }
+            case "entity_in_radius" -> {
+                String cmp = cond.has("comparison") ? cond.get("comparison").getAsString() : ">=";
+                boolean low = cmp.contains("<");
+                if (inv) low = !low;
+                out.add(low ? "alone" : "nearby");
+            }
+            case "moving" -> { if (inv) out.add("stand_still"); else out.add("conditional"); }
+            case "sneaking" -> { if (!inv) out.add("sneak"); }
+            case "sprinting" -> { if (!inv) out.add("sprint"); }
+            case "fall_distance" -> out.add("air");
+            case "equipped_item" -> {
+                String raw = cond.toString().toLowerCase(java.util.Locale.ROOT);
+                out.add(raw.contains("shield") ? "shield" : "gear");
+            }
+            case "inventory_item" -> out.add("gear");
+            case "on_block", "block_in_radius" -> out.add("terrain");
+            case "combat_recently" -> out.add("combat");
+            case "status_effect" -> { if (!inv) out.add("effect"); }
+            default -> { if (!t.isEmpty()) out.add("conditional"); }
+        }
     }
 
     /** Every verdict found anywhere in this power, folded into one. */

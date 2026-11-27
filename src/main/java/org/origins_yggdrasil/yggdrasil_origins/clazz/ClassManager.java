@@ -35,7 +35,8 @@ public final class ClassManager {
     private ClassManager() { }
 
     /** Who was already warned about a missing client-side mod, so the log is not spammed. */
-    private static final java.util.Set<java.util.UUID> WARNED = new java.util.HashSet<>();
+    private static final java.util.Set<java.util.UUID> WARNED =
+        java.util.concurrent.ConcurrentHashMap.newKeySet();
 
     /**
      * Whether this player's client can accept our packets.
@@ -75,6 +76,7 @@ public final class ClassManager {
 
     public static void registerPayloads() {
         PayloadTypeRegistry.playS2C().register(YggPackets.Sync.TYPE, YggPackets.Sync.CODEC);
+        PayloadTypeRegistry.playS2C().register(YggPackets.Skins.TYPE, YggPackets.Skins.CODEC);
         PayloadTypeRegistry.playS2C().register(YggPackets.Open.TYPE, YggPackets.Open.CODEC);
         PayloadTypeRegistry.playS2C().register(YggPackets.Hud.TYPE, YggPackets.Hud.CODEC);
         PayloadTypeRegistry.playS2C().register(YggPackets.Visuals.TYPE, YggPackets.Visuals.CODEC);
@@ -84,26 +86,27 @@ public final class ClassManager {
         PayloadTypeRegistry.playS2C().register(YggPackets.Customise.TYPE, YggPackets.Customise.CODEC);
     }
 
-    private record PacketMark(String layer, long time) { }
+    private record PacketMark(String key, long timeMs) { }
 
     /** The last accepted selection packet, used against client spam. */
-    private static final Map<java.util.UUID, PacketMark> LAST_PACKET = new java.util.HashMap<>();
+    private static final Map<java.util.UUID, PacketMark> LAST_PACKET =
+        new java.util.concurrent.ConcurrentHashMap<>();
 
     /**
-     * A choice re-grants every power, so spam within one layer is cut off.
-     * Moving to another layer (class -> path, "back") passes straight through,
-     * otherwise a fast player would lose their second choice.
+     * A choice re-grants every power, so rapid duplicate packets for the exact same action+layer
+     * are debounced using wall-clock milliseconds rather than world gameTime (which pauses in
+     * singleplayer whenever a menu screen is open and previously caused Back clicks to be dropped).
      */
-    private static boolean tooOften(ServerPlayer player, ResourceLocation layerId) {
-        long now = player.level().getGameTime();
+    private static boolean tooOften(ServerPlayer player, String key, long windowMs) {
+        long now = System.currentTimeMillis();
         PacketMark last = LAST_PACKET.get(player.getUUID());
-        boolean sameLayer = last != null && last.layer().equals(layerId.toString());
-        if (sameLayer && now - last.time() < 10L) {
-            YggdrasilOrigins.LOGGER.debug("{}: selection packet skipped (too frequent)",
-                player.getGameProfile().getName());
+        boolean sameKey = last != null && last.key().equals(key);
+        if (sameKey && now - last.timeMs() < windowMs) {
+            YggdrasilOrigins.LOGGER.debug("{}: selection packet '{}' skipped (too frequent)",
+                player.getGameProfile().getName(), key);
             return true;
         }
-        LAST_PACKET.put(player.getUUID(), new PacketMark(layerId.toString(), now));
+        LAST_PACKET.put(player.getUUID(), new PacketMark(key, now));
         return false;
     }
 
@@ -115,7 +118,7 @@ public final class ClassManager {
                 ResourceLocation layerId = ResourceLocation.tryParse(payload.layer());
                 ResourceLocation classId = ResourceLocation.tryParse(payload.clazz());
                 if (layerId == null || classId == null) return;
-                if (tooOften(player, layerId)) return;
+                if (tooOften(player, "choose:" + layerId, 250L)) return;
                 chooseFromGui(player, layerId, classId);
             }));
 
@@ -124,6 +127,7 @@ public final class ClassManager {
                 ServerPlayer player = context.player();
                 String raw = payload.layer();
                 if (raw == null || raw.isBlank()) return;
+                if (tooOften(player, "back:" + raw, 120L)) return;
                 if (CUSTOMISE_BACK_TOKEN.equals(raw)) {
                     backFromCustomise(player);
                     return;
@@ -135,7 +139,6 @@ public final class ClassManager {
                 }
                 ResourceLocation layerId = ResourceLocation.tryParse(raw);
                 if (layerId == null) return;
-                if (tooOften(player, layerId)) return;
                 back(player, layerId);
             }));
 
@@ -143,7 +146,8 @@ public final class ClassManager {
             context.server().execute(() -> {
                 ServerPlayer player = context.player();
                 // looks are not in a player's hands: a style packet is simply not read
-                if (!org.origins_yggdrasil.yggdrasil_origins.visual.VisualStyle.EDITABLE) return;
+                if (!org.origins_yggdrasil.yggdrasil_origins.visual.VisualStyle.EDITABLE
+                    || !YggdrasilOrigins.config().enableWardrobe) return;
                 try {
                     var json = com.google.gson.JsonParser.parseString(payload.json());
                     var style = org.origins_yggdrasil.yggdrasil_origins.visual.VisualStyle
@@ -162,13 +166,47 @@ public final class ClassManager {
 
     public static void onJoin(ServerPlayer player) {
         migrateLayerName(player);
+        applyAutoAssignOrigin(player);
         applyDefaults(player);
         org.origins_yggdrasil.yggdrasil_origins.visual.StyleManager.onJoin(player);
         apply(player);
+        syncSkinsCatalog(player);
         sync(player);
         org.origins_yggdrasil.yggdrasil_origins.visual.Visuals.refresh(player);
         org.origins_yggdrasil.yggdrasil_origins.visual.Visuals.sendSelf(player);
         promptIfNeeded(player);
+    }
+
+    /** Optional modpack setting {@code auto_assign_origin}: quietly assigns an origin on first join. */
+    private static void applyAutoAssignOrigin(ServerPlayer player) {
+        String configured = YggdrasilOrigins.config().autoAssignOrigin;
+        if (configured == null || configured.isBlank()) return;
+        ResourceLocation originId = ResourceLocation.tryParse(configured);
+        if (originId == null || ClassRegistry.INSTANCE.def(originId).isEmpty()) return;
+        Map<String, String> chosen = chosen(player);
+        for (ClassRegistry.Layer layer : ClassRegistry.INSTANCE.layers()) {
+            if (chosen.containsKey(layer.id().toString())) continue;
+            boolean inLayer = ClassRegistry.INSTANCE.available(layer, chosen).stream()
+                .anyMatch(def -> def.id().equals(originId));
+            if (inLayer) {
+                chosen.put(layer.id().toString(), originId.toString());
+                player.setAttached(CHOSEN, Map.copyOf(chosen));
+                return;
+            }
+        }
+    }
+
+    /** Sends the server's active datapack skin catalog so custom datapack skins appear live in the wardrobe. */
+    public static void syncSkinsCatalog(ServerPlayer player) {
+        if (!canTalk(player, YggPackets.Skins.TYPE)) return;
+        String payload = org.origins_yggdrasil.yggdrasil_origins.visual.SkinCatalog.toSyncJson();
+        if (payload.length() > YggPackets.MAX_SKINS_CHARS) {
+            YggdrasilOrigins.LOGGER.error(
+                "Skin catalog sync payload ({} chars) exceeds limit ({}); skipping sync for {}",
+                payload.length(), YggPackets.MAX_SKINS_CHARS, player.getGameProfile().getName());
+            return;
+        }
+        ServerPlayNetworking.send(player, new YggPackets.Skins(payload));
     }
 
     /** The layer this mod used to call "class" before it was renamed to what it always was. */
@@ -227,6 +265,14 @@ public final class ClassManager {
             return false;
         }
 
+        String prevRaw = chosen.get(layerId.toString());
+        ResourceLocation prevId = prevRaw == null ? null : ResourceLocation.tryParse(prevRaw);
+        if (!org.origins_yggdrasil.yggdrasil_origins.api.YggdrasilEvents.ORIGIN_CHANGING.invoker()
+                .allowOriginChange(player, layerId, classId, prevId)) {
+            return false;
+        }
+
+        String prevOrigin = chosen.get(ORIGIN_LAYER);
         chosen.put(layerId.toString(), classId.toString());
         // A choice in an earlier layer can invalidate a later one - clear those.
         for (ClassRegistry.Layer other : ClassRegistry.INSTANCE.layers()) {
@@ -251,11 +297,14 @@ public final class ClassManager {
             }
         }
 
+        boolean switchedOrigin = !java.util.Objects.equals(prevOrigin, chosen.get(ORIGIN_LAYER));
         player.setAttached(CHOSEN, Map.copyOf(chosen));
-        org.origins_yggdrasil.yggdrasil_origins.visual.StyleManager.onOriginChanged(player);
+        org.origins_yggdrasil.yggdrasil_origins.visual.StyleManager.onOriginChanged(player, switchedOrigin);
         apply(player);
         sync(player);
         grantGrace(player);
+        org.origins_yggdrasil.yggdrasil_origins.api.YggdrasilEvents.ORIGIN_CHANGED.invoker()
+            .onOriginChanged(player, layerId, classId, prevId);
         YggdrasilOrigins.LOGGER.debug("{} chose {} in layer {}",
             player.getGameProfile().getName(), classId, layerId);
         promptIfNeeded(player);
@@ -325,6 +374,14 @@ public final class ClassManager {
             return false;
         }
 
+        String prevRaw = chosen.get(layer.id().toString());
+        ResourceLocation prevId = prevRaw == null ? null : ResourceLocation.tryParse(prevRaw);
+        if (!org.origins_yggdrasil.yggdrasil_origins.api.YggdrasilEvents.ORIGIN_CHANGING.invoker()
+                .allowOriginChange(player, layer.id(), classId, prevId)) {
+            return false;
+        }
+
+        String prevOrigin = chosen.get(ORIGIN_LAYER);
         chosen.put(layer.id().toString(), classId.toString());
         for (ClassRegistry.Layer other : ClassRegistry.INSTANCE.layers()) {
             String current = chosen.get(other.id().toString());
@@ -344,11 +401,14 @@ public final class ClassManager {
             }
         }
 
+        boolean switchedOrigin = !java.util.Objects.equals(prevOrigin, chosen.get(ORIGIN_LAYER));
         player.setAttached(CHOSEN, Map.copyOf(chosen));
-        org.origins_yggdrasil.yggdrasil_origins.visual.StyleManager.onOriginChanged(player);
+        org.origins_yggdrasil.yggdrasil_origins.visual.StyleManager.onOriginChanged(player, switchedOrigin);
         apply(player);
         syncNow(player);
         grantGrace(player);
+        org.origins_yggdrasil.yggdrasil_origins.api.YggdrasilEvents.ORIGIN_CHANGED.invoker()
+            .onOriginChanged(player, layer.id(), classId, prevId);
         return true;
     }
 
@@ -380,7 +440,11 @@ public final class ClassManager {
         }
     }
 
-    /** "Back": clears this layer and the previous one so the player re-picks the previous. */
+    /**
+     * "Back": returns cleanly to the previous selection layer (e.g. Path -> Origin) without
+     * wiping the player's current choices prematurely; the previous choice stays pre-selected
+     * so the player can either pick another origin or re-confirm smoothly.
+     */
     public static void back(ServerPlayer player, ResourceLocation layerId) {
         List<ClassRegistry.Layer> layers = ClassRegistry.INSTANCE.layers();
         int index = -1;
@@ -391,15 +455,7 @@ public final class ClassManager {
             }
         }
         if (index <= 0) return;
-        Map<String, String> chosen = chosen(player);
-        chosen.remove(layerId.toString());
-        chosen.remove(layers.get(index - 1).id().toString());
-        player.setAttached(CHOSEN, Map.copyOf(chosen));
-        apply(player);
-        sync(player);
-        if (canTalk(player, YggPackets.Open.TYPE)) {
-            ServerPlayNetworking.send(player, new YggPackets.Open(layers.get(index - 1).id().toString()));
-        }
+        reopenLayer(player, layers.get(index - 1).id());
     }
 
     /** A random available class in a layer - for /ygg random. */
@@ -436,6 +492,7 @@ public final class ClassManager {
     }
 
     public static void clear(ServerPlayer player) {
+        Map<String, String> previous = Map.copyOf(chosen(player));
         player.setAttached(CHOSEN, Map.of());
         // the look belonged to the origin that was just given up: its elements do not even
         // exist on the next one, and keeping it would mean the trim screen never opens again
@@ -446,6 +503,8 @@ public final class ClassManager {
         // choice is pushed even if the hash happens to match something it already had
         LAST_SYNC.remove(player.getUUID());
         sync(player);
+        org.origins_yggdrasil.yggdrasil_origins.api.YggdrasilEvents.ORIGINS_CLEARED.invoker()
+            .onOriginsCleared(player, previous);
         promptIfNeeded(player);
     }
 
@@ -453,6 +512,11 @@ public final class ClassManager {
     public static void apply(ServerPlayer player) {
 
         PowerEngine.INSTANCE.revokeAll(player);
+        if (!YggdrasilOrigins.config().enablePowers) {
+            org.origins_yggdrasil.yggdrasil_origins.api.YggdrasilEvents.POWERS_APPLIED.invoker()
+                .onPowersApplied(player, List.of());
+            return;
+        }
 
         int granted = 0;
         List<String> unsupported = new ArrayList<>();
@@ -475,6 +539,8 @@ public final class ClassManager {
 
         // all at once: the engine rebuilds the player layout once instead of once per power
         PowerEngine.INSTANCE.grantAll(player, toGrant);
+        org.origins_yggdrasil.yggdrasil_origins.api.YggdrasilEvents.POWERS_APPLIED.invoker()
+            .onPowersApplied(player, List.copyOf(toGrant));
 
         if (YggdrasilOrigins.LOGGER.isDebugEnabled()) {
             YggdrasilOrigins.LOGGER.debug("{}: granted {} powers for choice {} | HP={}, armor={}",
@@ -490,13 +556,21 @@ public final class ClassManager {
     }
 
     /** Hash of the last snapshot sent, so the same pile of JSON is not sent twice. */
-    private static final Map<java.util.UUID, Integer> LAST_SYNC = new java.util.HashMap<>();
+    private static final Map<java.util.UUID, Integer> LAST_SYNC =
+        new java.util.concurrent.ConcurrentHashMap<>();
 
     public static void forgetSync(java.util.UUID uuid) {
         org.origins_yggdrasil.yggdrasil_origins.visual.Visuals.forget(uuid);
         LAST_SYNC.remove(uuid);
         LAST_PACKET.remove(uuid);
         WARNED.remove(uuid);
+    }
+
+    /** Clears all per-server caches on server shutdown. */
+    public static void clearServerState() {
+        LAST_SYNC.clear();
+        LAST_PACKET.clear();
+        WARNED.clear();
     }
 
     /**
@@ -541,23 +615,46 @@ public final class ClassManager {
     }
 
     public static void sync(ServerPlayer player) {
-        Map<String, Boolean> flags = Map.of(
-            "walk_on_lava", PowerEngine.INSTANCE.hasFluidWalk(player, true),
-            "walk_on_water", PowerEngine.INSTANCE.hasFluidWalk(player, false),
-            "glow_wounded", PowerEngine.INSTANCE.glowsWounded(player),
-            "lava_swim", PowerEngine.INSTANCE.swimsInLava(player),
-            "lava_sight", PowerEngine.INSTANCE.seesInLava(player));
+        var cfg = YggdrasilOrigins.config();
+        Map<String, Boolean> flags = new LinkedHashMap<>();
+        flags.put("walk_on_lava", cfg.enableLavaWalking && PowerEngine.INSTANCE.hasFluidWalk(player, true));
+        flags.put("walk_on_water", cfg.enableLavaWalking && PowerEngine.INSTANCE.hasFluidWalk(player, false));
+        flags.put("glow_wounded", cfg.enableWoundedGlow && PowerEngine.INSTANCE.glowsWounded(player));
+        flags.put("lava_swim", cfg.enableLavaSwimming && PowerEngine.INSTANCE.swimsInLava(player));
+        flags.put("lava_sight", cfg.enableLavaSight && PowerEngine.INSTANCE.seesInLava(player));
+        flags.put("lava_immune", PowerEngine.INSTANCE.fireImmune(player)
+            || (cfg.enableLavaSwimming && PowerEngine.INSTANCE.lavaImmune(player)));
+        flags.put("ignore_water", PowerEngine.INSTANCE.ignoresWaterPush(player));
+        // Server-authoritative feature switches
+        flags.put("wardrobe_enabled", cfg.enableWardrobe);
+        flags.put("skins_enabled", cfg.enableSkins);
+        flags.put("piece_unlocks", cfg.enablePieceByPieceUnlocks);
+        flags.put("whole_only_sets", cfg.enableWholeOnlySets);
+        flags.put("body_scaling", cfg.enableVisuals && cfg.enableBodyScaling);
+        flags.put("visual_parts", cfg.enableVisuals && cfg.enableVisualParts);
+        flags.put("first_person_parts", cfg.enableVisuals && cfg.enableFirstPersonParts);
+        flags.put("particles_server", cfg.enableVisuals && cfg.enableAmbientParticlesServer);
+
         Map<String, Float> numbers = Map.of(
-            "night_vision_strength", PowerEngine.INSTANCE.nightVisionStrength(player),
-            "swim_speed", (float) PowerEngine.INSTANCE.swimMultiplier(player));
+            "night_vision_strength", cfg.enableNightVisionDimming
+                ? PowerEngine.INSTANCE.nightVisionStrength(player) : 1f,
+            "swim_speed", (float) PowerEngine.INSTANCE.swimMultiplier(player),
+            "lava_swim_speed", (float) PowerEngine.INSTANCE.lavaSwimSpeed(player));
         org.origins_yggdrasil.yggdrasil_origins.visual.Visuals.refresh(player);
         var unlocked = org.origins_yggdrasil.yggdrasil_origins.visual.StyleManager.unlockedSkins(player);
-        String snapshot = ClassRegistry.INSTANCE.snapshot(chosen(player), flags, numbers, unlocked);
+        var wholeOnly = org.origins_yggdrasil.yggdrasil_origins.visual.SkinCatalog.effectiveWholeSetOnlyIds();
+        String snapshot = ClassRegistry.INSTANCE.snapshot(chosen(player), flags, numbers, unlocked, wholeOnly);
         Integer last = LAST_SYNC.get(player.getUUID());
         int hash = snapshot.hashCode();
         if ((last == null || last != hash) && canTalk(player, YggPackets.Sync.TYPE)) {
-            LAST_SYNC.put(player.getUUID(), hash);
-            ServerPlayNetworking.send(player, new YggPackets.Sync(snapshot));
+            if (snapshot.length() > YggPackets.MAX_SYNC_CHARS) {
+                YggdrasilOrigins.LOGGER.error(
+                    "Origin sync payload ({} chars) exceeds limit ({}); skipping sync for {}",
+                    snapshot.length(), YggPackets.MAX_SYNC_CHARS, player.getGameProfile().getName());
+            } else {
+                LAST_SYNC.put(player.getUUID(), hash);
+                ServerPlayNetworking.send(player, new YggPackets.Sync(snapshot));
+            }
         }
         org.origins_yggdrasil.yggdrasil_origins.power.HudSync.send(player);
     }
@@ -598,7 +695,8 @@ public final class ClassManager {
      * {@code forced == false}: post-origin onboarding step right after choosing origin (and path).
      */
     public static void promptCustomise(ServerPlayer player, boolean forced) {
-        if (!org.origins_yggdrasil.yggdrasil_origins.visual.VisualStyle.EDITABLE) return;
+        if (!org.origins_yggdrasil.yggdrasil_origins.visual.VisualStyle.EDITABLE
+            || !YggdrasilOrigins.config().enableWardrobe) return;
         if (!canTalk(player, YggPackets.Customise.TYPE)) return;
         syncNow(player);
         org.origins_yggdrasil.yggdrasil_origins.visual.Visuals.sendSelf(player);
@@ -607,6 +705,7 @@ public final class ClassManager {
 
     public static void promptIfNeeded(ServerPlayer player) {
         skipEmptyChoices(player);
+        if (!YggdrasilOrigins.config().enableSelectionPrompt) return;
         pending(player).ifPresent(layer -> {
             if (!canTalk(player, YggPackets.Open.TYPE)) return;
             YggdrasilOrigins.LOGGER.debug("{}: layer {} has no choice - opening the screen",
@@ -619,6 +718,7 @@ public final class ClassManager {
         // the screen is built from the snapshot the client holds; forgetting the last hash
         // makes sure it has a fresh one, otherwise the command can open nothing at all
         LAST_SYNC.remove(player.getUUID());
+        LAST_PACKET.remove(player.getUUID());
         sync(player);
         ClassRegistry.Layer layer = pending(player)
             .orElseGet(() -> ClassRegistry.INSTANCE.layers().isEmpty() ? null

@@ -3,7 +3,7 @@
   "id": "yggdrasil_origins",
   "version": "${version}",
   "name": "Yggdrasil Origins",
-  "description": "A standalone class system: its own picker screen, storage and commands, its own power engine, and per-class looks with matching hitboxes. Abilities are plain JSON data and lean on RPG Series attributes as soft dependencies.",
+  "description": "A standalone, 100% data-driven Origins, Specialization Paths, Power Engine, and Dota-2-style 5-slot 3D Cosmetic Wardrobe mod for Fabric 1.21.1 — with crisp fluid/lava physics, solo survival progression, multi-season skin persistence, 39 feature toggles, and a public Java API for addon developers.",
   "authors": [
     "Tend1tnuy"
   ],
@@ -34,6 +34,7 @@
     }
   ],
   "depends": {
+    "java": ">=21",
     "fabricloader": ">=${loader_version}",
     "minecraft": "${minecraft_version}",
     "fabric-api": "*"
@@ -46,5 +47,13 @@
     "combat_roll": "*",
     "ranged_weapon_api": "*",
     "critical_strike": "*"
+  },
+  "custom": {
+    "modmenu": {
+      "links": {
+        "modmenu.github_releases": "https://github.com/thinkpad16/yggdrasil-origins/releases",
+        "modmenu.wiki": "https://github.com/thinkpad16/yggdrasil-origins#readme"
+      }
+    }
   }
 }

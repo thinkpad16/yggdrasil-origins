@@ -14,6 +14,14 @@ public class YggdrasilOriginsClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
 
+        ClientPlayNetworking.registerGlobalReceiver(YggPackets.Skins.TYPE, (payload, context) ->
+            context.client().execute(() -> {
+                org.origins_yggdrasil.yggdrasil_origins.visual.SkinCatalog.acceptSyncedCatalog(payload.json());
+                if (context.client().screen instanceof org.origins_yggdrasil.yggdrasil_origins.client.gui.CustomiseScreen custom) {
+                    custom.synced();
+                }
+            }));
+
         ClientPlayNetworking.registerGlobalReceiver(YggPackets.Sync.TYPE, (payload, context) ->
             context.client().execute(() -> {
                 ClientClasses.accept(payload.json());
@@ -75,6 +83,8 @@ public class YggdrasilOriginsClient implements ClientModInitializer {
                     custom.synced();
                 }
             }));
+        org.origins_yggdrasil.yggdrasil_origins.power.ClientFlags.bindLocalPlayer(
+            player -> player == net.minecraft.client.Minecraft.getInstance().player);
         org.origins_yggdrasil.yggdrasil_origins.visual.VisualSource.bindClient(ClientVisuals::raw);
         VisualToggle.register();
         ClassScreenKey.register();
