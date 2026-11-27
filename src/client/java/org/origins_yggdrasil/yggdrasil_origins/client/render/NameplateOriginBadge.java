@@ -34,6 +34,8 @@ import org.origins_yggdrasil.yggdrasil_origins.power.ClientFlags;
 public final class NameplateOriginBadge {
 
     private static final double MAX_DIST_SQR = 4096.0;
+    private static final ResourceLocation ORIGIN_LAYER =
+        ResourceLocation.fromNamespaceAndPath(YggdrasilOrigins.MOD_ID, "origin");
     private static final float BOX_SIZE = 10.0F;
     private static final float GAP_TO_NAME = 2.5F;
     private static final float BORDER_THICKNESS = 0.65F;
@@ -47,7 +49,7 @@ public final class NameplateOriginBadge {
                               MultiBufferSource buffer, int packedLight, float partialTick,
                               EntityRenderDispatcher dispatcher, Font font) {
         if (!ClientFlags.nameplateIconsServer || !YggdrasilOrigins.config().showNameplateIcons) return;
-        if (ClientVisuals.previewing()) return;
+        if (ClientVisuals.previewing() || player.isSpectator()) return;
         if (dispatcher.distanceToSqr(player) > MAX_DIST_SQR) return;
 
         Vec3 attachment = player.getAttachments().getNullable(
@@ -122,9 +124,7 @@ public final class NameplateOriginBadge {
         if (originId == null) {
             Minecraft client = Minecraft.getInstance();
             if (client.player != null && client.player.getUUID().equals(player.getUUID())) {
-                ResourceLocation originLayer = ResourceLocation.fromNamespaceAndPath(
-                    YggdrasilOrigins.MOD_ID, "origin");
-                originId = ClientClasses.chosen(originLayer).orElseGet(() -> {
+                originId = ClientClasses.chosen(ORIGIN_LAYER).orElseGet(() -> {
                     var layers = ClientClasses.layers();
                     return layers.isEmpty() ? null : ClientClasses.chosen(layers.get(0).id()).orElse(null);
                 });

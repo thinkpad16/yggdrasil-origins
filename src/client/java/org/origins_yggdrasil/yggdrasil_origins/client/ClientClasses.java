@@ -98,43 +98,63 @@ public final class ClientClasses {
         Map<ResourceLocation, LayerInfo> layers = new LinkedHashMap<>();
         Map<String, String> chosen = new LinkedHashMap<>();
         JsonObject root = GSON.fromJson(json, JsonObject.class);
+        if (root == null || !root.has("layers") || !root.get("layers").isJsonArray()) return;
         for (var layerElement : root.getAsJsonArray("layers")) {
+            if (!layerElement.isJsonObject()) continue;
             JsonObject layerJson = layerElement.getAsJsonObject();
-            ResourceLocation layerId = ResourceLocation.parse(layerJson.get("id").getAsString());
-            boolean required = layerJson.get("required").getAsBoolean();
+            if (!layerJson.has("id") || !layerJson.get("id").isJsonPrimitive()) continue;
+            ResourceLocation layerId = ResourceLocation.tryParse(layerJson.get("id").getAsString());
+            if (layerId == null) continue;
+            boolean required = layerJson.has("required") && layerJson.get("required").isJsonPrimitive()
+                && layerJson.get("required").getAsBoolean();
             List<ClassInfo> classes = new ArrayList<>();
-            for (var classElement : layerJson.getAsJsonArray("origins")) {
-                JsonObject classJson = classElement.getAsJsonObject();
-                ResourceLocation classId = ResourceLocation.parse(classJson.get("id").getAsString());
-                ResourceLocation iconId = classJson.has("icon")
-                    ? ResourceLocation.tryParse(classJson.get("icon").getAsString()) : null;
-                var resolvedItem = iconId == null
-                    ? net.minecraft.world.item.Items.PLAYER_HEAD
-                    : BuiltInRegistries.ITEM.get(iconId);
-                if (resolvedItem == net.minecraft.world.item.Items.AIR) {
-                    resolvedItem = net.minecraft.world.item.Items.PLAYER_HEAD;
+            if (layerJson.has("origins") && layerJson.get("origins").isJsonArray()) {
+                for (var classElement : layerJson.getAsJsonArray("origins")) {
+                    if (!classElement.isJsonObject()) continue;
+                    JsonObject classJson = classElement.getAsJsonObject();
+                    if (!classJson.has("id") || !classJson.get("id").isJsonPrimitive()) continue;
+                    ResourceLocation classId = ResourceLocation.tryParse(classJson.get("id").getAsString());
+                    if (classId == null) continue;
+                    ResourceLocation iconId = (classJson.has("icon") && classJson.get("icon").isJsonPrimitive())
+                        ? ResourceLocation.tryParse(classJson.get("icon").getAsString()) : null;
+                    var resolvedItem = iconId == null
+                        ? net.minecraft.world.item.Items.PLAYER_HEAD
+                        : BuiltInRegistries.ITEM.get(iconId);
+                    if (resolvedItem == net.minecraft.world.item.Items.AIR) {
+                        resolvedItem = net.minecraft.world.item.Items.PLAYER_HEAD;
+                    }
+                    ItemStack icon = new ItemStack(resolvedItem);
+                    List<PowerInfo> powers = new ArrayList<>();
+                    if (classJson.has("powers") && classJson.get("powers").isJsonArray()) {
+                        for (var powerElement : classJson.getAsJsonArray("powers")) {
+                            if (!powerElement.isJsonObject()) continue;
+                            JsonObject powerJson = powerElement.getAsJsonObject();
+                            if (!powerJson.has("id") || !powerJson.get("id").isJsonPrimitive()) continue;
+                            ResourceLocation powerId = ResourceLocation.tryParse(powerJson.get("id").getAsString());
+                            if (powerId == null) continue;
+                            powers.add(new PowerInfo(
+                                powerId,
+                                powerJson.has("sense") && powerJson.get("sense").isJsonPrimitive()
+                                    ? powerJson.get("sense").getAsInt() : 0,
+                                powerJson.has("cond") && powerJson.get("cond").isJsonPrimitive()
+                                    ? powerJson.get("cond").getAsString() : ""));
+                        }
+                    }
+                    var visual = (classJson.has("visual") && classJson.get("visual").isJsonObject())
+                        ? org.origins_yggdrasil.yggdrasil_origins.visual.VisualProfile.fromJson(
+                            classJson.getAsJsonObject("visual"))
+                        : org.origins_yggdrasil.yggdrasil_origins.visual.VisualProfile.NONE;
+                    int impact = (classJson.has("impact") && classJson.get("impact").isJsonPrimitive())
+                        ? classJson.get("impact").getAsInt() : 0;
+                    classes.add(new ClassInfo(classId, icon, impact, List.copyOf(powers), visual));
                 }
-                ItemStack icon = new ItemStack(resolvedItem);
-                List<PowerInfo> powers = new ArrayList<>();
-                for (var powerElement : classJson.getAsJsonArray("powers")) {
-                    JsonObject powerJson = powerElement.getAsJsonObject();
-                    powers.add(new PowerInfo(
-                        ResourceLocation.parse(powerJson.get("id").getAsString()),
-                        powerJson.has("sense") ? powerJson.get("sense").getAsInt() : 0,
-                        powerJson.has("cond") ? powerJson.get("cond").getAsString() : ""));
-                }
-                var visual = classJson.has("visual")
-                    ? org.origins_yggdrasil.yggdrasil_origins.visual.VisualProfile.fromJson(
-                        classJson.getAsJsonObject("visual"))
-                    : org.origins_yggdrasil.yggdrasil_origins.visual.VisualProfile.NONE;
-                classes.add(new ClassInfo(classId, icon, classJson.get("impact").getAsInt(),
-                    List.copyOf(powers), visual));
             }
             layers.put(layerId, new LayerInfo(layerId, required, List.copyOf(classes)));
         }
-        if (root.has("flags")) {
+        if (root.has("flags") && root.get("flags").isJsonObject()) {
             JsonObject flags = root.getAsJsonObject("flags");
-            JsonObject numbers = root.has("numbers") ? root.getAsJsonObject("numbers") : new JsonObject();
+            JsonObject numbers = (root.has("numbers") && root.get("numbers").isJsonObject())
+                ? root.getAsJsonObject("numbers") : new JsonObject();
             boolean prevBodyScaling = org.origins_yggdrasil.yggdrasil_origins.power.ClientFlags.bodyScaling;
             org.origins_yggdrasil.yggdrasil_origins.power.ClientFlags.set(
                 flags.has("walk_on_lava") && flags.get("walk_on_lava").getAsBoolean(),
@@ -166,9 +186,12 @@ public final class ClientClasses {
                 }
             }
         }
-        if (root.has("chosen")) {
-            root.getAsJsonObject("chosen").entrySet()
-                .forEach(entry -> chosen.put(entry.getKey(), entry.getValue().getAsString()));
+        if (root.has("chosen") && root.get("chosen").isJsonObject()) {
+            root.getAsJsonObject("chosen").entrySet().forEach(entry -> {
+                if (entry.getValue().isJsonPrimitive()) {
+                    chosen.put(entry.getKey(), entry.getValue().getAsString());
+                }
+            });
         }
         java.util.Set<String> wholeOnly = null;
         if (root.has("whole_only_skins") && root.get("whole_only_skins").isJsonArray()) {

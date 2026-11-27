@@ -57,7 +57,8 @@ public final class Visuals {
         }
 
         String originId = resolvePrimaryOriginId(chosen);
-        STYLES.put(player.getUUID(), StyleManager.read(player));
+        VisualStyle currentStyle = StyleManager.read(player);
+        VisualStyle previousStyle = STYLES.put(player.getUUID(), currentStyle);
         PACKETS.remove(player.getUUID());
         VisualProfile previous = PROFILES.put(player.getUUID(), profile);
         String previousOrigin = originId.isEmpty()
@@ -65,7 +66,9 @@ public final class Visuals {
             : ORIGINS.put(player.getUUID(), originId);
         String prevOriginClean = previousOrigin == null ? "" : previousOrigin;
         VisualSource.apply(player, profile);
-        if (previous != null && previous.equals(profile) && prevOriginClean.equals(originId)) return;
+        if (previous != null && previous.equals(profile)
+                && prevOriginClean.equals(originId)
+                && java.util.Objects.equals(previousStyle, currentStyle)) return;
         broadcast(player, profile);
     }
 

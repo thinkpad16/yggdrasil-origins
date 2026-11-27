@@ -82,10 +82,15 @@ public class YggdrasilOrigins implements ModInitializer {
     public static final ResourceLocation DISABLE_VANILLA_PACK =
         ResourceLocation.fromNamespaceAndPath(MOD_ID, "disable_vanilla_origins");
 
-    private static YggdrasilOriginsConfig config = new YggdrasilOriginsConfig();
+    private static volatile YggdrasilOriginsConfig config = new YggdrasilOriginsConfig();
 
     public static YggdrasilOriginsConfig config() {
         return config;
+    }
+
+    /** Re-reads {@code config/yggdrasil_origins.json} from disk (called at the start of datapack reload and /ygg config reload). */
+    public static void reloadConfig() {
+        config = YggdrasilOriginsConfig.load();
     }
 
     @Override
@@ -770,7 +775,7 @@ public class YggdrasilOrigins implements ModInitializer {
     }
 
     private static int reloadConfigOnly(CommandSourceStack source) {
-        config = YggdrasilOriginsConfig.load();
+        reloadConfig();
         ClassRegistry.INSTANCE.invalidateSnapshotCache();
         MinecraftServer server = source.getServer();
         List<ServerPlayer> online = server.getPlayerList().getPlayers();
@@ -780,6 +785,7 @@ public class YggdrasilOrigins implements ModInitializer {
             ClassManager.syncNow(player);
             ClassManager.pushAttributes(player);
             org.origins_yggdrasil.yggdrasil_origins.visual.Visuals.refresh(player);
+            player.refreshDimensions();
         }
         int count = online.size();
         source.sendSuccess(() -> Component.translatable(

@@ -126,7 +126,7 @@ public class YggButton extends AbstractButton {
     @Override
     protected void renderWidget(GuiGraphics graphics, int mouseX, int mouseY, float delta) {
         advance();
-        if (fade <= 0.01f) return;
+        if (fade < 0.035f) return;
 
         int x0 = getX();
         int y0 = getY();
@@ -189,7 +189,7 @@ public class YggButton extends AbstractButton {
             icon.paint(graphics, cursor, y0 + (height - iconSize) / 2, alpha(iconRgb, textAlpha));
             cursor += iconSize + gap;
         }
-        if (!text.isEmpty()) {
+        if (!text.isEmpty() && (int) (textAlpha * fade * 255f) >= 8) {
             graphics.drawString(font, text, cursor, y0 + (height - 8) / 2, alpha(textRgb, textAlpha), false);
         }
     }

@@ -129,6 +129,8 @@ public final class ClassRegistry implements IdentifiableResourceReloadListener, 
 
     @Override
     public void onResourceManagerReload(ResourceManager manager) {
+        // Reload config BEFORE parsing datapacks so disabled_skins / disable_built_in_* apply on the first /reload
+        YggdrasilOrigins.reloadConfig();
 
         Map<ResourceLocation, JsonObject> powerJsons = new LinkedHashMap<>();
         for (Map.Entry<ResourceLocation, Resource> found

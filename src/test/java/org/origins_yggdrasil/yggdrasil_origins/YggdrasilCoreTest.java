@@ -407,4 +407,41 @@ class YggdrasilCoreTest {
         }
         assertEquals(76, checked, "Expected 76 shipped origin/path definitions");
     }
+
+    @Test
+    void skinCatalogIsolatesClientSyncedOverridesFromServerThreadAndHandlesInvalidInputs() {
+        String id = "elf_11_starleaf_sovereign";
+        try {
+            // Simulate integrated server thread (onClientThread = false) vs client thread (onClientThread = true)
+            SkinCatalog.bindClientThread(() -> false);
+            SkinCatalog.setWholeSetOnlyOverride(id, true);
+            SkinCatalog.applySyncedClientWholeOnly(Set.of()); // stale empty client set
+
+            // Server thread must read authoritative WHOLE_OVERRIDES, never stale client set
+            assertTrue(SkinCatalog.isWholeSetOnly(id),
+                "Server thread must not be shadowed by stale client-synced Whole-Only set");
+
+            // Client thread reads synced client set
+            SkinCatalog.bindClientThread(() -> true);
+            assertFalse(SkinCatalog.isWholeSetOnly(id),
+                "Client thread must read synced client Whole-Only set");
+
+            // PowerSense must tolerate malformed effect IDs in custom datapacks without throwing
+            JsonObject badEffectPower = JsonParser.parseString("""
+                {
+                  "type": "apoli:modify_status_effect_duration",
+                  "status_effect": "NOT A VALID ID!!!",
+                  "modifier": { "amount": 0.5 }
+                }
+                """).getAsJsonObject();
+            assertEquals(PowerSense.NEUTRAL, PowerSense.of(badEffectPower));
+
+            // Public API null guards
+            assertTrue(org.origins_yggdrasil.yggdrasil_origins.api.YggdrasilOriginsApi.getChosen(null).isEmpty());
+        } finally {
+            SkinCatalog.bindClientThread(() -> false);
+            SkinCatalog.clearSyncedClientWholeOnly();
+            SkinCatalog.setWholeSetOnlyOverride(id, null);
+        }
+    }
 }

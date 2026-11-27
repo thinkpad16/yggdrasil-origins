@@ -1289,6 +1289,7 @@ public final class CustomiseScreen extends Screen {
     public void renderBackground(GuiGraphics graphics, int mouseX, int mouseY, float partialTick) {
         graphics.fill(0, 0, width, height, 0xFB0C0E18);
         float in = entryProgress();
+        if (in < 0.035f) return;
         int auraRgb = originProfile.tint() == 0xFFFFFF ? RGB_ACCENT2 : originProfile.tint();
         graphics.fillGradient(0, 0, width, 68, withAlpha(auraRgb, 0.08f * in), withAlpha(RGB_BG, 0f));
 

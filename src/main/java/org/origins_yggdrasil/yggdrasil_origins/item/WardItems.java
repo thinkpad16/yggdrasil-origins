@@ -74,12 +74,10 @@ public final class WardItems {
                 Level level, net.minecraft.world.entity.player.Player player,
                 net.minecraft.world.InteractionHand hand) {
             ItemStack stack = player.getItemInHand(hand);
-            if (!YggdrasilOrigins.config().enableWardItems) {
-                if (!level.isClientSide) {
-                    player.displayClientMessage(
-                        net.minecraft.network.chat.Component.translatable("message.yggdrasil_origins.ward_disabled")
-                            .withStyle(net.minecraft.ChatFormatting.RED), true);
-                }
+            if (!level.isClientSide && !YggdrasilOrigins.config().enableWardItems) {
+                player.displayClientMessage(
+                    net.minecraft.network.chat.Component.translatable("message.yggdrasil_origins.ward_disabled")
+                        .withStyle(net.minecraft.ChatFormatting.RED), true);
                 return net.minecraft.world.InteractionResultHolder.fail(stack);
             }
             return super.use(level, player, hand);

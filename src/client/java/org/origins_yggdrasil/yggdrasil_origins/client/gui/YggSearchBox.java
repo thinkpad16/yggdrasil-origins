@@ -115,13 +115,15 @@ public class YggSearchBox extends EditBox {
 
             if (showHintPill) {
                 float pillA = 1f - focus * 2f;
-                String hint = "Ctrl+F";
-                int pw = font.width(hint) + 6;
-                int px = x1 - pw - 4;
-                int py = y0 + (frameH - 12) / 2;
-                graphics.fill(px, py, px + pw, py + 12, alpha(ClassSelectScreen.RGB_CARD, 0.80f * pillA));
-                frame(graphics, px, py, px + pw, py + 12, alpha(ClassSelectScreen.RGB_EDGE, 0.75f * pillA));
-                graphics.drawString(font, hint, px + 3, py + 2, alpha(ClassSelectScreen.RGB_DIM, 0.72f * pillA), false);
+                if (pillA >= 0.05f) {
+                    String hint = "Ctrl+F";
+                    int pw = font.width(hint) + 6;
+                    int px = x1 - pw - 4;
+                    int py = y0 + (frameH - 12) / 2;
+                    graphics.fill(px, py, px + pw, py + 12, alpha(ClassSelectScreen.RGB_CARD, 0.80f * pillA));
+                    frame(graphics, px, py, px + pw, py + 12, alpha(ClassSelectScreen.RGB_EDGE, 0.75f * pillA));
+                    graphics.drawString(font, hint, px + 3, py + 2, alpha(ClassSelectScreen.RGB_DIM, 0.72f * pillA), false);
+                }
             }
         }
 

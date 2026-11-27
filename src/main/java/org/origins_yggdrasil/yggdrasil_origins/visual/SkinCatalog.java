@@ -166,12 +166,26 @@ public final class SkinCatalog {
     private static final Map<String, Boolean> WHOLE_OVERRIDES = new ConcurrentHashMap<>();
     /** Client-side effective set of whole-only skin IDs synced from server (null when using local/server state). */
     private static volatile Set<String> SYNCED_CLIENT_WHOLE_ONLY = null;
+    /** Bound on the client so the integrated server thread in singleplayer/LAN never reads client-synced state. */
+    private static volatile java.util.function.BooleanSupplier onClientThread = () -> false;
 
     private SkinCatalog() { }
 
+    /** Called once on client initialization to isolate client-synced views from the integrated server thread. */
+    public static void bindClientThread(java.util.function.BooleanSupplier check) {
+        onClientThread = check == null ? () -> false : check;
+    }
+
+    private static boolean useSyncedClientView() {
+        return onClientThread.getAsBoolean();
+    }
+
     private static CatalogData current() {
-        CatalogData synced = syncedClient;
-        return synced != null ? synced : active;
+        if (useSyncedClientView()) {
+            CatalogData synced = syncedClient;
+            if (synced != null) return synced;
+        }
+        return active;
     }
 
     // ---------------------------------------------------------------- bundled & datapack loading
@@ -519,10 +533,12 @@ public final class SkinCatalog {
     public static boolean isWholeSetOnly(String skinId) {
         if (skinId == null || skinId.isBlank()) return false;
         String clean = skinId.trim().toLowerCase(Locale.ROOT);
-        Set<String> synced = SYNCED_CLIENT_WHOLE_ONLY;
-        if (synced != null) {
-            return org.origins_yggdrasil.yggdrasil_origins.power.ClientFlags.wholeOnlySets
-                && synced.contains(clean);
+        if (useSyncedClientView()) {
+            Set<String> synced = SYNCED_CLIENT_WHOLE_ONLY;
+            if (synced != null) {
+                return org.origins_yggdrasil.yggdrasil_origins.power.ClientFlags.wholeOnlySets
+                    && synced.contains(clean);
+            }
         }
         if (!YggdrasilOrigins.config().enableWholeOnlySets) return false;
         Boolean override = WHOLE_OVERRIDES.get(clean);

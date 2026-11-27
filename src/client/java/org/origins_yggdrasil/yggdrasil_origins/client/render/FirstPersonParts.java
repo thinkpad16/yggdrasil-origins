@@ -75,7 +75,9 @@ public final class FirstPersonParts {
             CustomVisualModels.renderArmFirstPerson(armSkin, pose, buffers, light, overlay,
                 profile.tint(), player, left, chest);
             pose.popPose();
+            return;
         }
+        if (!org.origins_yggdrasil.yggdrasil_origins.power.ClientFlags.visualParts) return;
 
         for (String customId : profile.customParts()) {
             CustomVisualModels.CustomPart custom = CustomVisualModels.INSTANCE.get(customId);
@@ -87,9 +89,6 @@ public final class FirstPersonParts {
                 profile.tint(), player, left, chest);
             pose.popPose();
         }
-
-        if (armSkin != null) return;
-        if (!org.origins_yggdrasil.yggdrasil_origins.power.ClientFlags.visualParts) return;
 
         for (VisualPart part : profile.parts()) {
             if (part.anchor() != VisualPart.Anchor.ARM) continue;

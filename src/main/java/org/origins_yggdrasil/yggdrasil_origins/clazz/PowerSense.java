@@ -314,8 +314,10 @@ public final class PowerSense {
         boolean beneficial = false;
         boolean harmful = false;
         for (String id : effectIds(json)) {
+            ResourceLocation parsed = ResourceLocation.tryParse(id);
+            if (parsed == null) continue;
             MobEffectCategory category = BuiltInRegistries.MOB_EFFECT
-                .getOptional(ResourceLocation.parse(id))
+                .getOptional(parsed)
                 .map(MobEffect::getCategory)
                 .orElse(MobEffectCategory.NEUTRAL);
             if (category == MobEffectCategory.BENEFICIAL) beneficial = true;
@@ -329,10 +331,12 @@ public final class PowerSense {
 
     private static Set<String> effectIds(JsonObject json) {
         Set<String> ids = new java.util.LinkedHashSet<>();
-        if (json.has("status_effect")) ids.add(json.get("status_effect").getAsString());
-        if (json.has("status_effects")) {
+        if (json.has("status_effect") && json.get("status_effect").isJsonPrimitive()) {
+            ids.add(json.get("status_effect").getAsString());
+        }
+        if (json.has("status_effects") && json.get("status_effects").isJsonArray()) {
             for (JsonElement child : json.getAsJsonArray("status_effects")) {
-                ids.add(child.getAsString());
+                if (child.isJsonPrimitive()) ids.add(child.getAsString());
             }
         }
         return ids;

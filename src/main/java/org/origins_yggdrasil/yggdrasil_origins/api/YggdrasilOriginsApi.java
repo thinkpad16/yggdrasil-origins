@@ -74,7 +74,7 @@ public final class YggdrasilOriginsApi {
 
     /** Returns a mutable copy of the player's chosen layer -> origin map ({@code "ns:layer" -> "ns:origin"}). */
     public static Map<String, String> getChosen(ServerPlayer player) {
-        return ClassManager.chosen(player);
+        return player == null ? Map.of() : ClassManager.chosen(player);
     }
 
     /** Returns the player's chosen entry in a specific selection layer, if any. */

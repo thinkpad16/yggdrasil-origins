@@ -68,25 +68,32 @@ public final class ClientHud {
 
     private static void parse(String json) {
         JsonObject root = GSON.fromJson(json, JsonObject.class);
-        if (root == null || !root.has("bars")) return;
+        if (root == null || !root.has("bars") || !root.get("bars").isJsonArray()) return;
         List<Bar> parsed = new ArrayList<>();
         for (var element : root.getAsJsonArray("bars")) {
+            if (!element.isJsonObject()) continue;
             JsonObject bar = element.getAsJsonObject();
+            if (!bar.has("id") || !bar.get("id").isJsonPrimitive()
+                    || !bar.has("kind") || !bar.get("kind").isJsonPrimitive()) continue;
+            ResourceLocation id = ResourceLocation.tryParse(bar.get("id").getAsString());
+            if (id == null) continue;
             parsed.add(new Bar(
-                ResourceLocation.parse(bar.get("id").getAsString()),
+                id,
                 bar.get("kind").getAsString(),
-                bar.has("until") ? bar.get("until").getAsLong() : 0L,
-                bar.has("length") ? bar.get("length").getAsInt() : 0,
-                bar.has("value") ? bar.get("value").getAsInt() : 0,
-                bar.has("min") ? bar.get("min").getAsInt() : 0,
-                bar.has("max") ? bar.get("max").getAsInt() : 1));
+                bar.has("until") && bar.get("until").isJsonPrimitive() ? bar.get("until").getAsLong() : 0L,
+                bar.has("length") && bar.get("length").isJsonPrimitive() ? bar.get("length").getAsInt() : 0,
+                bar.has("value") && bar.get("value").isJsonPrimitive() ? bar.get("value").getAsInt() : 0,
+                bar.has("min") && bar.get("min").isJsonPrimitive() ? bar.get("min").getAsInt() : 0,
+                bar.has("max") && bar.get("max").isJsonPrimitive() ? bar.get("max").getAsInt() : 1));
         }
         BARS.clear();
         BARS.addAll(parsed);
         MARKS.clear();
-        if (root.has("marks")) {
+        if (root.has("marks") && root.get("marks").isJsonArray()) {
             for (var element : root.getAsJsonArray("marks")) {
-                MARKS.add(ResourceLocation.parse(element.getAsString()));
+                if (!element.isJsonPrimitive()) continue;
+                ResourceLocation markId = ResourceLocation.tryParse(element.getAsString());
+                if (markId != null) MARKS.add(markId);
             }
         }
     }
@@ -246,9 +253,11 @@ public final class ClientHud {
                 label = minecraft.font.plainSubstrByWidth(label, Math.max(6, labelMax - 4)) + "…";
             }
             int textAlpha = (int) (0.94f * in * 255f);
-            graphics.drawString(minecraft.font, label, x, y - 10, (textAlpha << 24) | 0xE0E5F2, true);
-            graphics.drawString(minecraft.font, right, x + width - rightWidth, y - 10,
-                (textAlpha << 24) | rightColor, true);
+            if (textAlpha >= 8) {
+                graphics.drawString(minecraft.font, label, x, y - 10, (textAlpha << 24) | 0xE0E5F2, true);
+                graphics.drawString(minecraft.font, right, x + width - rightWidth, y - 10,
+                    (textAlpha << 24) | rightColor, true);
+            }
 
             // Sleek framed pill bar
             graphics.fill(x - 1, y, x + width + 1, y + height, alpha(0x05060C, 0.72f * in));

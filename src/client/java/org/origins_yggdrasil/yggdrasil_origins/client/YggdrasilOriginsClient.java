@@ -85,6 +85,8 @@ public class YggdrasilOriginsClient implements ClientModInitializer {
             }));
         org.origins_yggdrasil.yggdrasil_origins.power.ClientFlags.bindLocalPlayer(
             player -> player == net.minecraft.client.Minecraft.getInstance().player);
+        org.origins_yggdrasil.yggdrasil_origins.visual.SkinCatalog.bindClientThread(
+            () -> net.minecraft.client.Minecraft.getInstance().isSameThread());
         org.origins_yggdrasil.yggdrasil_origins.visual.VisualSource.bindClient(ClientVisuals::raw);
         VisualToggle.register();
         ClassScreenKey.register();
