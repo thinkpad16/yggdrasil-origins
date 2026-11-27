@@ -163,6 +163,9 @@ public class YggdrasilOrigins implements ModInitializer {
             ClassManager.promptIfNeeded(newPlayer);
         });
 
+        ServerLifecycleEvents.SERVER_STARTED.register(server ->
+            org.origins_yggdrasil.yggdrasil_origins.visual.SkinStorage.init(server.getServerDirectory()));
+
         ServerLifecycleEvents.END_DATA_PACK_RELOAD.register((server, manager, success) -> {
             config = YggdrasilOriginsConfig.load();
             if (!success) return;
@@ -359,29 +362,20 @@ public class YggdrasilOrigins implements ModInitializer {
                                 total, targets.size()), true);
                             return total;
                         }))))
-            .then(Commands.literal("look")
-                .executes(context -> {
-                    ServerPlayer player = context.getSource().getPlayerOrException();
-                    if (!org.origins_yggdrasil.yggdrasil_origins.visual.VisualStyle.EDITABLE) {
-                        context.getSource().sendFailure(Component.translatable(
-                            "command.yggdrasil_origins.look.off"));
-                        return 0;
-                    }
-                    ClassManager.promptCustomise(player, true);
-                    return 1;
-                })
+            .then(Commands.literal("customise")
+                .executes(context -> openStandaloneCustomise(context.getSource(),
+                    List.of(context.getSource().getPlayerOrException())))
                 .then(Commands.argument("targets", EntityArgument.players())
                     .requires(source -> source.hasPermission(2))
-                    .executes(context -> {
-                        if (!org.origins_yggdrasil.yggdrasil_origins.visual.VisualStyle.EDITABLE) {
-                            context.getSource().sendFailure(Component.translatable(
-                                "command.yggdrasil_origins.look.off"));
-                            return 0;
-                        }
-                        var targets = EntityArgument.getPlayers(context, "targets");
-                        targets.forEach(player -> ClassManager.promptCustomise(player, true));
-                        return targets.size();
-                    })))
+                    .executes(context -> openStandaloneCustomise(context.getSource(),
+                        EntityArgument.getPlayers(context, "targets")))))
+            .then(Commands.literal("look")
+                .executes(context -> openStandaloneCustomise(context.getSource(),
+                    List.of(context.getSource().getPlayerOrException())))
+                .then(Commands.argument("targets", EntityArgument.players())
+                    .requires(source -> source.hasPermission(2))
+                    .executes(context -> openStandaloneCustomise(context.getSource(),
+                        EntityArgument.getPlayers(context, "targets")))))
             .then(org.origins_yggdrasil.yggdrasil_origins.visual.SkinCommands.branch())
             .then(Commands.literal("reload")
                 .requires(source -> source.hasPermission(2))
@@ -552,6 +546,26 @@ public class YggdrasilOrigins implements ModInitializer {
                         "Origins: " + classes + ", selection layers: " + layers), false);
                     return 1;
                 }));
+    }
+
+    private static int openStandaloneCustomise(CommandSourceStack source,
+                                               java.util.Collection<ServerPlayer> targets) {
+        if (!org.origins_yggdrasil.yggdrasil_origins.visual.VisualStyle.EDITABLE) {
+            source.sendFailure(Component.translatable("command.yggdrasil_origins.look.off"));
+            return 0;
+        }
+        int opened = 0;
+        for (ServerPlayer player : targets) {
+            if (org.origins_yggdrasil.yggdrasil_origins.visual.StyleManager.currentOriginPath(player).isEmpty()) {
+                source.sendFailure(Component.translatable(
+                    "command.yggdrasil_origins.customise.no_origin",
+                    player.getGameProfile().getName()));
+                continue;
+            }
+            ClassManager.promptCustomise(player, true);
+            opened++;
+        }
+        return opened;
     }
 
     private static int randomFor(com.mojang.brigadier.context.CommandContext<CommandSourceStack> context,

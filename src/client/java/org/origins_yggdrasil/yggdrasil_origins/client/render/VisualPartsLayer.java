@@ -16,6 +16,7 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ArmorItem;
 import org.origins_yggdrasil.yggdrasil_origins.client.ClientVisuals;
+import org.origins_yggdrasil.yggdrasil_origins.visual.CosmeticSlot;
 import org.origins_yggdrasil.yggdrasil_origins.visual.VisualPart;
 import org.origins_yggdrasil.yggdrasil_origins.visual.VisualProfile;
 import org.origins_yggdrasil.yggdrasil_origins.visual.VisualStyle;
@@ -83,11 +84,17 @@ public class VisualPartsLayer extends RenderLayer<AbstractClientPlayer, PlayerMo
         if (viewer == null ? player.isInvisible() : player.isInvisibleTo(viewer)) return;
         VisualProfile profile = ClientVisuals.of(player.getUUID());
         var style = ClientVisuals.styleOf(player.getUUID());
-        CustomVisualModels.CustomPart equippedSkin = (!ClientVisuals.hasLocalPreview() && style.hasSkin())
-            ? CustomVisualModels.INSTANCE.get(style.skin()) : null;
+        boolean allowCustom = !ClientVisuals.hasLocalPreview();
+        CustomVisualModels.CustomPart headCustom     = resolveSlotPart(allowCustom, style.headSkin(),     CosmeticSlot.HEAD);
+        CustomVisualModels.CustomPart torsoCustom    = resolveSlotPart(allowCustom, style.torsoSkin(),    CosmeticSlot.TORSO);
+        CustomVisualModels.CustomPart backCustom     = resolveSlotPart(allowCustom, style.backSkin(),     CosmeticSlot.BACK);
+        CustomVisualModels.CustomPart rightArmCustom = resolveSlotPart(allowCustom, style.rightArmSkin(), CosmeticSlot.RIGHT_ARM);
+        CustomVisualModels.CustomPart leftArmCustom  = resolveSlotPart(allowCustom, style.leftArmSkin(),  CosmeticSlot.LEFT_ARM);
         List<VisualPart> parts = profile.parts();
         List<String> customParts = profile.customParts();
-        if (parts.isEmpty() && customParts.isEmpty() && equippedSkin == null) return;
+        if (parts.isEmpty() && customParts.isEmpty()
+            && headCustom == null && torsoCustom == null && backCustom == null
+            && rightArmCustom == null && leftArmCustom == null) return;
 
         // the picker portrait never ticks, so its age stands still and every element froze;
         // there the clock runs on real time instead (twenty ticks a second, as in the world)
@@ -122,10 +129,16 @@ public class VisualPartsLayer extends RenderLayer<AbstractClientPlayer, PlayerMo
 
         boolean head = false;
         boolean body = false;
-        if (equippedSkin == null) {
         for (VisualPart part : parts) {
             if (!visible(part, details, helmet, chest) || (elytra && onTheBack(part))) continue;
             if (!worn(style, profile, part)) continue;
+            // Any granular slot covered by a custom Blockbench skin replaces built-in parts on that slot only
+            if (part.anchor() == VisualPart.Anchor.HEAD && headCustom != null) continue;
+            if (part.anchor() == VisualPart.Anchor.BODY) {
+                if (part.cosmeticSlot() == CosmeticSlot.TORSO && torsoCustom != null) continue;
+                if (part.cosmeticSlot() == CosmeticSlot.BACK && backCustom != null) continue;
+            }
+            if (part.anchor() == VisualPart.Anchor.ARM && rightArmCustom != null && leftArmCustom != null) continue;
             switch (part.anchor()) {
                 case HEAD -> {
                     // the list is in data order, so a head part can follow a body one: the
@@ -193,31 +206,53 @@ public class VisualPartsLayer extends RenderLayer<AbstractClientPlayer, PlayerMo
                     // the piece rides a pixel further out instead of fighting the sleeve.
                     float narrow = chest ? -1.0F : (slimArms(player) ? 1.0F : 0.0F);
                     narrow /= 16.0F;
-                    pose.pushPose();
-                    getParentModel().rightArm.translateAndRotate(pose);
-                    pose.translate(narrow, 0.0F, 0.0F);
-                    shape(pose, part, trim);
-                    detail(pose, out.props(), light, ownTint, armPiece(part, false));
-                    pose.popPose();
-                    // both arms: one-sided arm pieces look like a mistake, not like armour
-                    pose.pushPose();
-                    getParentModel().leftArm.translateAndRotate(pose);
-                    pose.translate(-narrow, 0.0F, 0.0F);
-                    // the pair is mirrored: a nudge outward is outward on both arms
-                    shapeMirrored(pose, trim);
-                    detail(pose, out.props(), light, ownTint, armPiece(part, true));
-                    pose.popPose();
+                    if (rightArmCustom == null) {
+                        pose.pushPose();
+                        getParentModel().rightArm.translateAndRotate(pose);
+                        pose.translate(narrow, 0.0F, 0.0F);
+                        shape(pose, part, trim);
+                        detail(pose, out.props(), light, ownTint, armPiece(part, false));
+                        pose.popPose();
+                    }
+                    if (leftArmCustom == null) {
+                        pose.pushPose();
+                        getParentModel().leftArm.translateAndRotate(pose);
+                        pose.translate(-narrow, 0.0F, 0.0F);
+                        // the pair is mirrored: a nudge outward is outward on both arms
+                        shapeMirrored(pose, trim);
+                        detail(pose, out.props(), light, ownTint, armPiece(part, true));
+                        pose.popPose();
+                    }
                 }
                 default -> { }
             }
         }
-        }
         if (head) pose.popPose();
         if (body) pose.popPose();
-        if (equippedSkin != null) {
-            CustomVisualModels.renderOnPlayer(equippedSkin, getParentModel(), pose, buffers, light, overlay,
-                glowTint, pulse, player, age, limbSwing, limbSwingAmount, partialTick, details,
-                helmet, chest, elytra);
+        if (headCustom != null) {
+            CustomVisualModels.renderOnPlayer(headCustom, CosmeticSlot.HEAD, getParentModel(),
+                pose, buffers, light, overlay, glowTint, pulse, player, age, limbSwing,
+                limbSwingAmount, partialTick, details, helmet, chest, elytra);
+        }
+        if (torsoCustom != null) {
+            CustomVisualModels.renderOnPlayer(torsoCustom, CosmeticSlot.TORSO, getParentModel(),
+                pose, buffers, light, overlay, glowTint, pulse, player, age, limbSwing,
+                limbSwingAmount, partialTick, details, helmet, chest, elytra);
+        }
+        if (backCustom != null) {
+            CustomVisualModels.renderOnPlayer(backCustom, CosmeticSlot.BACK, getParentModel(),
+                pose, buffers, light, overlay, glowTint, pulse, player, age, limbSwing,
+                limbSwingAmount, partialTick, details, helmet, chest, elytra);
+        }
+        if (rightArmCustom != null) {
+            CustomVisualModels.renderOnPlayer(rightArmCustom, CosmeticSlot.RIGHT_ARM, getParentModel(),
+                pose, buffers, light, overlay, glowTint, pulse, player, age, limbSwing,
+                limbSwingAmount, partialTick, details, helmet, chest, elytra);
+        }
+        if (leftArmCustom != null) {
+            CustomVisualModels.renderOnPlayer(leftArmCustom, CosmeticSlot.LEFT_ARM, getParentModel(),
+                pose, buffers, light, overlay, glowTint, pulse, player, age, limbSwing,
+                limbSwingAmount, partialTick, details, helmet, chest, elytra);
         }
         if (!customParts.isEmpty()) {
             renderCustomParts(customParts, pose, buffers, light, overlay, glowTint, pulse,
@@ -226,6 +261,13 @@ public class VisualPartsLayer extends RenderLayer<AbstractClientPlayer, PlayerMo
         shaping = null;
         shapingTrim = null;
         overlay = OverlayTexture.NO_OVERLAY;
+    }
+
+    private static CustomVisualModels.CustomPart resolveSlotPart(boolean allowed, String skinId,
+                                                                 CosmeticSlot slot) {
+        if (!allowed || skinId == null || skinId.isEmpty() || slot == null) return null;
+        CustomVisualModels.CustomPart part = CustomVisualModels.INSTANCE.get(skinId);
+        return (part != null && part.hasSlot(slot)) ? part : null;
     }
 
     /** Renders data-driven Blockbench visual parts loaded from assets/.../visual_parts/*.json. */
@@ -460,14 +502,7 @@ public class VisualPartsLayer extends RenderLayer<AbstractClientPlayer, PlayerMo
 
 
     /**
-     * Applies a player's own nudge and size to whatever is about to be drawn. Offsets are in
-     * model pixels, so the numbers in the screen read the same as the ones modellers use.
-     */
-
-    /**
-     * The group transform of a part: only the nudge, which moves the whole thing. Size, tilt
-     * and the variant pose are applied further in, around each model part's own joint, so a
-     * resized ear stays on the head it grows out of.
+     * Group-level translation transform for a built-in part.
      */
     private static void shape(PoseStack pose, VisualPart part, VisualStyle.Trim trim) {
         if (trim.dx() != 0.0F || trim.dy() != 0.0F || trim.dz() != 0.0F) {
@@ -1067,15 +1102,6 @@ public class VisualPartsLayer extends RenderLayer<AbstractClientPlayer, PlayerMo
         }
     }
 
-    /**
-     * Spreads parts evenly around a ring and turns them. Each one bobs on its own phase, so
-     * the ring reads as a few separate things circling rather than one spinning object.
-     *
-     * @param speed  radians per tick; negative turns the other way
-     * @param radius how far out from the centre, in model pixels
-     * @param bob    how far each part rises and falls
-     * @param height where the ring sits relative to the anchor
-     */
     /**
      * Blazing: fire stands where it stands and climbs. The tongues keep their places round
      * the head and rise and fall out of step with each other - fire does not circle.

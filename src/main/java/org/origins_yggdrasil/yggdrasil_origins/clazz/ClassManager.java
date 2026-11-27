@@ -115,21 +115,28 @@ public final class ClassManager {
                 ResourceLocation layerId = ResourceLocation.tryParse(payload.layer());
                 ResourceLocation classId = ResourceLocation.tryParse(payload.clazz());
                 if (layerId == null || classId == null) return;
-                // the same choice twice - do nothing, not even a re-grant
-                if (classId.toString().equals(chosen(player).get(layerId.toString()))) return;
                 if (tooOften(player, layerId)) return;
-                if (choose(player, layerId, classId) && pending(player).isEmpty()) {
-                    // All required layers are now picked: hand straight off to the customisation screen
-                    promptCustomise(player, false);
-                }
+                chooseFromGui(player, layerId, classId);
             }));
 
         ServerPlayNetworking.registerGlobalReceiver(YggPackets.Back.TYPE, (payload, context) ->
             context.server().execute(() -> {
-                ResourceLocation layerId = ResourceLocation.tryParse(payload.layer());
+                ServerPlayer player = context.player();
+                String raw = payload.layer();
+                if (raw == null || raw.isBlank()) return;
+                if (CUSTOMISE_BACK_TOKEN.equals(raw)) {
+                    backFromCustomise(player);
+                    return;
+                }
+                if (raw.startsWith(OPEN_LAYER_PREFIX)) {
+                    ResourceLocation target = ResourceLocation.tryParse(raw.substring(OPEN_LAYER_PREFIX.length()));
+                    if (target != null) reopenLayer(player, target);
+                    return;
+                }
+                ResourceLocation layerId = ResourceLocation.tryParse(raw);
                 if (layerId == null) return;
-                if (tooOften(context.player(), layerId)) return;
-                back(context.player(), layerId);
+                if (tooOften(player, layerId)) return;
+                back(player, layerId);
             }));
 
         ServerPlayNetworking.registerGlobalReceiver(YggPackets.Style.TYPE, (payload, context) ->
@@ -156,6 +163,7 @@ public final class ClassManager {
     public static void onJoin(ServerPlayer player) {
         migrateLayerName(player);
         applyDefaults(player);
+        org.origins_yggdrasil.yggdrasil_origins.visual.StyleManager.onJoin(player);
         apply(player);
         sync(player);
         org.origins_yggdrasil.yggdrasil_origins.visual.Visuals.refresh(player);
@@ -166,6 +174,10 @@ public final class ClassManager {
     /** The layer this mod used to call "class" before it was renamed to what it always was. */
     private static final String OLD_CLASS_LAYER = YggdrasilOrigins.MOD_ID + ":class";
     private static final String ORIGIN_LAYER = YggdrasilOrigins.MOD_ID + ":origin";
+    /** Sentinel layer token sent by onboarding CustomiseScreen when clicking Back. */
+    public static final String CUSTOMISE_BACK_TOKEN = YggdrasilOrigins.MOD_ID + ":customise";
+    /** Prefix sent by onboarding CustomiseScreen breadcrumbs to jump straight to a previous layer. */
+    public static final String OPEN_LAYER_PREFIX = "open:";
 
     /**
      * Carries a choice saved under the old layer name across to the new one, so renaming the
@@ -240,7 +252,7 @@ public final class ClassManager {
         }
 
         player.setAttached(CHOSEN, Map.copyOf(chosen));
-        org.origins_yggdrasil.yggdrasil_origins.visual.StyleManager.revalidateEquipped(player);
+        org.origins_yggdrasil.yggdrasil_origins.visual.StyleManager.onOriginChanged(player);
         apply(player);
         sync(player);
         grantGrace(player);
@@ -248,6 +260,124 @@ public final class ClassManager {
             player.getGameProfile().getName(), classId, layerId);
         promptIfNeeded(player);
         return true;
+    }
+
+    /**
+     * Handles a player clicking Confirm in the picker GUI.
+     * Unlike the old early-return guard, re-confirming the exact same origin or path (e.g. after
+     * running {@code /ygg gui} or stepping back from Customisation) still advances cleanly to the
+     * next layer or to Step 3 onboarding Customisation.
+     */
+    private static void chooseFromGui(ServerPlayer player, ResourceLocation layerId, ResourceLocation classId) {
+        Optional<ClassRegistry.Layer> layerOpt = ClassRegistry.INSTANCE.layer(layerId);
+        if (layerOpt.isEmpty()) return;
+        ClassRegistry.Layer layer = layerOpt.get();
+
+        Map<String, String> current = chosen(player);
+        boolean unchanged = classId.toString().equals(current.get(layerId.toString()));
+        if (!unchanged) {
+            if (!applyChoiceWithoutPrompt(player, layer, classId)) return;
+        } else {
+            boolean allowed = ClassRegistry.INSTANCE.available(layer, current).stream()
+                .anyMatch(def -> def.id().equals(classId));
+            if (!allowed) return;
+        }
+
+        // Advance to the next required layer after layerId, auto-skipping trivial 1-option defaults.
+        List<ClassRegistry.Layer> layers = ClassRegistry.INSTANCE.layers();
+        int curIdx = -1;
+        for (int i = 0; i < layers.size(); i++) {
+            if (layers.get(i).id().equals(layerId)) {
+                curIdx = i;
+                break;
+            }
+        }
+        for (int i = curIdx + 1; i < layers.size(); i++) {
+            ClassRegistry.Layer next = layers.get(i);
+            if (!next.required()) continue;
+            List<ClassRegistry.Def> options = ClassRegistry.INSTANCE.available(next, chosen(player));
+            if (options.isEmpty()) continue;
+            if (options.size() == 1 && next.defaultId().isPresent()
+                    && options.get(0).id().equals(next.defaultId().get())) {
+                applyChoiceWithoutPrompt(player, next, options.get(0).id());
+                continue;
+            }
+            syncNow(player);
+            if (canTalk(player, YggPackets.Open.TYPE)) {
+                ServerPlayNetworking.send(player, new YggPackets.Open(next.id().toString()));
+            }
+            return;
+        }
+
+        // All required layers settled: hand off to Step 3 onboarding Customisation (with Back button).
+        promptCustomise(player, false);
+    }
+
+    /** Writes a validated choice without auto-prompting the next layer (used by {@link #chooseFromGui}). */
+    private static boolean applyChoiceWithoutPrompt(ServerPlayer player, ClassRegistry.Layer layer,
+                                                    ResourceLocation classId) {
+        Map<String, String> chosen = chosen(player);
+        boolean allowed = ClassRegistry.INSTANCE.available(layer, chosen).stream()
+            .anyMatch(def -> def.id().equals(classId));
+        if (!allowed) {
+            YggdrasilOrigins.LOGGER.warn("{} tried to pick unavailable class {} in layer {}",
+                player.getGameProfile().getName(), classId, layer.id());
+            return false;
+        }
+
+        chosen.put(layer.id().toString(), classId.toString());
+        for (ClassRegistry.Layer other : ClassRegistry.INSTANCE.layers()) {
+            String current = chosen.get(other.id().toString());
+            if (current == null || other.id().equals(layer.id())) continue;
+            ResourceLocation currentId = ResourceLocation.tryParse(current);
+            List<ClassRegistry.Def> options = ClassRegistry.INSTANCE.available(other, chosen);
+            boolean stillAllowed = currentId != null
+                && options.stream().anyMatch(def -> def.id().equals(currentId));
+            if (!stillAllowed) {
+                chosen.remove(other.id().toString());
+                continue;
+            }
+            boolean holdsDefault = currentId != null
+                && other.defaultId().map(id -> id.equals(currentId)).orElse(false);
+            if (holdsDefault && other.order() > layer.order() && options.size() > 1) {
+                chosen.remove(other.id().toString());
+            }
+        }
+
+        player.setAttached(CHOSEN, Map.copyOf(chosen));
+        org.origins_yggdrasil.yggdrasil_origins.visual.StyleManager.onOriginChanged(player);
+        apply(player);
+        syncNow(player);
+        grantGrace(player);
+        return true;
+    }
+
+    /** Steps back from onboarding Customisation to the last layer that offers a real choice. */
+    public static void backFromCustomise(ServerPlayer player) {
+        List<ClassRegistry.Layer> layers = ClassRegistry.INSTANCE.layers();
+        if (layers.isEmpty()) return;
+        Map<String, String> current = chosen(player);
+        ClassRegistry.Layer target = layers.get(0);
+        for (int i = layers.size() - 1; i >= 0; i--) {
+            ClassRegistry.Layer candidate = layers.get(i);
+            List<ClassRegistry.Def> options = ClassRegistry.INSTANCE.available(candidate, current);
+            if (options.size() > 1) {
+                target = candidate;
+                break;
+            }
+        }
+        reopenLayer(player, target.id());
+    }
+
+    /** Re-opens a specific layer in the picker without clearing the player's saved choices. */
+    private static void reopenLayer(ServerPlayer player, ResourceLocation layerId) {
+        Optional<ClassRegistry.Layer> layer = ClassRegistry.INSTANCE.layer(layerId);
+        if (layer.isEmpty()) return;
+        if (ClassRegistry.INSTANCE.available(layer.get(), chosen(player)).isEmpty()) return;
+        syncNow(player);
+        if (canTalk(player, YggPackets.Open.TYPE)) {
+            ServerPlayNetworking.send(player, new YggPackets.Open(layer.get().id().toString()));
+        }
     }
 
     /** "Back": clears this layer and the previous one so the player re-picks the previous. */
@@ -370,14 +500,6 @@ public final class ClassManager {
     }
 
     /**
-     * Pushes the player's attributes to their own client straight away.
-     * <p>
-     * The server is authoritative, so a reload already changes how much damage a player takes -
-     * but their health bar and armour icons would keep showing the old numbers until something
-     * else happened to mark the attributes dirty. After an edit that is exactly the moment an
-     * admin looks at the screen to check whether it worked.
-     */
-    /**
      * A short ward right after picking an origin or respawning.
      * <p>
      * A racial curse starts the instant the origin does. Choose undead at noon, or respawn into
@@ -394,6 +516,14 @@ public final class ClassManager {
             ward, seconds * 20, 0, false, false, true));
     }
 
+    /**
+     * Pushes the player's attributes to their own client straight away.
+     * <p>
+     * The server is authoritative, so a reload already changes how much damage a player takes -
+     * but their health bar and armour icons would keep showing the old numbers until something
+     * else happened to mark the attributes dirty. After an edit that is exactly the moment an
+     * admin looks at the screen to check whether it worked.
+     */
     public static void pushAttributes(ServerPlayer player) {
         if (player.connection == null) return;
         var syncable = player.getAttributes().getSyncableAttributes();
@@ -432,7 +562,6 @@ public final class ClassManager {
         org.origins_yggdrasil.yggdrasil_origins.power.HudSync.send(player);
     }
 
-    /** The first required layer without a choice - that is where the player is sent. */
     /**
      * A layer left with a single option that is also the default ("no path") carries no
      * choice - we set it ourselves so the player does not press a button on a one-row screen.
@@ -451,6 +580,7 @@ public final class ClassManager {
         }
     }
 
+    /** The first required layer without a choice - that is where the player is sent. */
     public static Optional<ClassRegistry.Layer> pending(ServerPlayer player) {
         Map<String, String> chosen = chosen(player);
         for (ClassRegistry.Layer layer : ClassRegistry.INSTANCE.layers()) {

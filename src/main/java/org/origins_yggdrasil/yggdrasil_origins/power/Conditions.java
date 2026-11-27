@@ -89,6 +89,10 @@ public final class Conditions {
                 Compare compare = Compare.of(json);
                 return player -> compare.test(player.getHealth());
             }
+            case "max_health": {
+                Compare compare = Compare.of(json);
+                return player -> compare.test(player.getMaxHealth());
+            }
             case "fall_distance": {
                 Compare compare = Compare.of(json);
                 return player -> compare.test(player.fallDistance);
@@ -325,6 +329,10 @@ public final class Conditions {
             case "health": {
                 Compare compare = Compare.of(json);
                 return entity -> compare.test(entity.getHealth());
+            }
+            case "max_health": {
+                Compare compare = Compare.of(json);
+                return entity -> compare.test(entity.getMaxHealth());
             }
             case "on_fire":
                 return LivingEntity::isOnFire;

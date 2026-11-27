@@ -67,7 +67,8 @@ public final class PowerEngine {
     private record Notice(double multiplier) implements B { }
 
     /** Reaction to a hit taken: an action on self or on the attacker. */
-    private record WhenHit(Predicate<DamageSource> damage, Predicate<ServerPlayer> self, int cooldown,
+    private record WhenHit(Predicate<DamageSource> damage, Predicate<ServerPlayer> self,
+                           Predicate<LivingEntity> target, int cooldown,
                            Actions.Action action, boolean toAttacker) implements B { }
 
     /** Reaction to a hit dealt: an action on the target. */
@@ -381,11 +382,14 @@ public final class PowerEngine {
                 boolean toAttacker = type.equals("attacker_action_when_hit");
                 Predicate<DamageSource> damage = DamageConditions.parse(json.get("damage_condition"));
                 if (damage == null) return null;
+                Predicate<LivingEntity> target = json.has("target_condition")
+                    ? Conditions.living(json.get("target_condition")) : null;
+                if (json.has("target_condition") && target == null) return null;
                 Actions.Action action = Actions.parse(
                     json.has("entity_action") ? json.get("entity_action") : json.get("bientity_action"));
                 if (action == null) return null;
                 int cooldown = json.has("cooldown") ? json.get("cooldown").getAsInt() : 0;
-                return List.of(new WhenHit(damage, cond, cooldown, action, toAttacker));
+                return List.of(new WhenHit(damage, cond, target, cooldown, action, toAttacker));
             }
             case "target_action_on_hit": {
                 Predicate<LivingEntity> target = Conditions.living(json.get("target_condition"));
@@ -1079,10 +1083,12 @@ public final class PowerEngine {
                 if (!hit.damage().test(source)) continue;
                 if (hit.self() != null && !hit.self().test(player)) continue;
                 if (hit.toAttacker() && attacker == null) continue;
+                LivingEntity recipient = hit.toAttacker() ? attacker : player;
+                if (hit.target() != null && !hit.target().test(recipient)) continue;
                 if (rateLimited(player, id, hit.cooldown())) continue;
                 actionsRun++;
                 try {
-                    hit.action().accept(player, hit.toAttacker() ? attacker : player);
+                    hit.action().accept(player, recipient);
                 } catch (Exception | LinkageError failed) {
                     breakPower(id, failed);
                 }

@@ -12,6 +12,7 @@ import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.item.ArmorItem;
 import org.origins_yggdrasil.yggdrasil_origins.client.ClientVisuals;
+import org.origins_yggdrasil.yggdrasil_origins.visual.CosmeticSlot;
 import org.origins_yggdrasil.yggdrasil_origins.visual.VisualPart;
 import org.origins_yggdrasil.yggdrasil_origins.visual.VisualProfile;
 import org.origins_yggdrasil.yggdrasil_origins.visual.VisualStyle;
@@ -47,20 +48,23 @@ public final class FirstPersonParts {
         if (player.isInvisible()) return;
         VisualProfile profile = ClientVisuals.of(player.getUUID());
         VisualStyle style = ClientVisuals.styleOf(player.getUUID());
-        CustomVisualModels.CustomPart equippedSkin = (!ClientVisuals.hasLocalPreview() && style.hasSkin())
-            ? CustomVisualModels.INSTANCE.get(style.skin()) : null;
-        if (profile.parts().isEmpty() && profile.customParts().isEmpty() && equippedSkin == null) return;
+        boolean left = side == HumanoidArm.LEFT;
+        CosmeticSlot armSlot = left ? CosmeticSlot.LEFT_ARM : CosmeticSlot.RIGHT_ARM;
+        String armSkinId = style.slotSkin(armSlot);
+        CustomVisualModels.CustomPart armSkin = (!ClientVisuals.hasLocalPreview() && !armSkinId.isEmpty())
+            ? CustomVisualModels.INSTANCE.get(armSkinId) : null;
+        if (armSkin != null && !armSkin.hasSlot(armSlot)) armSkin = null;
+        if (profile.parts().isEmpty() && profile.customParts().isEmpty() && armSkin == null) return;
         boolean chest = player.getItemBySlot(EquipmentSlot.CHEST).getItem() instanceof ArmorItem;
         int overlay = net.minecraft.client.renderer.entity.LivingEntityRenderer.getOverlayCoords(player, 0.0F);
-        boolean left = side == HumanoidArm.LEFT;
         ModelPart arm = left ? model.leftArm : model.rightArm;
         int tint = VisualPartsLayer.soften(profile.tint());
 
-        if (equippedSkin != null && equippedSkin.hasArmGroup()) {
+        if (armSkin != null) {
             pose.pushPose();
             arm.translateAndRotate(pose);
             CustomVisualModels.applyArmFit(pose, left, VisualPartsLayer.slimArms(player), false);
-            CustomVisualModels.renderArmFirstPerson(equippedSkin, pose, buffers, light, overlay,
+            CustomVisualModels.renderArmFirstPerson(armSkin, pose, buffers, light, overlay,
                 profile.tint(), player, left, chest);
             pose.popPose();
         }
@@ -76,7 +80,7 @@ public final class FirstPersonParts {
             pose.popPose();
         }
 
-        if (equippedSkin != null) return;
+        if (armSkin != null) return;
 
         for (VisualPart part : profile.parts()) {
             if (part.anchor() != VisualPart.Anchor.ARM) continue;

@@ -14,6 +14,7 @@ import net.minecraft.util.Mth;
 import org.lwjgl.glfw.GLFW;
 import org.origins_yggdrasil.yggdrasil_origins.YggdrasilOrigins;
 import org.origins_yggdrasil.yggdrasil_origins.client.ClientClasses;
+import org.origins_yggdrasil.yggdrasil_origins.client.ClientHud;
 import org.origins_yggdrasil.yggdrasil_origins.client.ClientVisuals;
 import org.origins_yggdrasil.yggdrasil_origins.client.VisualToggle;
 import org.origins_yggdrasil.yggdrasil_origins.net.YggPackets;
@@ -150,6 +151,8 @@ public class ClassSelectScreen extends Screen {
         }
     }
     private final List<MiniHit> portraitHits = new ArrayList<>();
+    private int hoveredPortraitBtn = 0;
+    private MiniHit emptyResetHit;
 
     public ClassSelectScreen(ClientClasses.LayerInfo layer) {
         this(layer, layer.title(), Mode.PICKER);
@@ -224,8 +227,20 @@ public class ClassSelectScreen extends Screen {
         if (previous != null) {
             int at = shown.indexOf(previous);
             if (at >= 0) picked = at;
+        } else if (mode == Mode.PICKER) {
+            // Pre-select the player's currently chosen origin/path when reopening /ygg gui or stepping back.
+            var current = ClientClasses.chosen(layer.id());
+            if (current.isPresent()) {
+                for (int i = 0; i < shown.size(); i++) {
+                    if (shown.get(i).id().equals(current.get())) {
+                        picked = i;
+                        break;
+                    }
+                }
+            }
         }
-        listScrollTarget = 0;
+        int visible = visibleRows();
+        listScrollTarget = Mth.clamp(picked - visible / 2, 0, Math.max(0, shown.size() - visible));
         detailScrollTarget = 0;
         selectedAt = Util.getMillis();
         updateButtons();
@@ -587,6 +602,7 @@ public class ClassSelectScreen extends Screen {
         layer = next;
         waiting = false;
         closingAt = 0L;
+        shown.clear();
         picked = 0;
         impactFilter = -1;
         if (search != null) search.setValue("");
@@ -789,7 +805,7 @@ public class ClassSelectScreen extends Screen {
         panel(graphics, listX - slide, listY, listW, listH, in);
         renderList(graphics, -slide, in);
         panel(graphics, detailX + slide, detailY, detailW, detailH, in);
-        renderDetails(graphics, slide, in);
+        renderDetails(graphics, slide, in, mouseX, mouseY);
 
         if (portraitW > 0) {
             panel(graphics, portraitX + slide, portraitY, portraitW, portraitH, in);
@@ -804,7 +820,21 @@ public class ClassSelectScreen extends Screen {
             : "gui.yggdrasil_origins.picker.hint");
         graphics.drawString(font, hint, MARGIN + 2, dividerY - 12, withAlpha(RGB_DIM, 0.75f * in), false);
 
+        if (hoveredPortraitBtn > 0) {
+            Component tip = portraitBtnTooltip(hoveredPortraitBtn);
+            if (tip != null) graphics.renderTooltip(font, tip, mouseX, mouseY);
+        }
+
         finishClosing(graphics);
+    }
+
+    private Component portraitBtnTooltip(int id) {
+        return switch (id) {
+            case 2 -> Component.translatable("gui.yggdrasil_origins.customise.studio.pause");
+            case 4 -> Component.translatable("gui.yggdrasil_origins.customise.studio.pose");
+            case 5 -> Component.translatable("gui.yggdrasil_origins.customise.studio.flip");
+            default -> null;
+        };
     }
 
     private void renderStepPills(GuiGraphics graphics, List<ClientClasses.LayerInfo> all, float in) {
@@ -875,6 +905,7 @@ public class ClassSelectScreen extends Screen {
     /** Interactive 3D portrait studio with ambient halo, pedestal shadow, zoom and pose buttons. */
     private void renderPortrait(GuiGraphics graphics, int dx, float in, int mouseX, int mouseY) {
         portraitHits.clear();
+        hoveredPortraitBtn = 0;
         ClientClasses.ClassInfo info = selected();
         var player = portraitStand();
         if (info == null || player == null) return;
@@ -887,7 +918,24 @@ public class ClassSelectScreen extends Screen {
         int stageBottom = y1 - controlsH;
 
         var profile = previewProfile(info);
-        int auraRgb = profile.tint() == 0xFFFFFF ? RGB_ACCENT2 : profile.tint();
+        var wornStyle = (mode == Mode.MINE && minecraft != null && minecraft.player != null)
+            ? ClientVisuals.styleOf(minecraft.player.getUUID())
+            : null;
+        boolean wearingLegendary = false;
+        if (wornStyle != null && wornStyle.hasSkin()) {
+            for (var slot : org.origins_yggdrasil.yggdrasil_origins.visual.CosmeticSlot.values()) {
+                String sid = wornStyle.slotSkin(slot);
+                if (!sid.isEmpty() && org.origins_yggdrasil.yggdrasil_origins.visual.SkinCatalog.byId(sid)
+                        .map(org.origins_yggdrasil.yggdrasil_origins.visual.SkinCatalog.Entry::isLegendary)
+                        .orElse(false)) {
+                    wearingLegendary = true;
+                    break;
+                }
+            }
+        }
+        int auraRgb = wearingLegendary
+            ? org.origins_yggdrasil.yggdrasil_origins.visual.SkinCatalog.Rarity.LEGENDARY.rgb()
+            : (profile.tint() == 0xFFFFFF ? RGB_ACCENT2 : profile.tint());
 
         int centerX = (x0 + x1) / 2;
         int bottomY = y0 + (int) ((stageBottom - y0) * 0.86f);
@@ -895,15 +943,15 @@ public class ClassSelectScreen extends Screen {
         int size = Math.max(12, Math.round(baseSize * portraitZoom * (1f - 0.12f * portraitPop * portraitPop)));
 
         graphics.enableScissor(x0, y0, x1, stageBottom);
-        // Layered ambient studio glow tinted softly with the origin's signature hue
-        graphics.fill(x0, y0, x1, stageBottom, withAlpha(auraRgb, 0.045f * in));
+        // Layered ambient studio glow tinted softly with the origin's signature hue (or Legendary gold)
+        graphics.fill(x0, y0, x1, stageBottom, withAlpha(auraRgb, (wearingLegendary ? 0.065f : 0.045f) * in));
         for (int ring = 4; ring >= 1; ring--) {
             int halfW = Math.round(size * (0.28f + ring * 0.18f));
             int halfH = Math.round(size * (0.45f + ring * 0.24f));
             int cy = bottomY - Math.round(size * 0.95f);
             rounded(graphics, Math.max(x0 + 2, centerX - halfW), Math.max(y0 + 2, cy - halfH),
                 Math.min(x1 - 2, centerX + halfW), Math.min(stageBottom - 2, cy + halfH),
-                withAlpha(auraRgb, 0.032f * in));
+                withAlpha(auraRgb, (wearingLegendary ? 0.042f : 0.032f) * in));
         }
         // Grounded pedestal shadow under feet
         for (int step = 0; step < 3; step++) {
@@ -913,10 +961,12 @@ public class ClassSelectScreen extends Screen {
         }
 
         ClientVisuals.preview(profile);
+        if (wornStyle != null) ClientVisuals.previewStyle(wornStyle);
         try {
             PreviewStudio.renderEntity(graphics, centerX, bottomY, size, portraitSpin, portraitPitch, player);
         } finally {
             ClientVisuals.preview(null);
+            if (wornStyle != null) ClientVisuals.previewStyle(null);
         }
 
         // Subtle height/size badge in top-right when non-vanilla proportions
@@ -929,22 +979,32 @@ public class ClassSelectScreen extends Screen {
         }
         graphics.disableScissor();
 
-        // Compact interactive studio controls: < | pause/play | > | pose
+        // Compact interactive studio controls: < | pause/play | > | flip | pose
         int cy = stageBottom + 1;
         int btnH = 15;
+        boolean showFlip = (x1 - x0) >= 106;
+        int btnW = showFlip && (x1 - x0) < 126 ? 14 : 16;
+        int iconCount = showFlip ? 4 : 3;
+        int iconsW = iconCount * btnW + (iconCount - 1) * 2;
         String poseText = Component.translatable(PreviewStudio.poseTranslationKey(portraitPose)).getString();
-        int poseW = Math.min(x1 - x0 - 56, Math.max(30, font.width(poseText) + 10));
-        int groupW = 16 + 2 + 16 + 2 + 16 + 4 + poseW;
+        int poseW = Math.min(x1 - x0 - iconsW - 4, Math.max(26, font.width(poseText) + 8));
+        boolean showPose = poseW >= 24;
+        int groupW = iconsW + (showPose ? 3 + poseW : 0);
         int cx = centerX - groupW / 2;
 
-        drawMiniIconControl(graphics, cx, cy, 16, btnH, GuiIcons::arrowLeft, 1, false, in, mouseX, mouseY);
-        cx += 18;
-        drawMiniIconControl(graphics, cx, cy, 16, btnH,
+        drawMiniIconControl(graphics, cx, cy, btnW, btnH, GuiIcons::arrowLeft, 1, false, in, mouseX, mouseY);
+        cx += btnW + 2;
+        drawMiniIconControl(graphics, cx, cy, btnW, btnH,
             portraitPaused ? GuiIcons::play : GuiIcons::pause, 2, portraitPaused, in, mouseX, mouseY);
-        cx += 18;
-        drawMiniIconControl(graphics, cx, cy, 16, btnH, GuiIcons::arrowRight, 3, false, in, mouseX, mouseY);
-        cx += 20;
-        if (poseW >= 24) {
+        cx += btnW + 2;
+        drawMiniIconControl(graphics, cx, cy, btnW, btnH, GuiIcons::arrowRight, 3, false, in, mouseX, mouseY);
+        cx += btnW + 2;
+        if (showFlip) {
+            drawMiniIconControl(graphics, cx, cy, btnW, btnH, GuiIcons::flipView, 5, false, in, mouseX, mouseY);
+            cx += btnW + 2;
+        }
+        cx += 1;
+        if (showPose) {
             String trimmedPose = font.width(poseText) > poseW - 4
                 ? font.plainSubstrByWidth(poseText, Math.max(8, poseW - 8)) + "…" : poseText;
             drawMiniControl(graphics, cx, cy, poseW, btnH, trimmedPose, 4, portraitPose != 0, in, mouseX, mouseY);
@@ -964,6 +1024,7 @@ public class ClassSelectScreen extends Screen {
         MiniHit hit = new MiniHit(x, y, w, h, id);
         portraitHits.add(hit);
         boolean over = hit.contains(mouseX, mouseY);
+        if (over) hoveredPortraitBtn = id;
         int accent = active ? RGB_ACCENT : RGB_ACCENT2;
         rounded(graphics, x, y, x + w, y + h,
             withAlpha(over || active ? accent : RGB_CARD, (over ? 0.24f : active ? 0.16f : 0.85f) * in));
@@ -978,6 +1039,7 @@ public class ClassSelectScreen extends Screen {
         MiniHit hit = new MiniHit(x, y, w, h, id);
         portraitHits.add(hit);
         boolean over = hit.contains(mouseX, mouseY);
+        if (over) hoveredPortraitBtn = id;
         int accent = active ? RGB_ACCENT : RGB_ACCENT2;
         rounded(graphics, x, y, x + w, y + h,
             withAlpha(over || active ? accent : RGB_CARD, (over ? 0.24f : active ? 0.16f : 0.85f) * in));
@@ -999,6 +1061,8 @@ public class ClassSelectScreen extends Screen {
         int x1 = listX + dx + listW - PAD - (scrolls ? SCROLL_W + SCROLL_GAP : 0);
 
         long sinceList = Util.getMillis() - listChangedAt;
+        ResourceLocation currentChosenId = mode != Mode.MINE
+            ? ClientClasses.chosen(layer.id()).orElse(null) : null;
         graphics.enableScissor(x0, top, x1, bottom);
         for (int index = 0; index < shown.size(); index++) {
             int rowY = (int) (top + index * ROW - listScroll);
@@ -1009,6 +1073,7 @@ public class ClassSelectScreen extends Screen {
             ClientClasses.ClassInfo info = shown.get(index);
             boolean isPicked = index == picked;
             boolean isHovered = index == hovered;
+            boolean isCurrent = currentChosenId != null && currentChosenId.equals(info.id());
             int rowBottom = rowY + ROW - 3;
             int tint = IMPACT_TINTS[Mth.clamp(info.impact(), 0, 3)];
 
@@ -1025,7 +1090,7 @@ public class ClassSelectScreen extends Screen {
             int slotSize = 23;
             rounded(graphics, slotX, slotY, slotX + slotSize, slotY + slotSize, withAlpha(0x090B12, 0.55f * rowIn));
             frame(graphics, slotX, slotY, slotX + slotSize, slotY + slotSize,
-                withAlpha(isPicked ? RGB_ACCENT : tint, (isPicked ? 0.72f : 0.35f) * rowIn));
+                withAlpha(isPicked ? RGB_ACCENT : (isCurrent ? RGB_GAIN : tint), (isPicked ? 0.72f : isCurrent ? 0.65f : 0.35f) * rowIn));
             float hoverLift = isHovered && !isPicked ? hoverAlpha * 1.5f : 0f;
             float scale = isPicked
                 ? 1.12f + Mth.sin((Util.getMillis() % 2400L) / 2400f * (float) Math.PI * 2f) * 0.04f
@@ -1040,12 +1105,19 @@ public class ClassSelectScreen extends Screen {
 
             int iconSize = 18;
             int iconX = x1 - 4 - iconSize;
+            int rightLimitX = iconX - 4;
+            if (isCurrent) {
+                int checkX = (info.impact() > 0 ? iconX - 13 : x1 - 15);
+                int checkY = rowY + (ROW - 3 - 11) / 2;
+                GuiIcons.check(graphics, checkX, checkY, withAlpha(RGB_GAIN, rowIn));
+                rightLimitX = checkX - 3;
+            }
             int nameX = slotX + slotSize + 6;
-            int nameMax = Math.max(10, iconX - 5 - nameX);
+            int nameMax = Math.max(10, rightLimitX - nameX);
             String name = info.name().getString();
             if (font.width(name) > nameMax) name = font.plainSubstrByWidth(name, nameMax - 6) + "…";
             graphics.drawString(font, name, nameX + (int) hoverLift, rowY + 11,
-                withAlpha(isPicked ? RGB_ACCENT : RGB_TEXT, rowIn), false);
+                withAlpha(isPicked ? RGB_ACCENT : (isCurrent ? RGB_GAIN : RGB_TEXT), rowIn), false);
             drawImpact(graphics, info.impact(), iconX, rowY + (ROW - 3 - iconSize) / 2, iconSize,
                 (isPicked ? 1f : 0.86f) * rowIn);
         }
@@ -1091,18 +1163,19 @@ public class ClassSelectScreen extends Screen {
     }
 
     private record Row(Component text, FormattedCharSequence seq, boolean impact, int rgb, int height,
-                       FormattedCharSequence tail, int tailX, int tailRgb, int indent, int senseBadge) {
+                       FormattedCharSequence tail, int tailX, int tailRgb, int indent, int senseBadge,
+                       boolean activeNow) {
         Row(Component text, FormattedCharSequence seq, boolean impact, int rgb, int height) {
-            this(text, seq, impact, rgb, height, null, 0, 0, 0, Integer.MIN_VALUE);
+            this(text, seq, impact, rgb, height, null, 0, 0, 0, Integer.MIN_VALUE, false);
         }
 
         Row(Component text, FormattedCharSequence seq, boolean impact, int rgb, int height,
             FormattedCharSequence tail, int tailX, int tailRgb, int indent) {
-            this(text, seq, impact, rgb, height, tail, tailX, tailRgb, indent, Integer.MIN_VALUE);
+            this(text, seq, impact, rgb, height, tail, tailX, tailRgb, indent, Integer.MIN_VALUE, false);
         }
     }
 
-    private record CardSpan(int startY, int endY, int rgb) { }
+    private record CardSpan(int startY, int endY, int rgb, boolean activeNow) { }
 
     /** The flavour colour: the ability's own hue, pulled most of the way into the panel. */
     private static int muted(int rgb) {
@@ -1150,7 +1223,8 @@ public class ClassSelectScreen extends Screen {
         }
     }
 
-    private void renderDetails(GuiGraphics graphics, int dx, float in) {
+    private void renderDetails(GuiGraphics graphics, int dx, float in, int mouseX, int mouseY) {
+        emptyResetHit = null;
         ClientClasses.ClassInfo info = selected();
         int top = detailY + PAD;
         int bottom = detailY + detailH - PAD;
@@ -1161,10 +1235,31 @@ public class ClassSelectScreen extends Screen {
         float fade = detailsFade() * in;
 
         if (info == null) {
-            graphics.drawString(font, Component.translatable("gui.yggdrasil_origins.picker.empty"),
-                innerX, top + 4, withAlpha(RGB_DIM, in), false);
+            Component empty = Component.translatable("gui.yggdrasil_origins.picker.empty");
+            int cy = top + Math.max(20, (bottom - top) / 2 - 16);
+            graphics.drawString(font, empty, x0 + Math.max(6, (x1 - x0 - font.width(empty)) / 2),
+                cy, withAlpha(RGB_DIM, in), false);
+            boolean canReset = hasSearchAndFilters()
+                && (impactFilter > 0 || (search != null && !search.getValue().isEmpty()));
+            if (canReset) {
+                String lbl = Component.translatable("gui.yggdrasil_origins.customise.filter.reset").getString();
+                int rw = font.width(lbl) + 16;
+                int rx = x0 + Math.max(6, (x1 - x0 - rw) / 2);
+                int ry = cy + 16;
+                emptyResetHit = new MiniHit(rx, ry, rw, 18, 99);
+                boolean over = emptyResetHit.contains(mouseX, mouseY);
+                rounded(graphics, rx, ry, rx + rw, ry + 18,
+                    withAlpha(RGB_ACCENT2, (over ? 0.26f : 0.14f) * in));
+                frame(graphics, rx, ry, rx + rw, ry + 18,
+                    withAlpha(RGB_ACCENT2, (over ? 0.95f : 0.65f) * in));
+                graphics.drawString(font, lbl, rx + (rw - font.width(lbl)) / 2, ry + 5,
+                    withAlpha(over ? RGB_TEXT : RGB_ACCENT2, in), false);
+            }
             return;
         }
+
+        boolean isCurrentChosen = mode != Mode.MINE
+            && ClientClasses.chosen(layer.id()).map(id -> id.equals(info.id())).orElse(false);
 
         int gains = 0, costs = 0, mixed = 0;
         for (ClientClasses.PowerInfo p : info.powers()) {
@@ -1207,10 +1302,11 @@ public class ClassSelectScreen extends Screen {
         int cardPadX = 6;
         for (ClientClasses.PowerInfo power : ordered) {
             int rgb = senseColour(power.sense());
+            boolean activeNow = mode == Mode.MINE && ClientHud.isMarkActive(power.id());
             int cardTop = cursorY;
             rows.add(new Row(null, null, false, 0, 4));
             cursorY += 4;
-            rows.add(new Row(power.name(), null, false, rgb, 12, null, 0, 0, cardPadX + 12, power.sense()));
+            rows.add(new Row(power.name(), null, false, rgb, 12, null, 0, 0, cardPadX + 12, power.sense(), activeNow));
             cursorY += 12;
 
             String text = power.description().getString();
@@ -1242,7 +1338,7 @@ public class ClassSelectScreen extends Screen {
             }
             rows.add(new Row(null, null, false, 0, 4));
             cursorY += 4;
-            cards.add(new CardSpan(cardTop, cursorY, rgb));
+            cards.add(new CardSpan(cardTop, cursorY, rgb, activeNow));
             rows.add(new Row(null, null, false, 0, 4));
             cursorY += 4;
         }
@@ -1277,14 +1373,17 @@ public class ClassSelectScreen extends Screen {
         }
 
         // Draw subtle tinted ability cards behind ability text
+        float activePulse = 0.60f + 0.40f * Mth.sin((Util.getMillis() % 1800L) / 1800f * (float) Math.PI * 2f);
         for (CardSpan card : cards) {
             int cy0 = (int) (top + card.startY() - detailScroll);
             int cy1 = (int) (top + card.endY() - detailScroll);
             if (cy1 <= top || cy0 >= bottom) continue;
             rounded(graphics, x0 + 2, cy0, x1 - 2, cy1, withAlpha(RGB_CARD, 0.78f * fade));
-            graphics.fill(x0 + 3, cy0 + 1, x1 - 3, cy1 - 1, withAlpha(card.rgb(), 0.05f * fade));
-            frame(graphics, x0 + 2, cy0, x1 - 2, cy1, withAlpha(card.rgb(), 0.28f * fade));
-            graphics.fill(x0 + 2, cy0 + 2, x0 + 4, cy1 - 2, withAlpha(card.rgb(), 0.88f * fade));
+            graphics.fill(x0 + 3, cy0 + 1, x1 - 3, cy1 - 1,
+                withAlpha(card.rgb(), (card.activeNow() ? 0.11f : 0.05f) * fade));
+            frame(graphics, x0 + 2, cy0, x1 - 2, cy1,
+                withAlpha(card.rgb(), (card.activeNow() ? 0.48f + 0.30f * activePulse : 0.28f) * fade));
+            graphics.fill(x0 + 2, cy0 + 2, x0 + 4, cy1 - 2, withAlpha(card.rgb(), 0.92f * fade));
         }
 
         int y = (int) (top - detailScroll);
@@ -1335,8 +1434,22 @@ public class ClassSelectScreen extends Screen {
                         titlePose.scale(1.15f, 1.15f, 1f);
                         graphics.drawString(font, row.text(), 0, 0, withAlpha(row.rgb(), alpha), true);
                         titlePose.popPose();
+                        if (isCurrentChosen) {
+                            String curText = "✓ " + Component.translatable("gui.yggdrasil_origins.picker.current_badge").getString();
+                            int titleEnd = rx + Math.round(font.width(row.text()) * 1.15f) + 6;
+                            if (x1 - 4 - (font.width(curText) + 8) > titleEnd) {
+                                drawStatChip(graphics, x1 - 4, y, curText, RGB_GAIN, alpha);
+                            }
+                        }
                     } else {
                         graphics.drawString(font, row.text(), rx, y, withAlpha(row.rgb(), alpha), false);
+                        if (row.activeNow()) {
+                            String liveText = Component.translatable("gui.yggdrasil_origins.picker.power_active").getString();
+                            int nameEnd = rx + font.width(row.text()) + 6;
+                            if (x1 - 6 - (font.width(liveText) + 8) > nameEnd) {
+                                drawStatChip(graphics, x1 - 6, y - 2, liveText, row.rgb(), alpha * (0.78f + 0.22f * activePulse));
+                            }
+                        }
                     }
                 } else if (row.seq() != null) {
                     graphics.drawString(font, row.seq(), rx, y, withAlpha(row.rgb(), alpha), false);
@@ -1391,9 +1504,18 @@ public class ClassSelectScreen extends Screen {
             portraitPose = 0;
             portraitPaused = false;
             turnedByHandAt = 0L;
+            UiSounds.camera();
             return true;
         }
         if (button == 0) {
+            if (emptyResetHit != null && emptyResetHit.contains(mouseX, mouseY)) {
+                impactFilter = -1;
+                updateFilterButtons();
+                if (search != null) search.setValue("");
+                applyFilter();
+                UiSounds.resetSlot();
+                return true;
+            }
             // Portrait mini studio buttons
             for (MiniHit hit : portraitHits) {
                 if (hit.contains(mouseX, mouseY)) {
@@ -1402,8 +1524,10 @@ public class ClassSelectScreen extends Screen {
                         case 2 -> portraitPaused = !portraitPaused;
                         case 3 -> { portraitSpin = (portraitSpin + 30f) % 360f; turnedByHandAt = Util.getMillis(); }
                         case 4 -> portraitPose = (portraitPose + 1) % 4;
+                        case 5 -> { portraitSpin = (portraitSpin + 180f) % 360f; turnedByHandAt = Util.getMillis(); }
                         default -> { }
                     }
+                    UiSounds.camera();
                     return true;
                 }
             }
@@ -1432,7 +1556,10 @@ public class ClassSelectScreen extends Screen {
                 select(index);
                 lastClickIndex = index;
                 lastClickTime = now;
-                if (doubleClick) choose();
+                if (doubleClick && mode == Mode.PICKER) {
+                    UiSounds.confirm();
+                    choose();
+                }
                 return true;
             }
         }
@@ -1512,12 +1639,14 @@ public class ClassSelectScreen extends Screen {
             case GLFW.GLFW_KEY_PAGE_UP -> { move(-5); return true; }
             case GLFW.GLFW_KEY_ENTER, GLFW.GLFW_KEY_KP_ENTER -> {
                 if (mode == Mode.PICKER) {
+                    UiSounds.confirm();
                     choose();
                     return true;
                 }
             }
             case GLFW.GLFW_KEY_BACKSPACE -> {
                 if (back != null && (search == null || search.getValue().isEmpty())) {
+                    UiSounds.back();
                     goBack();
                     return true;
                 }
@@ -1525,6 +1654,15 @@ public class ClassSelectScreen extends Screen {
             case GLFW.GLFW_KEY_SPACE -> {
                 if (search == null || !search.isFocused()) {
                     portraitPaused = !portraitPaused;
+                    UiSounds.camera();
+                    return true;
+                }
+            }
+            case GLFW.GLFW_KEY_F -> {
+                if (!hasControlDown() && (search == null || !search.isFocused())) {
+                    portraitSpin = (portraitSpin + 180f) % 360f;
+                    turnedByHandAt = Util.getMillis();
+                    UiSounds.camera();
                     return true;
                 }
             }
@@ -1542,7 +1680,10 @@ public class ClassSelectScreen extends Screen {
     private void select(int index) {
         int previous = picked;
         picked = Mth.clamp(index, 0, Math.max(0, shown.size() - 1));
-        if (picked != previous) portraitPop = 1f;
+        if (picked != previous) {
+            portraitPop = 1f;
+            UiSounds.select();
+        }
         detailScrollTarget = 0;
         detailScroll = 0f;
         selectedAt = Util.getMillis();

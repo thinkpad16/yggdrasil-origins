@@ -81,7 +81,6 @@ public final class YggPackets {
         }
     }
 
-    /** Client -> server: the player choice. */
     /** Client -> server: the look a player settled on, as compact JSON. */
     public record Style(String json) implements CustomPacketPayload {
 

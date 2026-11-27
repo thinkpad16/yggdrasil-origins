@@ -9,6 +9,8 @@ import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.util.RandomSource;
 import org.origins_yggdrasil.yggdrasil_origins.YggdrasilOrigins;
 import org.origins_yggdrasil.yggdrasil_origins.client.ClientVisuals;
+import org.origins_yggdrasil.yggdrasil_origins.visual.CosmeticSlot;
+import org.origins_yggdrasil.yggdrasil_origins.visual.SkinCatalog;
 import org.origins_yggdrasil.yggdrasil_origins.visual.VisualPart;
 import org.origins_yggdrasil.yggdrasil_origins.visual.VisualProfile;
 import org.origins_yggdrasil.yggdrasil_origins.visual.VisualStyle;
@@ -52,34 +54,34 @@ public final class AmbientParticles {
 
             VisualProfile profile = ClientVisuals.of(player.getUUID());
             VisualStyle style = ClientVisuals.styleOf(player.getUUID());
-            CustomVisualModels.CustomPart equippedSkin = (!ClientVisuals.hasLocalPreview() && style.hasSkin())
-                ? CustomVisualModels.INSTANCE.get(style.skin()) : null;
-            if (profile.parts().isEmpty() && profile.customParts().isEmpty() && equippedSkin == null) continue;
+            boolean allowCustom = !ClientVisuals.hasLocalPreview();
+            CustomVisualModels.CustomPart headSkin     = resolveSlot(allowCustom, style.headSkin(),     CosmeticSlot.HEAD);
+            CustomVisualModels.CustomPart torsoSkin    = resolveSlot(allowCustom, style.torsoSkin(),    CosmeticSlot.TORSO);
+            CustomVisualModels.CustomPart backSkin     = resolveSlot(allowCustom, style.backSkin(),     CosmeticSlot.BACK);
+            CustomVisualModels.CustomPart rightArmSkin = resolveSlot(allowCustom, style.rightArmSkin(), CosmeticSlot.RIGHT_ARM);
+            CustomVisualModels.CustomPart leftArmSkin  = resolveSlot(allowCustom, style.leftArmSkin(),  CosmeticSlot.LEFT_ARM);
+            if (profile.parts().isEmpty() && profile.customParts().isEmpty()
+                && headSkin == null && torsoSkin == null && backSkin == null
+                && rightArmSkin == null && leftArmSkin == null) continue;
 
             RandomSource rng = player.getRandom();
             double h = player.getBbHeight();
 
-            if (equippedSkin != null) {
-                if ((equippedSkin.glow() || equippedSkin.fullBright()) && rng.nextInt(14) == 0) {
-                    ParticleOptions type = skinParticle(style.skin(), rng);
-                    double yOff;
-                    if (equippedSkin.hasHeadGroup() && !equippedSkin.hasBodyGroup() && !equippedSkin.hasArmGroup()) {
-                        yOff = 0.92;
-                    } else if (equippedSkin.hasHeadGroup() && (equippedSkin.hasBodyGroup() || equippedSkin.hasArmGroup())) {
-                        yOff = rng.nextBoolean() ? 0.88 : 0.58;
-                    } else {
-                        yOff = 0.60;
-                    }
-                    spawn(client, type,
-                        player.getX() + (rng.nextDouble() - 0.5) * 0.76,
-                        player.getY() + h * yOff + (rng.nextDouble() - 0.5) * 0.32,
-                        player.getZ() + (rng.nextDouble() - 0.5) * 0.76,
-                        0.0, 0.012, 0.0);
+            emitSlotParticle(client, player, rng, h, headSkin,     style.headSkin(),     0.92, 16);
+            emitSlotParticle(client, player, rng, h, torsoSkin,    style.torsoSkin(),    0.62, 18);
+            emitSlotParticle(client, player, rng, h, backSkin,     style.backSkin(),     0.60, 16);
+            emitSlotParticle(client, player, rng, h, rightArmSkin, style.rightArmSkin(), 0.56, 22);
+            emitSlotParticle(client, player, rng, h, leftArmSkin,  style.leftArmSkin(),  0.56, 22);
+
+            for (VisualPart part : profile.parts()) {
+                if (!VisualPartsLayer.worn(style, profile, part)) continue;
+                if (part.anchor() == VisualPart.Anchor.HEAD && headSkin != null) continue;
+                if (part.anchor() == VisualPart.Anchor.BODY) {
+                    if (part.cosmeticSlot() == CosmeticSlot.TORSO && torsoSkin != null) continue;
+                    if (part.cosmeticSlot() == CosmeticSlot.BACK && backSkin != null) continue;
                 }
-            } else {
-                for (VisualPart part : profile.parts()) {
-                    if (!VisualPartsLayer.worn(style, profile, part)) continue;
-                    switch (part) {
+                if (part.anchor() == VisualPart.Anchor.ARM && rightArmSkin != null && leftArmSkin != null) continue;
+                switch (part) {
                         case EMBERS, FLAME_CROWN -> {
                             if (rng.nextInt(14) == 0) {
                                 spawn(client, rng.nextBoolean() ? ParticleTypes.SMALL_FLAME : ParticleTypes.SMOKE,
@@ -146,7 +148,6 @@ public final class AmbientParticles {
                         default -> { }
                     }
                 }
-            }
 
             for (String customId : profile.customParts()) {
                 CustomVisualModels.CustomPart custom = CustomVisualModels.INSTANCE.get(customId);
@@ -159,6 +160,29 @@ public final class AmbientParticles {
                 }
             }
         }
+    }
+
+    private static CustomVisualModels.CustomPart resolveSlot(boolean allowed, String skinId,
+                                                             CosmeticSlot slot) {
+        if (!allowed || skinId == null || skinId.isEmpty() || slot == null) return null;
+        CustomVisualModels.CustomPart part = CustomVisualModels.INSTANCE.get(skinId);
+        return (part != null && part.hasSlot(slot)) ? part : null;
+    }
+
+    private static void emitSlotParticle(Minecraft client, AbstractClientPlayer player,
+                                         RandomSource rng, double h,
+                                         CustomVisualModels.CustomPart part, String skinId,
+                                         double yOff, int chance) {
+        if (part == null || !(part.glow() || part.fullBright())) return;
+        boolean legendary = SkinCatalog.byId(skinId).map(SkinCatalog.Entry::isLegendary).orElse(false);
+        int effChance = legendary ? Math.max(8, chance - 5) : chance;
+        if (rng.nextInt(effChance) != 0) return;
+        ParticleOptions type = skinParticle(skinId, rng);
+        spawn(client, type,
+            player.getX() + (rng.nextDouble() - 0.5) * 0.76,
+            player.getY() + h * yOff + (rng.nextDouble() - 0.5) * 0.30,
+            player.getZ() + (rng.nextDouble() - 0.5) * 0.76,
+            0.0, 0.012, 0.0);
     }
 
     /** Picks a subtle lore-accurate particle for glowing Blockbench skins based on their origin & theme. */

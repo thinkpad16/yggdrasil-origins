@@ -6,1687 +6,2128 @@
       "origin": "elf",
       "index": 1,
       "slug": "gold_drop",
-      "glow": true
+      "glow": true,
+      "rarity": "common"
     },
     {
       "id": "elf_02_high_gold_cuff",
       "origin": "elf",
       "index": 2,
       "slug": "high_gold_cuff",
-      "glow": true
+      "glow": true,
+      "rarity": "common"
     },
     {
       "id": "elf_03_sylvan_leaf_chain",
       "origin": "elf",
       "index": 3,
       "slug": "sylvan_leaf_chain",
-      "glow": false
+      "glow": false,
+      "rarity": "uncommon"
     },
     {
       "id": "elf_04_ranger_gold_hoops",
       "origin": "elf",
       "index": 4,
       "slug": "ranger_gold_hoops",
-      "glow": false
+      "glow": false,
+      "rarity": "uncommon"
     },
     {
       "id": "elf_05_gold_filigree",
       "origin": "elf",
       "index": 5,
       "slug": "gold_filigree",
-      "glow": true
+      "glow": true,
+      "rarity": "rare"
     },
     {
       "id": "elf_06_moon_silver",
       "origin": "elf",
       "index": 6,
       "slug": "moon_silver",
-      "glow": true
+      "glow": true,
+      "rarity": "rare"
     },
     {
       "id": "elf_07_emerald_vine",
       "origin": "elf",
       "index": 7,
       "slug": "emerald_vine",
-      "glow": true
+      "glow": true,
+      "rarity": "rare"
     },
     {
       "id": "elf_08_venom_jade",
       "origin": "elf",
       "index": 8,
       "slug": "venom_jade",
-      "glow": true
+      "glow": true,
+      "rarity": "rare"
     },
     {
       "id": "elf_09_frost_sapphire",
       "origin": "elf",
       "index": 9,
       "slug": "frost_sapphire",
-      "glow": true
+      "glow": true,
+      "rarity": "epic"
     },
     {
       "id": "elf_10_crimson_ruby",
       "origin": "elf",
       "index": 10,
       "slug": "crimson_ruby",
-      "glow": true
+      "glow": true,
+      "rarity": "epic"
+    },
+    {
+      "id": "elf_11_starleaf_sovereign",
+      "origin": "elf",
+      "index": 11,
+      "slug": "starleaf_sovereign",
+      "glow": true,
+      "rarity": "legendary"
     },
     {
       "id": "angel_01_classic_seraph",
       "origin": "angel",
       "index": 1,
       "slug": "classic_seraph",
-      "glow": true
+      "glow": true,
+      "rarity": "common"
     },
     {
       "id": "angel_02_dawn_archangel",
       "origin": "angel",
       "index": 2,
       "slug": "dawn_archangel",
-      "glow": true
+      "glow": true,
+      "rarity": "common"
     },
     {
       "id": "angel_03_warden_seraphim",
       "origin": "angel",
       "index": 3,
       "slug": "warden_seraphim",
-      "glow": true
+      "glow": true,
+      "rarity": "uncommon"
     },
     {
       "id": "angel_04_vesper_dove",
       "origin": "angel",
       "index": 4,
       "slug": "vesper_dove",
-      "glow": false
+      "glow": false,
+      "rarity": "uncommon"
     },
     {
       "id": "angel_05_radiant_icon",
       "origin": "angel",
       "index": 5,
       "slug": "radiant_icon",
-      "glow": true
+      "glow": true,
+      "rarity": "rare"
     },
     {
       "id": "angel_06_folded_vigil",
       "origin": "angel",
       "index": 6,
       "slug": "folded_vigil",
-      "glow": true
+      "glow": true,
+      "rarity": "rare"
     },
     {
       "id": "angel_07_open_crescent_halo",
       "origin": "angel",
       "index": 7,
       "slug": "open_crescent_halo",
-      "glow": true
+      "glow": true,
+      "rarity": "rare"
     },
     {
       "id": "angel_08_laurel_seraph",
       "origin": "angel",
       "index": 8,
       "slug": "laurel_seraph",
-      "glow": true
+      "glow": true,
+      "rarity": "rare"
     },
     {
       "id": "angel_09_six_wing_compact",
       "origin": "angel",
       "index": 9,
       "slug": "six_wing_compact",
-      "glow": true
+      "glow": true,
+      "rarity": "epic"
     },
     {
       "id": "angel_10_feathered_mantle",
       "origin": "angel",
       "index": 10,
       "slug": "feathered_mantle",
-      "glow": false
+      "glow": false,
+      "rarity": "epic"
+    },
+    {
+      "id": "angel_11_archon_of_dawn",
+      "origin": "angel",
+      "index": 11,
+      "slug": "archon_of_dawn",
+      "glow": true,
+      "rarity": "legendary"
     },
     {
       "id": "aurelite_01_meadow_chamomile",
       "origin": "aurelite",
       "index": 1,
       "slug": "meadow_chamomile",
-      "glow": true
+      "glow": true,
+      "rarity": "common"
     },
     {
       "id": "aurelite_02_marigold_ribbons",
       "origin": "aurelite",
       "index": 2,
       "slug": "marigold_ribbons",
-      "glow": true
+      "glow": true,
+      "rarity": "common"
     },
     {
       "id": "aurelite_03_sunwheat_crown",
       "origin": "aurelite",
       "index": 3,
       "slug": "sunwheat_crown",
-      "glow": true
+      "glow": true,
+      "rarity": "uncommon"
     },
     {
       "id": "aurelite_04_honey_blossom",
       "origin": "aurelite",
       "index": 4,
       "slug": "honey_blossom",
-      "glow": false
+      "glow": false,
+      "rarity": "uncommon"
     },
     {
       "id": "aurelite_05_harvest_berry",
       "origin": "aurelite",
       "index": 5,
       "slug": "harvest_berry",
-      "glow": true
+      "glow": true,
+      "rarity": "rare"
     },
     {
       "id": "aurelite_06_poppy_kalyna",
       "origin": "aurelite",
       "index": 6,
       "slug": "poppy_kalyna",
-      "glow": false
+      "glow": false,
+      "rarity": "rare"
     },
     {
       "id": "aurelite_07_braided_ear_sprigs",
       "origin": "aurelite",
       "index": 7,
       "slug": "braided_ear_sprigs",
-      "glow": true
+      "glow": true,
+      "rarity": "rare"
     },
     {
       "id": "aurelite_08_wide_ribbon_bow",
       "origin": "aurelite",
       "index": 8,
       "slug": "wide_ribbon_bow",
-      "glow": false
+      "glow": false,
+      "rarity": "rare"
     },
     {
       "id": "aurelite_09_wreath_and_necklace",
       "origin": "aurelite",
       "index": 9,
       "slug": "wreath_and_necklace",
-      "glow": false
+      "glow": false,
+      "rarity": "epic"
     },
     {
       "id": "aurelite_10_sun_crest_vinok",
       "origin": "aurelite",
       "index": 10,
       "slug": "sun_crest_vinok",
-      "glow": true
+      "glow": true,
+      "rarity": "epic"
+    },
+    {
+      "id": "aurelite_11_solar_berehynia",
+      "origin": "aurelite",
+      "index": 11,
+      "slug": "solar_berehynia",
+      "glow": true,
+      "rarity": "legendary"
     },
     {
       "id": "amberborn_01_raw_shards",
       "origin": "amberborn",
       "index": 1,
       "slug": "raw_shards",
-      "glow": false
+      "glow": false,
+      "rarity": "common"
     },
     {
       "id": "amberborn_02_sunlit_honey",
       "origin": "amberborn",
       "index": 2,
       "slug": "sunlit_honey",
-      "glow": true
+      "glow": true,
+      "rarity": "common"
     },
     {
       "id": "amberborn_03_gilded_gorget",
       "origin": "amberborn",
       "index": 3,
       "slug": "gilded_gorget",
-      "glow": true
+      "glow": true,
+      "rarity": "uncommon"
     },
     {
       "id": "amberborn_04_cognac_resin",
       "origin": "amberborn",
       "index": 4,
       "slug": "cognac_resin",
-      "glow": true
+      "glow": true,
+      "rarity": "uncommon"
     },
     {
       "id": "amberborn_05_blooming_spires",
       "origin": "amberborn",
       "index": 5,
       "slug": "blooming_spires",
-      "glow": true
+      "glow": true,
+      "rarity": "rare"
     },
     {
       "id": "amberborn_06_shoulder_crystals",
       "origin": "amberborn",
       "index": 6,
       "slug": "shoulder_crystals",
-      "glow": true
+      "glow": true,
+      "rarity": "rare"
     },
     {
       "id": "amberborn_07_back_cluster",
       "origin": "amberborn",
       "index": 7,
       "slug": "back_cluster",
-      "glow": true
+      "glow": true,
+      "rarity": "rare"
     },
     {
       "id": "amberborn_08_knuckle_amber",
       "origin": "amberborn",
       "index": 8,
       "slug": "knuckle_amber",
-      "glow": false
+      "glow": false,
+      "rarity": "epic"
     },
     {
       "id": "amberborn_09_fossil_mantle",
       "origin": "amberborn",
       "index": 9,
       "slug": "fossil_mantle",
-      "glow": true
+      "glow": true,
+      "rarity": "epic"
+    },
+    {
+      "id": "amberborn_10_eternal_sunstone",
+      "origin": "amberborn",
+      "index": 10,
+      "slug": "eternal_sunstone",
+      "glow": true,
+      "rarity": "legendary"
     },
     {
       "id": "blazing_01_floating_coals",
       "origin": "blazing",
       "index": 1,
       "slug": "floating_coals",
-      "glow": true
+      "glow": true,
+      "rarity": "common"
     },
     {
       "id": "blazing_02_flame_diadem",
       "origin": "blazing",
       "index": 2,
       "slug": "flame_diadem",
-      "glow": true
+      "glow": true,
+      "rarity": "common"
     },
     {
       "id": "blazing_03_forge_crest",
       "origin": "blazing",
       "index": 3,
       "slug": "forge_crest",
-      "glow": true
+      "glow": true,
+      "rarity": "uncommon"
     },
     {
       "id": "blazing_04_cinder_wisps",
       "origin": "blazing",
       "index": 4,
       "slug": "cinder_wisps",
-      "glow": true
+      "glow": true,
+      "rarity": "uncommon"
     },
     {
       "id": "blazing_05_solar_flare_halo",
       "origin": "blazing",
       "index": 5,
       "slug": "solar_flare_halo",
-      "glow": true
+      "glow": true,
+      "rarity": "rare"
     },
     {
       "id": "blazing_06_ember_horns",
       "origin": "blazing",
       "index": 6,
       "slug": "ember_horns",
-      "glow": true
+      "glow": true,
+      "rarity": "rare"
     },
     {
       "id": "blazing_07_back_halo_sparks",
       "origin": "blazing",
       "index": 7,
       "slug": "back_halo_sparks",
-      "glow": true
+      "glow": true,
+      "rarity": "epic"
     },
     {
       "id": "blazing_08_hearth_crown",
       "origin": "blazing",
       "index": 8,
       "slug": "hearth_crown",
-      "glow": true
+      "glow": true,
+      "rarity": "epic"
+    },
+    {
+      "id": "blazing_09_solar_inferno_lord",
+      "origin": "blazing",
+      "index": 9,
+      "slug": "solar_inferno_lord",
+      "glow": true,
+      "rarity": "legendary"
     },
     {
       "id": "cantharis_01_emerald_beetle",
       "origin": "cantharis",
       "index": 1,
       "slug": "emerald_beetle",
-      "glow": false
+      "glow": false,
+      "rarity": "common"
     },
     {
       "id": "cantharis_02_azure_scarab",
       "origin": "cantharis",
       "index": 2,
       "slug": "azure_scarab",
-      "glow": true
+      "glow": true,
+      "rarity": "common"
     },
     {
       "id": "cantharis_03_plumed_moth",
       "origin": "cantharis",
       "index": 3,
       "slug": "plumed_moth",
-      "glow": false
+      "glow": false,
+      "rarity": "uncommon"
     },
     {
       "id": "cantharis_04_stag_chitin",
       "origin": "cantharis",
       "index": 4,
       "slug": "stag_chitin",
-      "glow": false
+      "glow": false,
+      "rarity": "uncommon"
     },
     {
       "id": "cantharis_05_firefly_lumen",
       "origin": "cantharis",
       "index": 5,
       "slug": "firefly_lumen",
-      "glow": true
+      "glow": true,
+      "rarity": "rare"
     },
     {
       "id": "cantharis_06_swept_moth_wings",
       "origin": "cantharis",
       "index": 6,
       "slug": "swept_moth_wings",
-      "glow": true
+      "glow": true,
+      "rarity": "rare"
     },
     {
       "id": "cantharis_07_leaf_mantis_collar",
       "origin": "cantharis",
       "index": 7,
       "slug": "leaf_mantis_collar",
-      "glow": false
+      "glow": false,
+      "rarity": "rare"
     },
     {
       "id": "cantharis_08_ridged_cicada",
       "origin": "cantharis",
       "index": 8,
       "slug": "ridged_cicada",
-      "glow": false
+      "glow": false,
+      "rarity": "epic"
     },
     {
       "id": "cantharis_09_song_crest_shell",
       "origin": "cantharis",
       "index": 9,
       "slug": "song_crest_shell",
-      "glow": true
+      "glow": true,
+      "rarity": "epic"
+    },
+    {
+      "id": "cantharis_10_sovereign_of_glade",
+      "origin": "cantharis",
+      "index": 10,
+      "slug": "sovereign_of_glade",
+      "glow": true,
+      "rarity": "legendary"
     },
     {
       "id": "dragonborn_01_jade_drake",
       "origin": "dragonborn",
       "index": 1,
       "slug": "jade_drake",
-      "glow": false
+      "glow": false,
+      "rarity": "common"
     },
     {
       "id": "dragonborn_02_forest_twin_ridge",
       "origin": "dragonborn",
       "index": 2,
       "slug": "forest_twin_ridge",
-      "glow": true
+      "glow": true,
+      "rarity": "common"
     },
     {
       "id": "dragonborn_03_sage_sail",
       "origin": "dragonborn",
       "index": 3,
       "slug": "sage_sail",
-      "glow": false
+      "glow": false,
+      "rarity": "uncommon"
     },
     {
       "id": "dragonborn_04_pine_spined",
       "origin": "dragonborn",
       "index": 4,
       "slug": "pine_spined",
-      "glow": true
+      "glow": true,
+      "rarity": "uncommon"
     },
     {
       "id": "dragonborn_05_moss_elder",
       "origin": "dragonborn",
       "index": 5,
       "slug": "moss_elder",
-      "glow": false
+      "glow": false,
+      "rarity": "rare"
     },
     {
       "id": "dragonborn_06_swept_horns",
       "origin": "dragonborn",
       "index": 6,
       "slug": "swept_horns",
-      "glow": false
+      "glow": false,
+      "rarity": "rare"
     },
     {
       "id": "dragonborn_07_cheek_frills",
       "origin": "dragonborn",
       "index": 7,
       "slug": "cheek_frills",
-      "glow": false
+      "glow": false,
+      "rarity": "rare"
     },
     {
       "id": "dragonborn_08_spined_back_tail",
       "origin": "dragonborn",
       "index": 8,
       "slug": "spined_back_tail",
-      "glow": true
+      "glow": true,
+      "rarity": "epic"
     },
     {
       "id": "dragonborn_09_elder_chin_scales",
       "origin": "dragonborn",
       "index": 9,
       "slug": "elder_chin_scales",
-      "glow": false
+      "glow": false,
+      "rarity": "epic"
+    },
+    {
+      "id": "dragonborn_10_elder_wyrmlord",
+      "origin": "dragonborn",
+      "index": 10,
+      "slug": "elder_wyrmlord",
+      "glow": true,
+      "rarity": "legendary"
     },
     {
       "id": "dwarf_01_classic_bronze",
       "origin": "dwarf",
       "index": 1,
       "slug": "classic_bronze",
-      "glow": false
+      "glow": false,
+      "rarity": "common"
     },
     {
       "id": "dwarf_02_twin_braids",
       "origin": "dwarf",
       "index": 2,
       "slug": "twin_braids",
-      "glow": false
+      "glow": false,
+      "rarity": "common"
     },
     {
       "id": "dwarf_03_forge_iron_clasp",
       "origin": "dwarf",
       "index": 3,
       "slug": "forge_iron_clasp",
-      "glow": false
+      "glow": false,
+      "rarity": "uncommon"
     },
     {
       "id": "dwarf_04_elder_banded",
       "origin": "dwarf",
       "index": 4,
       "slug": "elder_banded",
-      "glow": false
+      "glow": false,
+      "rarity": "uncommon"
     },
     {
       "id": "dwarf_05_copper_triple_knots",
       "origin": "dwarf",
       "index": 5,
       "slug": "copper_triple_knots",
-      "glow": false
+      "glow": false,
+      "rarity": "rare"
     },
     {
       "id": "dwarf_06_forked_royal",
       "origin": "dwarf",
       "index": 6,
       "slug": "forked_royal",
-      "glow": false
+      "glow": false,
+      "rarity": "rare"
     },
     {
       "id": "dwarf_07_smith_brows",
       "origin": "dwarf",
       "index": 7,
       "slug": "smith_brows",
-      "glow": false
+      "glow": false,
+      "rarity": "rare"
     },
     {
       "id": "dwarf_08_walrus_side_plaits",
       "origin": "dwarf",
       "index": 8,
       "slug": "walrus_side_plaits",
-      "glow": false
+      "glow": false,
+      "rarity": "rare"
     },
     {
       "id": "dwarf_09_brow_circlet_beard",
       "origin": "dwarf",
       "index": 9,
       "slug": "brow_circlet_beard",
-      "glow": false
+      "glow": false,
+      "rarity": "epic"
     },
     {
       "id": "dwarf_10_beaded_warrior",
       "origin": "dwarf",
       "index": 10,
       "slug": "beaded_warrior",
-      "glow": false
+      "glow": false,
+      "rarity": "epic"
+    },
+    {
+      "id": "dwarf_11_runeking_of_depths",
+      "origin": "dwarf",
+      "index": 11,
+      "slug": "runeking_of_depths",
+      "glow": true,
+      "rarity": "legendary"
     },
     {
       "id": "ferrine_01_riveted_steel",
       "origin": "ferrine",
       "index": 1,
       "slug": "riveted_steel",
-      "glow": false
+      "glow": false,
+      "rarity": "common"
     },
     {
       "id": "ferrine_02_fluted_knight",
       "origin": "ferrine",
       "index": 2,
       "slug": "fluted_knight",
-      "glow": false
+      "glow": false,
+      "rarity": "common"
     },
     {
       "id": "ferrine_03_forged_spikes",
       "origin": "ferrine",
       "index": 3,
       "slug": "forged_spikes",
-      "glow": false
+      "glow": false,
+      "rarity": "uncommon"
     },
     {
       "id": "ferrine_04_runic_steel",
       "origin": "ferrine",
       "index": 4,
       "slug": "runic_steel",
-      "glow": true
+      "glow": true,
+      "rarity": "uncommon"
     },
     {
       "id": "ferrine_05_bulwark_bastion",
       "origin": "ferrine",
       "index": 5,
       "slug": "bulwark_bastion",
-      "glow": false
+      "glow": false,
+      "rarity": "rare"
     },
     {
       "id": "ferrine_06_forearm_vambraces",
       "origin": "ferrine",
       "index": 6,
       "slug": "forearm_vambraces",
-      "glow": false
+      "glow": false,
+      "rarity": "rare"
     },
     {
       "id": "ferrine_07_collar_gorget",
       "origin": "ferrine",
       "index": 7,
       "slug": "collar_gorget",
-      "glow": false
+      "glow": false,
+      "rarity": "rare"
     },
     {
       "id": "ferrine_08_chain_pauldrons",
       "origin": "ferrine",
       "index": 8,
       "slug": "chain_pauldrons",
-      "glow": false
+      "glow": false,
+      "rarity": "rare"
     },
     {
       "id": "ferrine_09_runic_spine_crest",
       "origin": "ferrine",
       "index": 9,
       "slug": "runic_spine_crest",
-      "glow": true
+      "glow": true,
+      "rarity": "epic"
     },
     {
       "id": "ferrine_10_iron_brow_guard",
       "origin": "ferrine",
       "index": 10,
       "slug": "iron_brow_guard",
-      "glow": false
+      "glow": false,
+      "rarity": "epic"
+    },
+    {
+      "id": "ferrine_11_iron_hetman",
+      "origin": "ferrine",
+      "index": 11,
+      "slug": "iron_hetman",
+      "glow": true,
+      "rarity": "legendary"
     },
     {
       "id": "geonite_01_raw_quartz",
       "origin": "geonite",
       "index": 1,
       "slug": "raw_quartz",
-      "glow": true
+      "glow": true,
+      "rarity": "common"
     },
     {
       "id": "geonite_02_ice_quartz_geode",
       "origin": "geonite",
       "index": 2,
       "slug": "ice_quartz_geode",
-      "glow": true
+      "glow": true,
+      "rarity": "common"
     },
     {
       "id": "geonite_03_basalt_pillars",
       "origin": "geonite",
       "index": 3,
       "slug": "basalt_pillars",
-      "glow": false
+      "glow": false,
+      "rarity": "uncommon"
     },
     {
       "id": "geonite_04_mossy_quarry",
       "origin": "geonite",
       "index": 4,
       "slug": "mossy_quarry",
-      "glow": true
+      "glow": true,
+      "rarity": "uncommon"
     },
     {
       "id": "geonite_05_deep_slate_crag",
       "origin": "geonite",
       "index": 5,
       "slug": "deep_slate_crag",
-      "glow": true
+      "glow": true,
+      "rarity": "rare"
     },
     {
       "id": "geonite_06_back_boulders",
       "origin": "geonite",
       "index": 6,
       "slug": "back_boulders",
-      "glow": true
+      "glow": true,
+      "rarity": "rare"
     },
     {
       "id": "geonite_07_crystal_knuckles",
       "origin": "geonite",
       "index": 7,
       "slug": "crystal_knuckles",
-      "glow": true
+      "glow": true,
+      "rarity": "rare"
     },
     {
       "id": "geonite_08_layered_shale",
       "origin": "geonite",
       "index": 8,
       "slug": "layered_shale",
-      "glow": false
+      "glow": false,
+      "rarity": "epic"
     },
     {
       "id": "geonite_09_moss_geode_collar",
       "origin": "geonite",
       "index": 9,
       "slug": "moss_geode_collar",
-      "glow": true
+      "glow": true,
+      "rarity": "epic"
+    },
+    {
+      "id": "geonite_10_heart_of_mountain",
+      "origin": "geonite",
+      "index": 10,
+      "slug": "heart_of_mountain",
+      "glow": true,
+      "rarity": "legendary"
     },
     {
       "id": "half_giant_01_classic_mantle",
       "origin": "half_giant",
       "index": 1,
       "slug": "classic_mantle",
-      "glow": false
+      "glow": false,
+      "rarity": "common"
     },
     {
       "id": "half_giant_02_mountain_collar",
       "origin": "half_giant",
       "index": 2,
       "slug": "mountain_collar",
-      "glow": false
+      "glow": false,
+      "rarity": "common"
     },
     {
       "id": "half_giant_03_clan_scarred_pelt",
       "origin": "half_giant",
       "index": 3,
       "slug": "clan_scarred_pelt",
-      "glow": false
+      "glow": false,
+      "rarity": "uncommon"
     },
     {
       "id": "half_giant_04_highland_bear",
       "origin": "half_giant",
       "index": 4,
       "slug": "highland_bear",
-      "glow": false
+      "glow": false,
+      "rarity": "uncommon"
     },
     {
       "id": "half_giant_05_chieftain_torc",
       "origin": "half_giant",
       "index": 5,
       "slug": "chieftain_torc",
-      "glow": false
+      "glow": false,
+      "rarity": "rare"
     },
     {
       "id": "half_giant_06_bone_pauldron",
       "origin": "half_giant",
       "index": 6,
       "slug": "bone_pauldron",
-      "glow": false
+      "glow": false,
+      "rarity": "rare"
     },
     {
       "id": "half_giant_07_leather_harness",
       "origin": "half_giant",
       "index": 7,
       "slug": "leather_harness",
-      "glow": false
+      "glow": false,
+      "rarity": "rare"
     },
     {
       "id": "half_giant_08_fur_bracers",
       "origin": "half_giant",
       "index": 8,
       "slug": "fur_bracers",
-      "glow": false
+      "glow": false,
+      "rarity": "rare"
     },
     {
       "id": "half_giant_09_braided_belt_pelt",
       "origin": "half_giant",
       "index": 9,
       "slug": "braided_belt_pelt",
-      "glow": false
+      "glow": false,
+      "rarity": "epic"
     },
     {
       "id": "half_giant_10_horn_clasp_cloak",
       "origin": "half_giant",
       "index": 10,
       "slug": "horn_clasp_cloak",
-      "glow": false
+      "glow": false,
+      "rarity": "epic"
+    },
+    {
+      "id": "half_giant_11_frostpeak_jarl",
+      "origin": "half_giant",
+      "index": 11,
+      "slug": "frostpeak_jarl",
+      "glow": true,
+      "rarity": "legendary"
     },
     {
       "id": "halfling_01_hearth_crimson",
       "origin": "halfling",
       "index": 1,
       "slug": "hearth_crimson",
-      "glow": false
+      "glow": false,
+      "rarity": "common"
     },
     {
       "id": "halfling_02_berry_cowlick",
       "origin": "halfling",
       "index": 2,
       "slug": "berry_cowlick",
-      "glow": false
+      "glow": false,
+      "rarity": "common"
     },
     {
       "id": "halfling_03_terracotta_double",
       "origin": "halfling",
       "index": 3,
       "slug": "terracotta_double",
-      "glow": false
+      "glow": false,
+      "rarity": "uncommon"
     },
     {
       "id": "halfling_04_claret_traveller",
       "origin": "halfling",
       "index": 4,
       "slug": "claret_traveller",
-      "glow": false
+      "glow": false,
+      "rarity": "uncommon"
     },
     {
       "id": "halfling_05_rose_knit",
       "origin": "halfling",
       "index": 5,
       "slug": "rose_knit",
-      "glow": false
+      "glow": false,
+      "rarity": "rare"
     },
     {
       "id": "halfling_06_front_tucked_scarf",
       "origin": "halfling",
       "index": 6,
       "slug": "front_tucked_scarf",
-      "glow": false
+      "glow": false,
+      "rarity": "rare"
     },
     {
       "id": "halfling_07_shoulder_capelet",
       "origin": "halfling",
       "index": 7,
       "slug": "shoulder_capelet",
-      "glow": false
+      "glow": false,
+      "rarity": "rare"
     },
     {
       "id": "halfling_08_satchel_scarf",
       "origin": "halfling",
       "index": 8,
       "slug": "satchel_scarf",
-      "glow": false
+      "glow": false,
+      "rarity": "rare"
     },
     {
       "id": "halfling_09_hooded_cowl",
       "origin": "halfling",
       "index": 9,
       "slug": "hooded_cowl",
-      "glow": false
+      "glow": false,
+      "rarity": "epic"
     },
     {
       "id": "halfling_10_ribbon_tuft_scarf",
       "origin": "halfling",
       "index": 10,
       "slug": "ribbon_tuft_scarf",
-      "glow": false
+      "glow": false,
+      "rarity": "epic"
+    },
+    {
+      "id": "halfling_11_lucky_star_wayfarer",
+      "origin": "halfling",
+      "index": 11,
+      "slug": "lucky_star_wayfarer",
+      "glow": true,
+      "rarity": "legendary"
     },
     {
       "id": "human_01_woven_linen",
       "origin": "human",
       "index": 1,
       "slug": "woven_linen",
-      "glow": false
+      "glow": false,
+      "rarity": "common"
     },
     {
       "id": "human_02_levy_scout",
       "origin": "human",
       "index": 2,
       "slug": "levy_scout",
-      "glow": false
+      "glow": false,
+      "rarity": "common"
     },
     {
       "id": "human_03_ranger_bracers",
       "origin": "human",
       "index": 3,
       "slug": "ranger_bracers",
-      "glow": false
+      "glow": false,
+      "rarity": "uncommon"
     },
     {
       "id": "human_04_warden_band",
       "origin": "human",
       "index": 4,
       "slug": "warden_band",
-      "glow": false
+      "glow": false,
+      "rarity": "uncommon"
     },
     {
       "id": "human_05_wayfarer_pack",
       "origin": "human",
       "index": 5,
       "slug": "wayfarer_pack",
-      "glow": false
+      "glow": false,
+      "rarity": "rare"
     },
     {
       "id": "human_06_utility_belt",
       "origin": "human",
       "index": 6,
       "slug": "utility_belt",
-      "glow": false
+      "glow": false,
+      "rarity": "rare"
     },
     {
       "id": "human_07_leather_pauldron",
       "origin": "human",
       "index": 7,
       "slug": "leather_pauldron",
-      "glow": false
+      "glow": false,
+      "rarity": "rare"
     },
     {
       "id": "human_08_hooded_scarf",
       "origin": "human",
       "index": 8,
       "slug": "hooded_scarf",
-      "glow": false
+      "glow": false,
+      "rarity": "rare"
     },
     {
       "id": "human_09_scroll_quiver",
       "origin": "human",
       "index": 9,
       "slug": "scroll_quiver",
-      "glow": false
+      "glow": false,
+      "rarity": "epic"
     },
     {
       "id": "human_10_scout_capelet",
       "origin": "human",
       "index": 10,
       "slug": "scout_capelet",
-      "glow": false
+      "glow": false,
+      "rarity": "epic"
+    },
+    {
+      "id": "human_11_yggdrasil_champion",
+      "origin": "human",
+      "index": 11,
+      "slug": "yggdrasil_champion",
+      "glow": true,
+      "rarity": "legendary"
     },
     {
       "id": "hydroletilus_01_aqua_reef",
       "origin": "hydroletilus",
       "index": 1,
       "slug": "aqua_reef",
-      "glow": true
+      "glow": true,
+      "rarity": "common"
     },
     {
       "id": "hydroletilus_02_abyssal_lumen",
       "origin": "hydroletilus",
       "index": 2,
       "slug": "abyssal_lumen",
-      "glow": true
+      "glow": true,
+      "rarity": "common"
     },
     {
       "id": "hydroletilus_03_reef_crest",
       "origin": "hydroletilus",
       "index": 3,
       "slug": "reef_crest",
-      "glow": false
+      "glow": false,
+      "rarity": "uncommon"
     },
     {
       "id": "hydroletilus_04_frost_crystal_fins",
       "origin": "hydroletilus",
       "index": 4,
       "slug": "frost_crystal_fins",
-      "glow": true
+      "glow": true,
+      "rarity": "uncommon"
     },
     {
       "id": "hydroletilus_05_veil_ribbon_fins",
       "origin": "hydroletilus",
       "index": 5,
       "slug": "veil_ribbon_fins",
-      "glow": false
+      "glow": false,
+      "rarity": "rare"
     },
     {
       "id": "hydroletilus_06_forearm_fins",
       "origin": "hydroletilus",
       "index": 6,
       "slug": "forearm_fins",
-      "glow": true
+      "glow": true,
+      "rarity": "rare"
     },
     {
       "id": "hydroletilus_07_back_dorsal_fin",
       "origin": "hydroletilus",
       "index": 7,
       "slug": "back_dorsal_fin",
-      "glow": true
+      "glow": true,
+      "rarity": "rare"
     },
     {
       "id": "hydroletilus_08_barbel_whiskers",
       "origin": "hydroletilus",
       "index": 8,
       "slug": "barbel_whiskers",
-      "glow": true
+      "glow": true,
+      "rarity": "epic"
     },
     {
       "id": "hydroletilus_09_shell_pauldrons",
       "origin": "hydroletilus",
       "index": 9,
       "slug": "shell_pauldrons",
-      "glow": false
+      "glow": false,
+      "rarity": "epic"
+    },
+    {
+      "id": "hydroletilus_10_abyssal_sovereign",
+      "origin": "hydroletilus",
+      "index": 10,
+      "slug": "abyssal_sovereign",
+      "glow": true,
+      "rarity": "legendary"
     },
     {
       "id": "lisovyk_01_classic_stag",
       "origin": "lisovyk",
       "index": 1,
       "slug": "classic_stag",
-      "glow": false
+      "glow": false,
+      "rarity": "common"
     },
     {
       "id": "lisovyk_02_royal_elk",
       "origin": "lisovyk",
       "index": 2,
       "slug": "royal_elk",
-      "glow": false
+      "glow": false,
+      "rarity": "common"
     },
     {
       "id": "lisovyk_03_moss_dew_buds",
       "origin": "lisovyk",
       "index": 3,
       "slug": "moss_dew_buds",
-      "glow": true
+      "glow": true,
+      "rarity": "uncommon"
     },
     {
       "id": "lisovyk_04_woodland_oak",
       "origin": "lisovyk",
       "index": 4,
       "slug": "woodland_oak",
-      "glow": false
+      "glow": false,
+      "rarity": "uncommon"
     },
     {
       "id": "lisovyk_05_dryad_lanterns",
       "origin": "lisovyk",
       "index": 5,
       "slug": "dryad_lanterns",
-      "glow": true
+      "glow": true,
+      "rarity": "rare"
     },
     {
       "id": "lisovyk_06_shoulder_roots",
       "origin": "lisovyk",
       "index": 6,
       "slug": "shoulder_roots",
-      "glow": false
+      "glow": false,
+      "rarity": "rare"
     },
     {
       "id": "lisovyk_07_hanging_vines",
       "origin": "lisovyk",
       "index": 7,
       "slug": "hanging_vines",
-      "glow": true
+      "glow": true,
+      "rarity": "rare"
     },
     {
       "id": "lisovyk_08_bark_bracers",
       "origin": "lisovyk",
       "index": 8,
       "slug": "bark_bracers",
-      "glow": false
+      "glow": false,
+      "rarity": "rare"
     },
     {
       "id": "lisovyk_09_crown_thicket",
       "origin": "lisovyk",
       "index": 9,
       "slug": "crown_thicket",
-      "glow": true
+      "glow": true,
+      "rarity": "epic"
     },
     {
       "id": "lisovyk_10_hollow_lantern_back",
       "origin": "lisovyk",
       "index": 10,
       "slug": "hollow_lantern_back",
-      "glow": true
+      "glow": true,
+      "rarity": "epic"
+    },
+    {
+      "id": "lisovyk_11_ancient_worldroot",
+      "origin": "lisovyk",
+      "index": 11,
+      "slug": "ancient_worldroot",
+      "glow": true,
+      "rarity": "legendary"
     },
     {
       "id": "lunaris_01_silver_crescent",
       "origin": "lunaris",
       "index": 1,
       "slug": "silver_crescent",
-      "glow": true
+      "glow": true,
+      "rarity": "common"
     },
     {
       "id": "lunaris_02_eclipse_star",
       "origin": "lunaris",
       "index": 2,
       "slug": "eclipse_star",
-      "glow": true
+      "glow": true,
+      "rarity": "common"
     },
     {
       "id": "lunaris_03_triple_moon",
       "origin": "lunaris",
       "index": 3,
       "slug": "triple_moon",
-      "glow": true
+      "glow": true,
+      "rarity": "uncommon"
     },
     {
       "id": "lunaris_04_moonlit_wisps",
       "origin": "lunaris",
       "index": 4,
       "slug": "moonlit_wisps",
-      "glow": true
+      "glow": true,
+      "rarity": "uncommon"
     },
     {
       "id": "lunaris_05_astral_diadem",
       "origin": "lunaris",
       "index": 5,
       "slug": "astral_diadem",
-      "glow": true
+      "glow": true,
+      "rarity": "rare"
     },
     {
       "id": "lunaris_06_vertical_crescent",
       "origin": "lunaris",
       "index": 6,
       "slug": "vertical_crescent",
-      "glow": true
+      "glow": true,
+      "rarity": "rare"
     },
     {
       "id": "lunaris_07_star_pendant_crown",
       "origin": "lunaris",
       "index": 7,
       "slug": "star_pendant_crown",
-      "glow": true
+      "glow": true,
+      "rarity": "rare"
     },
     {
       "id": "lunaris_08_shoulder_moons",
       "origin": "lunaris",
       "index": 8,
       "slug": "shoulder_moons",
-      "glow": true
+      "glow": true,
+      "rarity": "rare"
     },
     {
       "id": "lunaris_09_astrolabe_ring",
       "origin": "lunaris",
       "index": 9,
       "slug": "astrolabe_ring",
-      "glow": true
+      "glow": true,
+      "rarity": "epic"
     },
     {
       "id": "lunaris_10_crescent_cape_clasp",
       "origin": "lunaris",
       "index": 10,
       "slug": "crescent_cape_clasp",
-      "glow": true
+      "glow": true,
+      "rarity": "epic"
+    },
+    {
+      "id": "lunaris_11_eclipse_molfar",
+      "origin": "lunaris",
+      "index": 11,
+      "slug": "eclipse_molfar",
+      "glow": true,
+      "rarity": "legendary"
     },
     {
       "id": "mara_01_classic_river_braid",
       "origin": "mara",
       "index": 1,
       "slug": "classic_river_braid",
-      "glow": false
+      "glow": false,
+      "rarity": "common"
     },
     {
       "id": "mara_02_twin_beaded_plaits",
       "origin": "mara",
       "index": 2,
       "slug": "twin_beaded_plaits",
-      "glow": false
+      "glow": false,
+      "rarity": "common"
     },
     {
       "id": "mara_03_willow_topknot",
       "origin": "mara",
       "index": 3,
       "slug": "willow_topknot",
-      "glow": false
+      "glow": false,
+      "rarity": "uncommon"
     },
     {
       "id": "mara_04_dusk_shroud_veil",
       "origin": "mara",
       "index": 4,
       "slug": "dusk_shroud_veil",
-      "glow": true
+      "glow": true,
+      "rarity": "uncommon"
     },
     {
       "id": "mara_05_braided_crown",
       "origin": "mara",
       "index": 5,
       "slug": "braided_crown",
-      "glow": true
+      "glow": true,
+      "rarity": "rare"
     },
     {
       "id": "mara_06_side_swept_braid",
       "origin": "mara",
       "index": 6,
       "slug": "side_swept_braid",
-      "glow": false
+      "glow": false,
+      "rarity": "rare"
     },
     {
       "id": "mara_07_shroud_collar",
       "origin": "mara",
       "index": 7,
       "slug": "shroud_collar",
-      "glow": true
+      "glow": true,
+      "rarity": "rare"
     },
     {
       "id": "mara_08_twin_low_tails",
       "origin": "mara",
       "index": 8,
       "slug": "twin_low_tails",
-      "glow": false
+      "glow": false,
+      "rarity": "rare"
     },
     {
       "id": "mara_09_willow_comb",
       "origin": "mara",
       "index": 9,
       "slug": "willow_comb",
-      "glow": true
+      "glow": true,
+      "rarity": "epic"
     },
     {
       "id": "mara_10_wisp_orb_shroud",
       "origin": "mara",
       "index": 10,
       "slug": "wisp_orb_shroud",
-      "glow": true
+      "glow": true,
+      "rarity": "epic"
+    },
+    {
+      "id": "mara_11_empress_of_nightmares",
+      "origin": "mara",
+      "index": 11,
+      "slug": "empress_of_nightmares",
+      "glow": true,
+      "rarity": "legendary"
     },
     {
       "id": "orc_01_classic_cheek_paint",
       "origin": "orc",
       "index": 1,
       "slug": "classic_cheek_paint",
-      "glow": false
+      "glow": false,
+      "rarity": "common"
     },
     {
       "id": "orc_02_warlord_ringed",
       "origin": "orc",
       "index": 2,
       "slug": "warlord_ringed",
-      "glow": false
+      "glow": false,
+      "rarity": "common"
     },
     {
       "id": "orc_03_veteran_chipped",
       "origin": "orc",
       "index": 3,
       "slug": "veteran_chipped",
-      "glow": false
+      "glow": false,
+      "rarity": "uncommon"
     },
     {
       "id": "orc_04_shaman_ritual_marks",
       "origin": "orc",
       "index": 4,
       "slug": "shaman_ritual_marks",
-      "glow": false
+      "glow": false,
+      "rarity": "uncommon"
     },
     {
       "id": "orc_05_iron_boar_tusks",
       "origin": "orc",
       "index": 5,
       "slug": "iron_boar_tusks",
-      "glow": false
+      "glow": false,
+      "rarity": "rare"
     },
     {
       "id": "orc_06_jaw_piercings",
       "origin": "orc",
       "index": 6,
       "slug": "jaw_piercings",
-      "glow": false
+      "glow": false,
+      "rarity": "rare"
     },
     {
       "id": "orc_07_bone_necklace",
       "origin": "orc",
       "index": 7,
       "slug": "bone_necklace",
-      "glow": false
+      "glow": false,
+      "rarity": "rare"
     },
     {
       "id": "orc_08_war_bracers",
       "origin": "orc",
       "index": 8,
       "slug": "war_bracers",
-      "glow": false
+      "glow": false,
+      "rarity": "rare"
     },
     {
       "id": "orc_09_shoulder_tusk_strap",
       "origin": "orc",
       "index": 9,
       "slug": "shoulder_tusk_strap",
-      "glow": false
+      "glow": false,
+      "rarity": "epic"
     },
     {
       "id": "orc_10_elder_braid_tusks",
       "origin": "orc",
       "index": 10,
       "slug": "elder_braid_tusks",
-      "glow": false
+      "glow": false,
+      "rarity": "epic"
+    },
+    {
+      "id": "orc_11_bloodiron_warchief",
+      "origin": "orc",
+      "index": 11,
+      "slug": "bloodiron_warchief",
+      "glow": true,
+      "rarity": "legendary"
     },
     {
       "id": "serpentfolk_01_emerald_viper",
       "origin": "serpentfolk",
       "index": 1,
       "slug": "emerald_viper",
-      "glow": false
+      "glow": false,
+      "rarity": "common"
     },
     {
       "id": "serpentfolk_02_royal_green_cobra",
       "origin": "serpentfolk",
       "index": 2,
       "slug": "royal_green_cobra",
-      "glow": false
+      "glow": false,
+      "rarity": "common"
     },
     {
       "id": "serpentfolk_03_horned_adder",
       "origin": "serpentfolk",
       "index": 3,
       "slug": "horned_adder",
-      "glow": false
+      "glow": false,
+      "rarity": "uncommon"
     },
     {
       "id": "serpentfolk_04_venom_spined",
       "origin": "serpentfolk",
       "index": 4,
       "slug": "venom_spined",
-      "glow": true
+      "glow": true,
+      "rarity": "uncommon"
     },
     {
       "id": "serpentfolk_05_crested_mamba",
       "origin": "serpentfolk",
       "index": 5,
       "slug": "crested_mamba",
-      "glow": false
+      "glow": false,
+      "rarity": "rare"
     },
     {
       "id": "serpentfolk_06_swept_hood_fins",
       "origin": "serpentfolk",
       "index": 6,
       "slug": "swept_hood_fins",
-      "glow": false
+      "glow": false,
+      "rarity": "rare"
     },
     {
       "id": "serpentfolk_07_forearm_scales",
       "origin": "serpentfolk",
       "index": 7,
       "slug": "forearm_scales",
-      "glow": false
+      "glow": false,
+      "rarity": "rare"
     },
     {
       "id": "serpentfolk_08_crowned_viper",
       "origin": "serpentfolk",
       "index": 8,
       "slug": "crowned_viper",
-      "glow": true
+      "glow": true,
+      "rarity": "epic"
     },
     {
       "id": "serpentfolk_09_venom_glands",
       "origin": "serpentfolk",
       "index": 9,
       "slug": "venom_glands",
-      "glow": true
+      "glow": true,
+      "rarity": "epic"
+    },
+    {
+      "id": "serpentfolk_10_basilisk_monarch",
+      "origin": "serpentfolk",
+      "index": 10,
+      "slug": "basilisk_monarch",
+      "glow": true,
+      "rarity": "legendary"
     },
     {
       "id": "sylph_01_sky_ribbons",
       "origin": "sylph",
       "index": 1,
       "slug": "sky_ribbons",
-      "glow": false
+      "glow": false,
+      "rarity": "common"
     },
     {
       "id": "sylph_02_gale_fans",
       "origin": "sylph",
       "index": 2,
       "slug": "gale_fans",
-      "glow": false
+      "glow": false,
+      "rarity": "common"
     },
     {
       "id": "sylph_03_storm_vanes",
       "origin": "sylph",
       "index": 3,
       "slug": "storm_vanes",
-      "glow": true
+      "glow": true,
+      "rarity": "uncommon"
     },
     {
       "id": "sylph_04_zephyr_halo_scarf",
       "origin": "sylph",
       "index": 4,
       "slug": "zephyr_halo_scarf",
-      "glow": false
+      "glow": false,
+      "rarity": "uncommon"
     },
     {
       "id": "sylph_05_cirrus_veils",
       "origin": "sylph",
       "index": 5,
       "slug": "cirrus_veils",
-      "glow": true
+      "glow": true,
+      "rarity": "rare"
     },
     {
       "id": "sylph_06_hair_wind_ribbons",
       "origin": "sylph",
       "index": 6,
       "slug": "hair_wind_ribbons",
-      "glow": false
+      "glow": false,
+      "rarity": "rare"
     },
     {
       "id": "sylph_07_wrist_streamers",
       "origin": "sylph",
       "index": 7,
       "slug": "wrist_streamers",
-      "glow": false
+      "glow": false,
+      "rarity": "rare"
     },
     {
       "id": "sylph_08_cloud_shoulder_wisps",
       "origin": "sylph",
       "index": 8,
       "slug": "cloud_shoulder_wisps",
-      "glow": true
+      "glow": true,
+      "rarity": "rare"
     },
     {
       "id": "sylph_09_pinwheel_crest",
       "origin": "sylph",
       "index": 9,
       "slug": "pinwheel_crest",
-      "glow": true
+      "glow": true,
+      "rarity": "epic"
     },
     {
       "id": "sylph_10_storm_feather_fan",
       "origin": "sylph",
       "index": 10,
       "slug": "storm_feather_fan",
-      "glow": true
+      "glow": true,
+      "rarity": "epic"
+    },
+    {
+      "id": "sylph_11_tempest_archsylph",
+      "origin": "sylph",
+      "index": 11,
+      "slug": "tempest_archsylph",
+      "glow": true,
+      "rarity": "legendary"
     },
     {
       "id": "tiefling_01_classic_curved",
       "origin": "tiefling",
       "index": 1,
       "slug": "classic_curved",
-      "glow": false
+      "glow": false,
+      "rarity": "common"
     },
     {
       "id": "tiefling_02_ram_spiral",
       "origin": "tiefling",
       "index": 2,
       "slug": "ram_spiral",
-      "glow": false
+      "glow": false,
+      "rarity": "common"
     },
     {
       "id": "tiefling_03_crimson_spikes",
       "origin": "tiefling",
       "index": 3,
       "slug": "crimson_spikes",
-      "glow": false
+      "glow": false,
+      "rarity": "uncommon"
     },
     {
       "id": "tiefling_04_forked_ringed",
       "origin": "tiefling",
       "index": 4,
       "slug": "forked_ringed",
-      "glow": false
+      "glow": false,
+      "rarity": "uncommon"
     },
     {
       "id": "tiefling_05_ember_cracked",
       "origin": "tiefling",
       "index": 5,
       "slug": "ember_cracked",
-      "glow": true
+      "glow": true,
+      "rarity": "rare"
     },
     {
       "id": "tiefling_06_swept_crown",
       "origin": "tiefling",
       "index": 6,
       "slug": "swept_crown",
-      "glow": false
+      "glow": false,
+      "rarity": "rare"
     },
     {
       "id": "tiefling_07_quad_brow_horns",
       "origin": "tiefling",
       "index": 7,
       "slug": "quad_brow_horns",
-      "glow": false
+      "glow": false,
+      "rarity": "rare"
     },
     {
       "id": "tiefling_08_broken_veteran",
       "origin": "tiefling",
       "index": 8,
       "slug": "broken_veteran",
-      "glow": false
+      "glow": false,
+      "rarity": "rare"
     },
     {
       "id": "tiefling_09_chained_horns",
       "origin": "tiefling",
       "index": 9,
       "slug": "chained_horns",
-      "glow": true
+      "glow": true,
+      "rarity": "epic"
     },
     {
       "id": "tiefling_10_back_spine_tail",
       "origin": "tiefling",
       "index": 10,
       "slug": "back_spine_tail",
-      "glow": true
+      "glow": true,
+      "rarity": "epic"
+    },
+    {
+      "id": "tiefling_11_abyssal_archfiend",
+      "origin": "tiefling",
+      "index": 11,
+      "slug": "abyssal_archfiend",
+      "glow": true,
+      "rarity": "legendary"
     },
     {
       "id": "undead_01_classic_ribs_spur",
       "origin": "undead",
       "index": 1,
       "slug": "classic_ribs_spur",
-      "glow": false
+      "glow": false,
+      "rarity": "common"
     },
     {
       "id": "undead_02_barrow_king",
       "origin": "undead",
       "index": 2,
       "slug": "barrow_king",
-      "glow": false
+      "glow": false,
+      "rarity": "common"
     },
     {
       "id": "undead_03_spectral_ribs",
       "origin": "undead",
       "index": 3,
       "slug": "spectral_ribs",
-      "glow": true
+      "glow": true,
+      "rarity": "uncommon"
     },
     {
       "id": "undead_04_crypt_bones",
       "origin": "undead",
       "index": 4,
       "slug": "crypt_bones",
-      "glow": false
+      "glow": false,
+      "rarity": "uncommon"
     },
     {
       "id": "undead_05_reaper_spine",
       "origin": "undead",
       "index": 5,
       "slug": "reaper_spine",
-      "glow": false
+      "glow": false,
+      "rarity": "rare"
     },
     {
       "id": "undead_06_jaw_collar",
       "origin": "undead",
       "index": 6,
       "slug": "jaw_collar",
-      "glow": false
+      "glow": false,
+      "rarity": "rare"
     },
     {
       "id": "undead_07_forearm_bones",
       "origin": "undead",
       "index": 7,
       "slug": "forearm_bones",
-      "glow": false
+      "glow": false,
+      "rarity": "rare"
     },
     {
       "id": "undead_08_bone_shoulder_cage",
       "origin": "undead",
       "index": 8,
       "slug": "bone_shoulder_cage",
-      "glow": false
+      "glow": false,
+      "rarity": "epic"
     },
     {
       "id": "undead_09_spectral_wisps",
       "origin": "undead",
       "index": 9,
       "slug": "spectral_wisps",
-      "glow": true
+      "glow": true,
+      "rarity": "epic"
+    },
+    {
+      "id": "undead_10_lich_sovereign",
+      "origin": "undead",
+      "index": 10,
+      "slug": "lich_sovereign",
+      "glow": true,
+      "rarity": "legendary"
     },
     {
       "id": "undine_01_classic_pearl_drop",
       "origin": "undine",
       "index": 1,
       "slug": "classic_pearl_drop",
-      "glow": true
+      "glow": true,
+      "rarity": "common"
     },
     {
       "id": "undine_02_seashell_tiara",
       "origin": "undine",
       "index": 2,
       "slug": "seashell_tiara",
-      "glow": true
+      "glow": true,
+      "rarity": "common"
     },
     {
       "id": "undine_03_seafoam_circlet",
       "origin": "undine",
       "index": 3,
       "slug": "seafoam_circlet",
-      "glow": true
+      "glow": true,
+      "rarity": "uncommon"
     },
     {
       "id": "undine_04_seaglass_crown",
       "origin": "undine",
       "index": 4,
       "slug": "seaglass_crown",
-      "glow": true
+      "glow": true,
+      "rarity": "uncommon"
     },
     {
       "id": "undine_05_silver_wave_diadem",
       "origin": "undine",
       "index": 5,
       "slug": "silver_wave_diadem",
-      "glow": true
+      "glow": true,
+      "rarity": "rare"
     },
     {
       "id": "undine_06_pearl_necklace",
       "origin": "undine",
       "index": 6,
       "slug": "pearl_necklace",
-      "glow": true
+      "glow": true,
+      "rarity": "rare"
     },
     {
       "id": "undine_07_temple_shells",
       "origin": "undine",
       "index": 7,
       "slug": "temple_shells",
-      "glow": true
+      "glow": true,
+      "rarity": "rare"
     },
     {
       "id": "undine_08_water_ribbons",
       "origin": "undine",
       "index": 8,
       "slug": "water_ribbons",
-      "glow": true
+      "glow": true,
+      "rarity": "rare"
     },
     {
       "id": "undine_09_wrist_gills",
       "origin": "undine",
       "index": 9,
       "slug": "wrist_gills",
-      "glow": true
+      "glow": true,
+      "rarity": "epic"
     },
     {
       "id": "undine_10_lily_pearl_crown",
       "origin": "undine",
       "index": 10,
       "slug": "lily_pearl_crown",
-      "glow": true
+      "glow": true,
+      "rarity": "epic"
+    },
+    {
+      "id": "undine_11_tidal_empress",
+      "origin": "undine",
+      "index": 11,
+      "slug": "tidal_empress",
+      "glow": true,
+      "rarity": "legendary"
     },
     {
       "id": "vortan_01_classic_cossack",
       "origin": "vortan",
       "index": 1,
       "slug": "classic_cossack",
-      "glow": false
+      "glow": false,
+      "rarity": "common"
     },
     {
       "id": "vortan_02_hetman_braided",
       "origin": "vortan",
       "index": 2,
       "slug": "hetman_braided",
-      "glow": false
+      "glow": false,
+      "rarity": "common"
     },
     {
       "id": "vortan_03_vyshyvanka_sash",
       "origin": "vortan",
       "index": 3,
       "slug": "vyshyvanka_sash",
-      "glow": false
+      "glow": false,
+      "rarity": "uncommon"
     },
     {
       "id": "vortan_04_steppe_warrior",
       "origin": "vortan",
       "index": 4,
       "slug": "steppe_warrior",
-      "glow": false
+      "glow": false,
+      "rarity": "uncommon"
     },
     {
       "id": "vortan_05_charmer_sigil",
       "origin": "vortan",
       "index": 5,
       "slug": "charmer_sigil",
-      "glow": true
+      "glow": true,
+      "rarity": "rare"
     },
     {
       "id": "vortan_06_knuckle_wraps",
       "origin": "vortan",
       "index": 6,
       "slug": "knuckle_wraps",
-      "glow": false
+      "glow": false,
+      "rarity": "rare"
     },
     {
       "id": "vortan_07_shoulder_oseledets",
       "origin": "vortan",
       "index": 7,
       "slug": "shoulder_oseledets",
-      "glow": false
+      "glow": false,
+      "rarity": "rare"
     },
     {
       "id": "vortan_08_steppe_bandolier",
       "origin": "vortan",
       "index": 8,
       "slug": "steppe_bandolier",
-      "glow": false
+      "glow": false,
+      "rarity": "rare"
     },
     {
       "id": "vortan_09_iron_shirt_collar",
       "origin": "vortan",
       "index": 9,
       "slug": "iron_shirt_collar",
-      "glow": true
+      "glow": true,
+      "rarity": "epic"
     },
     {
       "id": "vortan_10_hetman_pouch_sash",
       "origin": "vortan",
       "index": 10,
       "slug": "hetman_pouch_sash",
-      "glow": true
+      "glow": true,
+      "rarity": "epic"
+    },
+    {
+      "id": "vortan_11_grand_kharakternyk",
+      "origin": "vortan",
+      "index": 11,
+      "slug": "grand_kharakternyk",
+      "glow": true,
+      "rarity": "legendary"
     },
     {
       "id": "werewolf_01_timber_wolf",
       "origin": "werewolf",
       "index": 1,
       "slug": "timber_wolf",
-      "glow": false
+      "glow": false,
+      "rarity": "common"
     },
     {
       "id": "werewolf_02_ringed_alpha",
       "origin": "werewolf",
       "index": 2,
       "slug": "ringed_alpha",
-      "glow": false
+      "glow": false,
+      "rarity": "common"
     },
     {
       "id": "werewolf_03_swept_stalker",
       "origin": "werewolf",
       "index": 3,
       "slug": "swept_stalker",
-      "glow": false
+      "glow": false,
+      "rarity": "uncommon"
     },
     {
       "id": "werewolf_04_plush_tawny",
       "origin": "werewolf",
       "index": 4,
       "slug": "plush_tawny",
-      "glow": false
+      "glow": false,
+      "rarity": "uncommon"
     },
     {
       "id": "werewolf_05_russet_bobtail",
       "origin": "werewolf",
       "index": 5,
       "slug": "russet_bobtail",
-      "glow": false
+      "glow": false,
+      "rarity": "rare"
     },
     {
       "id": "werewolf_06_notched_veteran",
       "origin": "werewolf",
       "index": 6,
       "slug": "notched_veteran",
-      "glow": false
+      "glow": false,
+      "rarity": "rare"
     },
     {
       "id": "werewolf_07_tufted_lynx_wolf",
       "origin": "werewolf",
       "index": 7,
       "slug": "tufted_lynx_wolf",
-      "glow": false
+      "glow": false,
+      "rarity": "rare"
     },
     {
       "id": "werewolf_08_neck_ruff_mane",
       "origin": "werewolf",
       "index": 8,
       "slug": "neck_ruff_mane",
-      "glow": false
+      "glow": false,
+      "rarity": "rare"
     },
     {
       "id": "werewolf_09_bent_ear_cub",
       "origin": "werewolf",
       "index": 9,
       "slug": "bent_ear_cub",
-      "glow": false
+      "glow": false,
+      "rarity": "epic"
     },
     {
       "id": "werewolf_10_alpha_claws",
       "origin": "werewolf",
       "index": 10,
       "slug": "alpha_claws",
-      "glow": false
+      "glow": false,
+      "rarity": "epic"
+    },
+    {
+      "id": "werewolf_11_bloodmoon_alpha",
+      "origin": "werewolf",
+      "index": 11,
+      "slug": "bloodmoon_alpha",
+      "glow": true,
+      "rarity": "legendary"
     }
   ]
 }

@@ -33,11 +33,9 @@ public abstract class FirstPersonArmMixin {
         yggdrasil$hand(pose, buffers, light, player, HumanoidArm.LEFT);
     }
 
-    @SuppressWarnings("unchecked")
     private void yggdrasil$hand(PoseStack pose, MultiBufferSource buffers, int light,
                                 AbstractClientPlayer player, HumanoidArm side) {
         PlayerRenderer renderer = (PlayerRenderer) (Object) this;
-        FirstPersonParts.render(pose, buffers, light, player, side,
-            (PlayerModel<AbstractClientPlayer>) renderer.getModel());
+        FirstPersonParts.render(pose, buffers, light, player, side, renderer.getModel());
     }
 }

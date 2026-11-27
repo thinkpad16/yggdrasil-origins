@@ -21,9 +21,6 @@ public final class ClientVisuals {
 
     private ClientVisuals() { }
 
-    /**
-     * Profile for **drawing**: honours the player's personal switch.
-     */
     /** Profile temporarily substituted for the player to draw the picker portrait. */
     private static VisualProfile preview;
     /** Client-only live preview on the local player (via /yggpreview). */
@@ -46,7 +43,7 @@ public final class ClientVisuals {
         return preview != null;
     }
 
-    /** The customisation on this player - colours, sizes, shapes they chose. */
+    /** The customisation on this player — colour tints and equipped cosmetic slots. */
     public static org.origins_yggdrasil.yggdrasil_origins.visual.VisualStyle styleOf(UUID player) {
         if (previewStyle != null) return previewStyle;
         if (preview != null) return org.origins_yggdrasil.yggdrasil_origins.visual.VisualStyle.EMPTY;

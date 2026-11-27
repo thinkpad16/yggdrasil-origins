@@ -97,11 +97,18 @@ public final class Actions {
                 float ofHit = fraction(json, "fraction_of_damage_taken");
                 // a share of the power owner's own max health, for thorns that scale with toughness
                 float ofOwnerMax = fraction(json, "fraction_of_owner_max_health");
+                // optional mob max-HP cap (players are always affected regardless of max HP)
+                float maxMobHealth = json.has("max_mob_health") ? json.get("max_mob_health").getAsFloat() : 0.0F;
                 ResourceLocation typeId = json.has("damage_type")
                     ? ResourceLocation.parse(json.get("damage_type").getAsString())
                     : ResourceLocation.withDefaultNamespace("generic");
                 return (owner, target) -> {
                     if (!(target.level() instanceof ServerLevel level)) return;
+                    if (maxMobHealth > 0.0F
+                        && !(target instanceof net.minecraft.world.entity.player.Player)
+                        && target.getMaxHealth() > maxMobHealth) {
+                        return;
+                    }
                     float total = amount
                         + ofMaxHealth * target.getMaxHealth()
                         + ofHit * hitDamage

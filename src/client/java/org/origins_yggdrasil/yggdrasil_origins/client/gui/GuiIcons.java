@@ -104,6 +104,24 @@ public final class GuiIcons {
         g.fill(x + 4, y + 4, x + 7, y + 7, hi);
     }
 
+    /** Radiant mythic crown icon (11x9) for Legendary cosmetic sets. */
+    public static void rarityCrown(GuiGraphics g, int x, int y, int color) {
+        int hi = bright(color);
+        int shade = dim(color);
+        // Three crown peaks with bright jewel tips
+        g.fill(x + 1, y + 1, x + 3, y + 6, color);
+        g.fill(x + 1, y + 1, x + 2, y + 2, hi);
+        g.fill(x + 4, y, x + 7, y + 6, color);
+        g.fill(x + 5, y, x + 6, y + 2, hi);
+        g.fill(x + 8, y + 1, x + 10, y + 6, color);
+        g.fill(x + 9, y + 1, x + 10, y + 2, hi);
+        // Solid gilded base band
+        g.fill(x + 1, y + 5, x + 10, y + 8, color);
+        g.fill(x + 1, y + 8, x + 10, y + 9, shade);
+        // Center gem gleam
+        g.fill(x + 5, y + 6, x + 6, y + 7, hi);
+    }
+
     /** Magnifying lens icon (10x10) for search fields. */
     public static void searchLens(GuiGraphics g, int x, int y, int color) {
         int hi = bright(color);
@@ -333,7 +351,28 @@ public final class GuiIcons {
         g.fill(x + 7, y + 8, x + 9, y + 12, color);
     }
 
-    /** Back & Body category icon (16x16): sweeping twin wings with central clasp. */
+    /** Body (Front) / Torso category icon (16x16): sculpted breastplate cuirass with chest emblem. */
+    public static void slotTorso(GuiGraphics g, int x, int y, int color) {
+        int hi = bright(color);
+        int shade = dim(color);
+        int cut = cutout(color);
+        // Collar shoulders
+        g.fill(x + 2, y + 1, x + 6, y + 4, hi);
+        g.fill(x + 10, y + 1, x + 14, y + 4, hi);
+        g.fill(x + 1, y + 3, x + 15, y + 6, color);
+        // Neckline cutout
+        g.fill(x + 6, y + 1, x + 10, y + 4, cut);
+        // Sculpted breastplate chest & tapered waist
+        g.fill(x + 2, y + 6, x + 14, y + 11, color);
+        g.fill(x + 3, y + 11, x + 13, y + 14, shade);
+        g.fill(x + 4, y + 14, x + 12, y + 15, shade);
+        // Center ridge & emblem diamond
+        g.fill(x + 7, y + 5, x + 9, y + 13, hi);
+        g.fill(x + 6, y + 6, x + 10, y + 9, hi);
+        g.fill(x + 7, y + 7, x + 9, y + 8, cut);
+    }
+
+    /** Back category icon (16x16): sweeping twin wings with central clasp. */
     public static void slotBack(GuiGraphics g, int x, int y, int color) {
         int hi = bright(color);
         int shade = dim(color);
@@ -354,20 +393,41 @@ public final class GuiIcons {
         g.fill(x + 6, y + 5, x + 10, y + 8, color);
     }
 
-    /** Arms category icon (16x16): forged clawed gauntlet. */
-    public static void slotArms(GuiGraphics g, int x, int y, int color) {
+    /** Right Arm category icon (16x16): right-facing armoured gauntlet with outer flare on left edge. */
+    public static void slotRightArm(GuiGraphics g, int x, int y, int color) {
         int hi = bright(color);
         int shade = dim(color);
-        // Three claws / gauntleted fingers
-        g.fill(x + 2, y + 1, x + 4, y + 6, hi);
-        g.fill(x + 7, y, x + 9, y + 6, hi);
-        g.fill(x + 12, y + 1, x + 14, y + 6, hi);
-        // Knuckle plate & palm
-        g.fill(x + 2, y + 6, x + 14, y + 11, color);
-        g.fill(x + 3, y + 6, x + 13, y + 8, hi);
-        // Wrist vambrace
-        g.fill(x + 4, y + 11, x + 12, y + 15, shade);
-        g.fill(x + 5, y + 12, x + 11, y + 13, color);
+        // Outer shoulder pauldron flare (viewer left = player right arm)
+        g.fill(x + 1, y + 1, x + 9, y + 4, hi);
+        g.fill(x + 2, y + 4, x + 10, y + 6, color);
+        // Forearm vambrace + outer ridge
+        g.fill(x + 3, y + 6, x + 11, y + 11, color);
+        g.fill(x + 2, y + 7, x + 4, y + 11, hi);
+        // Fist & thumb pointing inward-right
+        g.fill(x + 4, y + 11, x + 11, y + 15, shade);
+        g.fill(x + 11, y + 10, x + 13, y + 13, hi);
+        // Subtle "R" chevron cue at top-right
+        g.fill(x + 12, y + 2, x + 15, y + 3, hi);
+        g.fill(x + 12, y + 2, x + 13, y + 6, hi);
+        g.fill(x + 14, y + 3, x + 15, y + 5, color);
+    }
+
+    /** Left Arm category icon (16x16): left-facing armoured vambrace/gauntlet with outer flare on right edge. */
+    public static void slotLeftArm(GuiGraphics g, int x, int y, int color) {
+        int hi = bright(color);
+        int shade = dim(color);
+        // Outer shoulder pauldron flare (viewer right = player left arm)
+        g.fill(x + 7, y + 1, x + 15, y + 4, hi);
+        g.fill(x + 6, y + 4, x + 14, y + 6, color);
+        // Forearm vambrace + outer ridge
+        g.fill(x + 5, y + 6, x + 13, y + 11, color);
+        g.fill(x + 12, y + 7, x + 14, y + 11, hi);
+        // Fist & thumb pointing inward-left
+        g.fill(x + 5, y + 11, x + 12, y + 15, shade);
+        g.fill(x + 3, y + 10, x + 5, y + 13, hi);
+        // Subtle "L" cue at top-left
+        g.fill(x + 1, y + 2, x + 2, y + 6, hi);
+        g.fill(x + 1, y + 5, x + 4, y + 6, hi);
     }
 
     /** Colours category icon (16x16): vibrant 2x2 beveled swatch palette. */
@@ -389,43 +449,5 @@ public final class GuiIcons {
         // Center prism diamond
         g.fill(x + 6, y + 7, x + 10, y + 9, color);
         g.fill(x + 7, y + 6, x + 9, y + 10, bright(color));
-    }
-
-    /** Aura & Effects category icon (16x16): radiant starburst with orbiting motes. */
-    public static void slotAura(GuiGraphics g, int x, int y, int color) {
-        int hi = bright(color);
-        int shade = dim(color);
-        // Central radiant 4-point star
-        g.fill(x + 7, y + 1, x + 9, y + 15, color);
-        g.fill(x + 1, y + 7, x + 15, y + 9, color);
-        g.fill(x + 6, y + 3, x + 10, y + 13, color);
-        g.fill(x + 3, y + 6, x + 13, y + 10, color);
-        g.fill(x + 6, y + 6, x + 10, y + 10, hi);
-        // Orbiting motes
-        g.fill(x + 2, y + 2, x + 4, y + 4, hi);
-        g.fill(x + 12, y + 2, x + 14, y + 4, shade);
-        g.fill(x + 2, y + 12, x + 4, y + 14, shade);
-        g.fill(x + 12, y + 12, x + 14, y + 14, hi);
-    }
-
-    /** Poses & Emotes category icon (16x16): dynamic striding figure with motion streaks. */
-    public static void slotPoses(GuiGraphics g, int x, int y, int color) {
-        int hi = bright(color);
-        int shade = dim(color);
-        // Head
-        g.fill(x + 7, y + 1, x + 11, y + 4, hi);
-        // Torso leaning forward
-        g.fill(x + 6, y + 4, x + 10, y + 10, color);
-        // Swinging arms
-        g.fill(x + 2, y + 5, x + 6, y + 7, color);
-        g.fill(x + 10, y + 6, x + 14, y + 8, hi);
-        // Striding legs
-        g.fill(x + 4, y + 10, x + 7, y + 14, color);
-        g.fill(x + 2, y + 13, x + 5, y + 15, shade);
-        g.fill(x + 9, y + 10, x + 12, y + 14, color);
-        g.fill(x + 11, y + 13, x + 14, y + 15, hi);
-        // Motion lines behind
-        g.fill(x, y + 7, x + 2, y + 8, shade);
-        g.fill(x + 1, y + 10, x + 3, y + 11, shade);
     }
 }

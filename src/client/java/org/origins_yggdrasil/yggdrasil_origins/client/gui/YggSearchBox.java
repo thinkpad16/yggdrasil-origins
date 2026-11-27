@@ -53,6 +53,7 @@ public class YggSearchBox extends EditBox {
         if (button == 0 && overClear(mouseX, mouseY)) {
             setValue("");
             setFocused(true);
+            UiSounds.resetSlot();
             return true;
         }
         if (mouseX >= frameX && mouseX <= frameX + frameW && mouseY >= frameY && mouseY <= frameY + frameH) {

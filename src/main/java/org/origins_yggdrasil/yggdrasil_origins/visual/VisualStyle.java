@@ -7,49 +7,66 @@ import java.util.Locale;
 import java.util.Map;
 
 /**
- * What a player did to their own looks after the origin and the path were settled: the equipped
- * unlockable Blockbench skin (empty string {@code ""} = standard default origin look) as well as
- * per-part colour, size, nudge, tilt, glow, and shape trims.
+ * Player visual loadout: granular Dota-style per-slot unlockable Blockbench skins
+ * ({@code headSkin}, {@code torsoSkin}, {@code backSkin}, {@code rightArmSkin}, {@code leftArmSkin},
+ * where empty string {@code ""} = standard built-in origin part for that slot) plus colour tints
+ * for recolourable standard parts.
  * <p>
- * This never touches the hitbox. An origin decides how tall and how wide a body is - a player
- * may only change what hangs off it, so two players of the same origin still collide the same.
+ * Geometry/size/position/tilt/shape-variant editing is disabled by design — only colour tints and
+ * unlocked skin slots are mutable, so changing colours never distorts shapes (e.g. elf earrings)
+ * and every player of an origin keeps faithful proportions.
  */
-public record VisualStyle(Map<VisualPart, Trim> trims, String skin) {
+public record VisualStyle(Map<VisualPart, Trim> trims,
+                          String headSkin, String torsoSkin, String backSkin,
+                          String rightArmSkin, String leftArmSkin) {
 
-    public static final VisualStyle EMPTY = new VisualStyle(Map.of(), "");
+    public static final VisualStyle EMPTY = new VisualStyle(Map.of(), "", "", "", "", "");
 
-    /** Storage / JSON key for the equipped custom Blockbench skin ID. */
-    private static final String SKIN_KEY = "_skin";
+    /** Compact storage / JSON key when all slots share one Full Set skin ID. */
+    private static final String SKIN_KEY      = "_skin";
+    /** Granular per-slot storage / JSON keys for Dota-style mixed loadouts. */
+    private static final String HEAD_KEY      = "_head";
+    private static final String TORSO_KEY     = "_torso";
+    private static final String BACK_KEY      = "_back";
+    private static final String RIGHT_ARM_KEY = "_right_arm";
+    private static final String LEFT_ARM_KEY  = "_left_arm";
+    /** Legacy 3-slot keys read transparently for backwards-compatible save migration. */
+    private static final String LEGACY_BODY_KEY = "_body";
+    private static final String LEGACY_ARM_KEY  = "_arm";
 
     /**
-     * Whether players may customise their look (switch between unlocked skins and trim details).
+     * Whether players may customise their look (equip unlocked skins/slots and pick colours).
      * Every player starts with only the standard origin look unlocked; extra Blockbench skins
      * are unlocked per-player on the server via {@code /ygg skin unlock ...}.
      */
     public static final boolean EDITABLE = true;
 
     public VisualStyle(Map<VisualPart, Trim> trims) {
-        this(trims, "");
+        this(trims, "", "", "", "", "");
+    }
+
+    public VisualStyle(Map<VisualPart, Trim> trims, String fullSetSkin) {
+        this(trims, fullSetSkin, fullSetSkin, fullSetSkin, fullSetSkin, fullSetSkin);
     }
 
     public VisualStyle {
         trims = trims == null ? Map.of() : Map.copyOf(trims);
-        skin = skin == null ? "" : skin.trim().toLowerCase(Locale.ROOT);
+        headSkin = cleanId(headSkin);
+        torsoSkin = cleanId(torsoSkin);
+        backSkin = cleanId(backSkin);
+        rightArmSkin = cleanId(rightArmSkin);
+        leftArmSkin = cleanId(leftArmSkin);
     }
 
-    /** Bounds a player may not cross, so nobody turns their horns into a wall. */
-    public static final float MIN_SCALE = 0.80F;
-    public static final float MAX_SCALE = 1.10F;
-    /** Nudge range in model pixels - enough to seat a part, not enough to detach it. */
-    public static final float MAX_SHIFT = 1.0F;
+    private static String cleanId(String id) {
+        return id == null ? "" : id.trim().toLowerCase(Locale.ROOT);
+    }
+
     public static final int NO_TINT = -1;
-    /** How far the shine of a glowing part may be turned up or down. */
-    public static final float MIN_GLOW = 0.40F;
-    public static final float MAX_GLOW = 1.60F;
 
     /**
-     * One part's settings. {@code tint} is {@link #NO_TINT} while the part still takes the
-     * origin's own colour.
+     * One part's settings. Only {@code tint} is player-editable; geometry fields remain fixed
+     * at their neutral defaults so colours never alter shapes or proportions.
      */
     public record Trim(int tint, float scale, float dx, float dy, float dz, int variant,
                        float roll, float glow, boolean hidden, boolean shown) {
@@ -57,87 +74,18 @@ public record VisualStyle(Map<VisualPart, Trim> trims, String skin) {
         public static final Trim DEFAULT =
             new Trim(NO_TINT, 1.0F, 0.0F, 0.0F, 0.0F, 0, 0.0F, 1.0F, false, false);
 
-        /** The same settings with the element put away, or brought back out. */
-        public Trim withHidden(boolean value) {
-            return new Trim(tint, scale, dx, dy, dz, variant, roll, glow, value, shown);
-        }
-
-        /** Marks an element the origin only offers as one the player has asked for. */
-        public Trim withShown(boolean value) {
-            return new Trim(tint, scale, dx, dy, dz, variant, roll, glow, hidden, value);
-        }
-
-        public Trim(int tint, float scale, float dx, float dy, float dz, int variant,
-                    float roll, float glow) {
-            this(tint, scale, dx, dy, dz, variant, roll, glow, false, false);
-        }
-
-        /** How far a part may be tilted either way, in radians - about ten degrees. */
-        public static final float MAX_ROLL = 0.18F;
-
         public boolean isDefault() {
             return equals(DEFAULT);
         }
 
-        /** Reins a part's settings in to what that particular part allows. */
+        /** Locks geometry, shape variant, and visibility to neutral defaults — only colour tint passes through. */
         public Trim clamped(VisualPart part) {
-            if (!EDITABLE) return DEFAULT;
-            return new Trim(
-                tint,
-                Math.max(part.minScale(), Math.min(part.maxScale(), scale)),
-                clampTo(dx, part.maxShift()), clampTo(dy, part.maxShift()),
-                clampTo(dz, part.maxShift()),
-                part.variants() <= 1 ? 0 : Math.floorMod(variant, part.variants()),
-                clampTo(roll, part.maxRoll()),
-                Math.max(MIN_GLOW, Math.min(MAX_GLOW, glow)),
-                hidden, shown);
-        }
-
-        private static float clampTo(float value, float bound) {
-            return Math.max(-bound, Math.min(bound, value));
-        }
-
-        public Trim clamped(int variants) {
-            return clamped(variants, MIN_SCALE, MAX_SCALE);
-        }
-
-        public Trim clamped(int variants, float minScale, float maxScale) {
-            return new Trim(
-                tint,
-                Math.max(minScale, Math.min(maxScale, scale)),
-                clampShift(dx), clampShift(dy), clampShift(dz),
-                variants <= 1 ? 0 : Math.floorMod(variant, variants),
-                Math.max(-MAX_ROLL, Math.min(MAX_ROLL, roll)),
-                Math.max(MIN_GLOW, Math.min(MAX_GLOW, glow)),
-                hidden, shown);
-        }
-
-        private static float clampShift(float value) {
-            return Math.max(-MAX_SHIFT, Math.min(MAX_SHIFT, value));
+            if (!EDITABLE || part == null || !part.recolourable()) return DEFAULT;
+            return new Trim(tint, 1.0F, 0.0F, 0.0F, 0.0F, 0, 0.0F, 1.0F, false, false);
         }
 
         public Trim withTint(int value) {
-            return new Trim(value, scale, dx, dy, dz, variant, roll, glow, hidden, shown);
-        }
-
-        public Trim withScale(float value) {
-            return new Trim(tint, value, dx, dy, dz, variant, roll, glow, hidden, shown);
-        }
-
-        public Trim withShift(float x, float y, float z) {
-            return new Trim(tint, scale, x, y, z, variant, roll, glow, hidden, shown);
-        }
-
-        public Trim withVariant(int value) {
-            return new Trim(tint, scale, dx, dy, dz, value, roll, glow, hidden, shown);
-        }
-
-        public Trim withRoll(float value) {
-            return new Trim(tint, scale, dx, dy, dz, variant, value, glow, hidden, shown);
-        }
-
-        public Trim withGlow(float value) {
-            return new Trim(tint, scale, dx, dy, dz, variant, roll, value, hidden, shown);
+            return new Trim(value, 1.0F, 0.0F, 0.0F, 0.0F, 0, 0.0F, 1.0F, false, false);
         }
     }
 
@@ -145,110 +93,224 @@ public record VisualStyle(Map<VisualPart, Trim> trims, String skin) {
         return trims.getOrDefault(part, Trim.DEFAULT);
     }
 
+    /** Full-set ID when all five slots share the same non-empty skin, otherwise {@code ""}. */
+    public String skin() {
+        return (!headSkin.isEmpty()
+            && headSkin.equals(torsoSkin)
+            && torsoSkin.equals(backSkin)
+            && backSkin.equals(rightArmSkin)
+            && rightArmSkin.equals(leftArmSkin))
+            ? headSkin : "";
+    }
+
+    /** Returns the skin ID equipped in a specific granular cosmetic slot ({@code ""} = Standard). */
+    public String slotSkin(CosmeticSlot slot) {
+        if (slot == null) return "";
+        return switch (slot) {
+            case HEAD      -> headSkin;
+            case TORSO     -> torsoSkin;
+            case BACK      -> backSkin;
+            case RIGHT_ARM -> rightArmSkin;
+            case LEFT_ARM  -> leftArmSkin;
+        };
+    }
+
+    /** True if any slot wears a custom Blockbench skin. */
     public boolean hasSkin() {
-        return !skin.isEmpty();
+        return !headSkin.isEmpty() || !torsoSkin.isEmpty() || !backSkin.isEmpty()
+            || !rightArmSkin.isEmpty() || !leftArmSkin.isEmpty();
+    }
+
+    /** True if custom skins differ across slots (a mixed Dota-style loadout). */
+    public boolean isMixedSlots() {
+        return hasSkin() && skin().isEmpty();
     }
 
     public boolean isEmpty() {
-        return trims.isEmpty() && skin.isEmpty();
+        return trims.isEmpty() && !hasSkin();
     }
 
-    public VisualStyle withSkin(String nextSkin) {
-        String clean = nextSkin == null ? "" : nextSkin.trim().toLowerCase(Locale.ROOT);
-        if (clean.equals(skin)) return this;
-        return new VisualStyle(trims, clean);
+    /** Equips a complete Full Set across all five slots (or {@code ""} to return all slots to Standard). */
+    public VisualStyle withSkin(String fullSet) {
+        String clean = cleanId(fullSet);
+        if (clean.equals(headSkin) && clean.equals(torsoSkin) && clean.equals(backSkin)
+            && clean.equals(rightArmSkin) && clean.equals(leftArmSkin)) return this;
+        return new VisualStyle(trims, clean, clean, clean, clean, clean);
+    }
+
+    /** Equips a skin into a single granular slot without disturbing the other slots. */
+    public VisualStyle withSlot(CosmeticSlot slot, String skinId) {
+        if (slot == null) return this;
+        String clean = cleanId(skinId);
+        return switch (slot) {
+            case HEAD      -> clean.equals(headSkin)     ? this : new VisualStyle(trims, clean, torsoSkin, backSkin, rightArmSkin, leftArmSkin);
+            case TORSO     -> clean.equals(torsoSkin)    ? this : new VisualStyle(trims, headSkin, clean, backSkin, rightArmSkin, leftArmSkin);
+            case BACK      -> clean.equals(backSkin)     ? this : new VisualStyle(trims, headSkin, torsoSkin, clean, rightArmSkin, leftArmSkin);
+            case RIGHT_ARM -> clean.equals(rightArmSkin) ? this : new VisualStyle(trims, headSkin, torsoSkin, backSkin, clean, leftArmSkin);
+            case LEFT_ARM  -> clean.equals(leftArmSkin)  ? this : new VisualStyle(trims, headSkin, torsoSkin, backSkin, rightArmSkin, clean);
+        };
     }
 
     public VisualStyle with(VisualPart part, Trim trim) {
         Map<VisualPart, Trim> copy = new LinkedHashMap<>(trims);
-        if (trim == null || trim.isDefault()) copy.remove(part);
-        else copy.put(part, trim);
-        return new VisualStyle(Map.copyOf(copy), skin);
+        Trim clean = (trim == null || part == null) ? Trim.DEFAULT : trim.clamped(part);
+        if (clean.isDefault()) copy.remove(part);
+        else copy.put(part, clean);
+        return new VisualStyle(Map.copyOf(copy), headSkin, torsoSkin, backSkin, rightArmSkin, leftArmSkin);
     }
 
     /** Compact on purpose: this rides along with every look update. */
     public JsonObject toJson() {
         JsonObject json = new JsonObject();
-        if (!skin.isEmpty()) json.addProperty(SKIN_KEY, skin);
+        String uniform = skin();
+        if (!uniform.isEmpty()) {
+            json.addProperty(SKIN_KEY, uniform);
+        } else {
+            if (!headSkin.isEmpty()) json.addProperty(HEAD_KEY, headSkin);
+            if (!torsoSkin.isEmpty()) json.addProperty(TORSO_KEY, torsoSkin);
+            if (!backSkin.isEmpty()) json.addProperty(BACK_KEY, backSkin);
+            if (!rightArmSkin.isEmpty()) json.addProperty(RIGHT_ARM_KEY, rightArmSkin);
+            if (!leftArmSkin.isEmpty()) json.addProperty(LEFT_ARM_KEY, leftArmSkin);
+        }
         trims.forEach((part, trim) -> json.addProperty(part.key(), encode(trim)));
         return json;
     }
 
     public static VisualStyle fromJson(JsonObject json) {
         if (json == null || json.isEmpty()) return EMPTY;
-        String skin = "";
+        String legacySkin = "";
+        String legacyBody = "";
+        String legacyArm = "";
+        boolean hasExplicitSlot = json.has(HEAD_KEY) || json.has(TORSO_KEY) || json.has(BACK_KEY)
+            || json.has(RIGHT_ARM_KEY) || json.has(LEFT_ARM_KEY)
+            || json.has(LEGACY_BODY_KEY) || json.has(LEGACY_ARM_KEY);
+        String head = "";
+        String torso = "";
+        String back = "";
+        String rightArm = "";
+        String leftArm = "";
+        boolean hasTorso = false;
+        boolean hasBack = false;
+        boolean hasRightArm = false;
+        boolean hasLeftArm = false;
         Map<VisualPart, Trim> read = new LinkedHashMap<>();
         for (var entry : json.entrySet()) {
-            if (SKIN_KEY.equals(entry.getKey())) {
-                if (EDITABLE && entry.getValue().isJsonPrimitive()) {
-                    skin = entry.getValue().getAsString().trim().toLowerCase(Locale.ROOT);
-                }
-                continue;
-            }
-            VisualPart part = VisualPart.of(entry.getKey());
+            String key = entry.getKey();
+            if (!entry.getValue().isJsonPrimitive()) continue;
+            String val = entry.getValue().getAsString();
+            if (SKIN_KEY.equals(key)) { if (EDITABLE) legacySkin = cleanId(val); continue; }
+            if (HEAD_KEY.equals(key)) { if (EDITABLE) head = cleanId(val); continue; }
+            if (TORSO_KEY.equals(key)) { if (EDITABLE) { torso = cleanId(val); hasTorso = true; } continue; }
+            if (BACK_KEY.equals(key)) { if (EDITABLE) { back = cleanId(val); hasBack = true; } continue; }
+            if (RIGHT_ARM_KEY.equals(key)) { if (EDITABLE) { rightArm = cleanId(val); hasRightArm = true; } continue; }
+            if (LEFT_ARM_KEY.equals(key)) { if (EDITABLE) { leftArm = cleanId(val); hasLeftArm = true; } continue; }
+            if (LEGACY_BODY_KEY.equals(key)) { if (EDITABLE) legacyBody = cleanId(val); continue; }
+            if (LEGACY_ARM_KEY.equals(key)) { if (EDITABLE) legacyArm = cleanId(val); continue; }
+            VisualPart part = VisualPart.of(key);
             if (part == null) continue;
-            Trim trim = decode(entry.getValue().getAsString()).clamped(part);
+            Trim trim = decode(val).clamped(part);
             if (!trim.isDefault()) read.put(part, trim);
         }
-        return (read.isEmpty() && skin.isEmpty()) ? EMPTY : new VisualStyle(Map.copyOf(read), skin);
+        if (!hasExplicitSlot && !legacySkin.isEmpty()) {
+            head = torso = back = rightArm = leftArm = legacySkin;
+        } else {
+            if (!legacyBody.isEmpty()) {
+                if (!hasTorso) torso = legacyBody;
+                if (!hasBack) back = legacyBody;
+            }
+            if (!legacyArm.isEmpty()) {
+                if (!hasRightArm) rightArm = legacyArm;
+                if (!hasLeftArm) leftArm = legacyArm;
+            }
+        }
+        return (read.isEmpty() && head.isEmpty() && torso.isEmpty() && back.isEmpty()
+            && rightArm.isEmpty() && leftArm.isEmpty())
+            ? EMPTY : new VisualStyle(Map.copyOf(read), head, torso, back, rightArm, leftArm);
     }
 
     public static String encode(Trim trim) {
-        return trim.tint() + ";" + round(trim.scale()) + ";" + round(trim.dx()) + ";"
-            + round(trim.dy()) + ";" + round(trim.dz()) + ";" + trim.variant()
-            + ";" + round(trim.roll()) + ";" + round(trim.glow())
-            + (trim.hidden() ? ";h" : trim.shown() ? ";s" : "");
+        return trim.tint() + ";1.0;0.0;0.0;0.0;0;0.0;1.0";
     }
 
     public static Trim decode(String raw) {
         if (raw == null) return Trim.DEFAULT;
         String[] bits = raw.split(";");
-        if (bits.length < 6) return Trim.DEFAULT;
+        if (bits.length < 1) return Trim.DEFAULT;
         try {
-            return new Trim(
-                Integer.parseInt(bits[0]),
-                Float.parseFloat(bits[1]),
-                Float.parseFloat(bits[2]),
-                Float.parseFloat(bits[3]),
-                Float.parseFloat(bits[4]),
-                Integer.parseInt(bits[5]),
-                bits.length > 6 ? Float.parseFloat(bits[6]) : 0.0F,
-                bits.length > 7 ? Float.parseFloat(bits[7]) : 1.0F,
-                bits.length > 8 && bits[8].equals("h"),
-                bits.length > 8 && bits[8].equals("s")).clamped(Integer.MAX_VALUE);
+            int tint = Integer.parseInt(bits[0]);
+            return new Trim(tint, 1.0F, 0.0F, 0.0F, 0.0F, 0, 0.0F, 1.0F, false, false);
         } catch (NumberFormatException broken) {
             return Trim.DEFAULT;
         }
     }
 
-    private static float round(float value) {
-        return Math.round(value * 100.0F) / 100.0F;
-    }
-
-    /** The stored form: part key (and optional {@code _skin}) -> packed string, for player attachment. */
+    /** The stored form: slot keys + part keys -> packed strings, for player attachment. */
     public Map<String, String> toStorage() {
         Map<String, String> out = new LinkedHashMap<>();
-        if (!skin.isEmpty()) out.put(SKIN_KEY, skin);
+        String uniform = skin();
+        if (!uniform.isEmpty()) {
+            out.put(SKIN_KEY, uniform);
+        } else {
+            if (!headSkin.isEmpty()) out.put(HEAD_KEY, headSkin);
+            if (!torsoSkin.isEmpty()) out.put(TORSO_KEY, torsoSkin);
+            if (!backSkin.isEmpty()) out.put(BACK_KEY, backSkin);
+            if (!rightArmSkin.isEmpty()) out.put(RIGHT_ARM_KEY, rightArmSkin);
+            if (!leftArmSkin.isEmpty()) out.put(LEFT_ARM_KEY, leftArmSkin);
+        }
         trims.forEach((part, trim) -> out.put(part.key(), encode(trim)));
         return out;
     }
 
     public static VisualStyle fromStorage(Map<String, String> stored) {
         if (stored == null || stored.isEmpty()) return EMPTY;
-        String skin = "";
+        String legacySkin = "";
+        String legacyBody = "";
+        String legacyArm = "";
+        boolean hasExplicitSlot = stored.containsKey(HEAD_KEY) || stored.containsKey(TORSO_KEY)
+            || stored.containsKey(BACK_KEY) || stored.containsKey(RIGHT_ARM_KEY)
+            || stored.containsKey(LEFT_ARM_KEY) || stored.containsKey(LEGACY_BODY_KEY)
+            || stored.containsKey(LEGACY_ARM_KEY);
+        String head = "";
+        String torso = "";
+        String back = "";
+        String rightArm = "";
+        String leftArm = "";
+        boolean hasTorso = false;
+        boolean hasBack = false;
+        boolean hasRightArm = false;
+        boolean hasLeftArm = false;
         Map<VisualPart, Trim> read = new LinkedHashMap<>();
         for (var entry : stored.entrySet()) {
             String key = entry.getKey();
             String value = entry.getValue();
-            if (SKIN_KEY.equals(key)) {
-                if (EDITABLE && value != null) skin = value.trim().toLowerCase(Locale.ROOT);
-                continue;
-            }
+            if (value == null) continue;
+            if (SKIN_KEY.equals(key)) { if (EDITABLE) legacySkin = cleanId(value); continue; }
+            if (HEAD_KEY.equals(key)) { if (EDITABLE) head = cleanId(value); continue; }
+            if (TORSO_KEY.equals(key)) { if (EDITABLE) { torso = cleanId(value); hasTorso = true; } continue; }
+            if (BACK_KEY.equals(key)) { if (EDITABLE) { back = cleanId(value); hasBack = true; } continue; }
+            if (RIGHT_ARM_KEY.equals(key)) { if (EDITABLE) { rightArm = cleanId(value); hasRightArm = true; } continue; }
+            if (LEFT_ARM_KEY.equals(key)) { if (EDITABLE) { leftArm = cleanId(value); hasLeftArm = true; } continue; }
+            if (LEGACY_BODY_KEY.equals(key)) { if (EDITABLE) legacyBody = cleanId(value); continue; }
+            if (LEGACY_ARM_KEY.equals(key)) { if (EDITABLE) legacyArm = cleanId(value); continue; }
             VisualPart part = VisualPart.of(key);
             if (part == null) continue;
             Trim trim = decode(value).clamped(part);
             if (!trim.isDefault()) read.put(part, trim);
         }
-        return (read.isEmpty() && skin.isEmpty()) ? EMPTY : new VisualStyle(Map.copyOf(read), skin);
+        if (!hasExplicitSlot && !legacySkin.isEmpty()) {
+            head = torso = back = rightArm = leftArm = legacySkin;
+        } else {
+            if (!legacyBody.isEmpty()) {
+                if (!hasTorso) torso = legacyBody;
+                if (!hasBack) back = legacyBody;
+            }
+            if (!legacyArm.isEmpty()) {
+                if (!hasRightArm) rightArm = legacyArm;
+                if (!hasLeftArm) leftArm = legacyArm;
+            }
+        }
+        return (read.isEmpty() && head.isEmpty() && torso.isEmpty() && back.isEmpty()
+            && rightArm.isEmpty() && leftArm.isEmpty())
+            ? EMPTY : new VisualStyle(Map.copyOf(read), head, torso, back, rightArm, leftArm);
     }
 }

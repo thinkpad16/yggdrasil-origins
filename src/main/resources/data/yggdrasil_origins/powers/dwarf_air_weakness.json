@@ -2,15 +2,81 @@
   "type": "apoli:attribute",
   "modifiers": [
     {
-      "id": "yggdrasil_origins:dwarf_air_weakness_generic",
-      "attribute": "spell_power:generic",
-      "amount": -0.13,
-      "operation": "add_multiplied_base"
-    },
-    {
       "id": "yggdrasil_origins:dwarf_air_weakness_air",
       "attribute": "spell_power:air",
       "amount": -0.25,
+      "operation": "add_multiplied_total"
+    },
+    {
+      "id": "yggdrasil_origins:dwarf_air_weakness_arcane",
+      "attribute": "spell_power:arcane",
+      "amount": -0.13,
+      "operation": "add_multiplied_total"
+    },
+    {
+      "id": "yggdrasil_origins:dwarf_air_weakness_blood",
+      "attribute": "spell_power:blood",
+      "amount": -0.13,
+      "operation": "add_multiplied_total"
+    },
+    {
+      "id": "yggdrasil_origins:dwarf_air_weakness_fire",
+      "attribute": "spell_power:fire",
+      "amount": -0.13,
+      "operation": "add_multiplied_total"
+    },
+    {
+      "id": "yggdrasil_origins:dwarf_air_weakness_frost",
+      "attribute": "spell_power:frost",
+      "amount": -0.13,
+      "operation": "add_multiplied_total"
+    },
+    {
+      "id": "yggdrasil_origins:dwarf_air_weakness_healing",
+      "attribute": "spell_power:healing",
+      "amount": -0.13,
+      "operation": "add_multiplied_total"
+    },
+    {
+      "id": "yggdrasil_origins:dwarf_air_weakness_holy",
+      "attribute": "spell_power:holy",
+      "amount": -0.13,
+      "operation": "add_multiplied_total"
+    },
+    {
+      "id": "yggdrasil_origins:dwarf_air_weakness_lightning",
+      "attribute": "spell_power:lightning",
+      "amount": -0.13,
+      "operation": "add_multiplied_total"
+    },
+    {
+      "id": "yggdrasil_origins:dwarf_air_weakness_nature",
+      "attribute": "spell_power:nature",
+      "amount": -0.13,
+      "operation": "add_multiplied_total"
+    },
+    {
+      "id": "yggdrasil_origins:dwarf_air_weakness_shadow",
+      "attribute": "spell_power:shadow",
+      "amount": -0.13,
+      "operation": "add_multiplied_total"
+    },
+    {
+      "id": "yggdrasil_origins:dwarf_air_weakness_soul",
+      "attribute": "spell_power:soul",
+      "amount": -0.13,
+      "operation": "add_multiplied_total"
+    },
+    {
+      "id": "yggdrasil_origins:dwarf_air_weakness_unholy",
+      "attribute": "spell_power:unholy",
+      "amount": -0.13,
+      "operation": "add_multiplied_total"
+    },
+    {
+      "id": "yggdrasil_origins:dwarf_air_weakness_water",
+      "attribute": "spell_power:water",
+      "amount": -0.13,
       "operation": "add_multiplied_total"
     }
   ]

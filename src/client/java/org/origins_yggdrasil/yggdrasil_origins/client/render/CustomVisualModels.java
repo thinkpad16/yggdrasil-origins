@@ -20,12 +20,14 @@ import net.minecraft.server.packs.resources.ResourceManager;
 import net.minecraft.util.Mth;
 import org.origins_yggdrasil.yggdrasil_origins.YggdrasilOrigins;
 import org.origins_yggdrasil.yggdrasil_origins.client.ClientVisuals;
+import org.origins_yggdrasil.yggdrasil_origins.visual.CosmeticSlot;
 import org.origins_yggdrasil.yggdrasil_origins.visual.VisualPart;
 
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.EnumSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -112,8 +114,8 @@ public final class CustomVisualModels implements SimpleSynchronousResourceReload
      * animation, armor hiding rule, skin-coloring, or full-bright flag so one {@code .bbmodel}
      * can carry an entire origin look (e.g. skin ears + metallic earrings, or head halo + body wings).
      */
-    public record BakedGroup(String name, String side, VisualPart.Anchor anchor, HiddenBy hiddenBy,
-                             String animation, boolean skinColored, boolean fullBright,
+    public record BakedGroup(String name, String side, VisualPart.Anchor anchor, CosmeticSlot slot,
+                             HiddenBy hiddenBy, String animation, boolean skinColored, boolean fullBright,
                              float px, float py, float pz, float rx, float ry, float rz,
                              List<BakedCube> cubes, List<BakedGroup> children) {
 
@@ -125,13 +127,39 @@ public final class CustomVisualModels implements SimpleSynchronousResourceReload
                 case NONE -> true;
             };
         }
+
+        /** True if this top-level group renders when equipping {@code targetSlot}. */
+        public boolean matchesSlot(CosmeticSlot targetSlot) {
+            if (targetSlot == null) return true;
+            if (slot != null) return slot == targetSlot;
+            // Universal arm group without explicit side renders on both left and right arm
+            return anchor == VisualPart.Anchor.ARM && targetSlot.isArm() && side.isEmpty();
+        }
     }
 
     public record CustomPart(String id, VisualPart.Anchor anchor, HiddenBy hiddenBy, String animation,
                              boolean glow, boolean fullBright, boolean skinColored, boolean detail,
                              float tintStrength, ResourceLocation texture, ResourceLocation glowTexture,
-                             List<BakedGroup> groups, boolean hasHeadGroup, boolean hasBodyGroup,
-                             boolean hasArmGroup, float preferredPreviewYaw) {
+                             List<BakedGroup> groups, EnumSet<CosmeticSlot> slots,
+                             float preferredPreviewYaw) {
+
+        public boolean hasSlot(CosmeticSlot slot) {
+            return slot != null && slots.contains(slot);
+        }
+
+        public boolean hasHeadGroup()     { return slots.contains(CosmeticSlot.HEAD); }
+        public boolean hasTorsoGroup()    { return slots.contains(CosmeticSlot.TORSO); }
+        public boolean hasBackGroup()     { return slots.contains(CosmeticSlot.BACK); }
+        public boolean hasRightArmGroup() { return slots.contains(CosmeticSlot.RIGHT_ARM); }
+        public boolean hasLeftArmGroup()  { return slots.contains(CosmeticSlot.LEFT_ARM); }
+        public boolean hasBodyGroup()     { return hasTorsoGroup() || hasBackGroup(); }
+        public boolean hasArmGroup()      { return hasRightArmGroup() || hasLeftArmGroup(); }
+
+        /** Returns the ideal turntable yaw for showcasing a specific slot (or the whole set if null). */
+        public float preferredPreviewYaw(CosmeticSlot onlySlot) {
+            if (onlySlot == null) return preferredPreviewYaw;
+            return onlySlot.defaultPreviewYaw();
+        }
     }
 
     // ---------------------------------------------------------------- parsing
@@ -191,18 +219,16 @@ public final class CustomVisualModels implements SimpleSynchronousResourceReload
         if (groups.isEmpty()) return null;
 
         List<BakedGroup> immutableGroups = List.copyOf(groups);
-        boolean hasHead = false;
-        boolean hasBody = false;
-        boolean hasArm = false;
+        EnumSet<CosmeticSlot> slots = EnumSet.noneOf(CosmeticSlot.class);
         float frontWeight = 0.0F;
         float backWeight = 0.0F;
         float armWeight = 0.0F;
         for (BakedGroup g : immutableGroups) {
-            switch (g.anchor()) {
-                case HEAD -> hasHead = true;
-                case BODY -> hasBody = true;
-                case ARM -> hasArm = true;
-                default -> { }
+            if (g.slot() != null) {
+                slots.add(g.slot());
+            } else if (g.anchor() == VisualPart.Anchor.ARM) {
+                slots.add(CosmeticSlot.RIGHT_ARM);
+                slots.add(CosmeticSlot.LEFT_ARM);
             }
             float[] stats = measureGroupZ(g, 0.0F);
             if (g.anchor() == VisualPart.Anchor.ARM) {
@@ -215,15 +241,69 @@ public final class CustomVisualModels implements SimpleSynchronousResourceReload
         float preferredYaw;
         if (backWeight > 0.35F && backWeight >= frontWeight * 1.35F) {
             preferredYaw = 152.0F;
-        } else if (hasArm && armWeight > (frontWeight + backWeight) * 0.85F) {
+        } else if (slots.contains(CosmeticSlot.RIGHT_ARM) && !slots.contains(CosmeticSlot.LEFT_ARM)
+                && armWeight > (frontWeight + backWeight) * 0.85F) {
+            preferredYaw = 68.0F;
+        } else if (slots.contains(CosmeticSlot.LEFT_ARM) && !slots.contains(CosmeticSlot.RIGHT_ARM)
+                && armWeight > (frontWeight + backWeight) * 0.85F) {
+            preferredYaw = 292.0F;
+        } else if ((slots.contains(CosmeticSlot.RIGHT_ARM) || slots.contains(CosmeticSlot.LEFT_ARM))
+                && armWeight > (frontWeight + backWeight) * 0.85F) {
             preferredYaw = 40.0F;
         } else {
             preferredYaw = 24.0F;
         }
 
         return new CustomPart(id, anchor, hiddenBy, animation, glow, fullBright, skinColored,
-            detail, tintStrength, texture, glowTexture, immutableGroups,
-            hasHead, hasBody, hasArm, preferredYaw);
+            detail, tintStrength, texture, glowTexture, immutableGroups, slots, preferredYaw);
+    }
+
+    /** Infers TORSO (body front) vs BACK for legacy BODY-anchored groups without an explicit JSON {@code slot}. */
+    private static CosmeticSlot inferBodySlot(String name, float[] zStats, float[] zBounds) {
+        String low = name == null ? "" : name.toLowerCase(Locale.ROOT);
+        boolean wraps = zBounds[0] < -1.45F / 16.0F && zBounds[1] > 1.45F / 16.0F;
+        if (wraps) {
+            if (low.contains("cape") || low.contains("cloak") || low.contains("cowl")
+                    || low.contains("pack") || low.contains("quiver") || low.contains("wing")
+                    || low.contains("tail") || low.contains("spine") || low.contains("back")
+                    || low.contains("dorsal") || low.contains("carapace") || low.contains("vane")
+                    || low.contains("streamer") || low.contains("tendril")) {
+                return CosmeticSlot.BACK;
+            }
+            return CosmeticSlot.TORSO;
+        }
+        if (zStats[1] > zStats[0] * 1.05F) return CosmeticSlot.BACK;
+        if (zStats[0] > zStats[1] * 1.05F) return CosmeticSlot.TORSO;
+        float mid = (zBounds[0] + zBounds[1]) * 0.5F;
+        if (mid > 0.35F / 16.0F) return CosmeticSlot.BACK;
+        if (mid < -0.35F / 16.0F) return CosmeticSlot.TORSO;
+        return (low.contains("back") || low.contains("wing") || low.contains("tail")
+                || low.contains("cape") || low.contains("cloak") || low.contains("pack")
+                || low.contains("quiver") || low.contains("spine"))
+            ? CosmeticSlot.BACK : CosmeticSlot.TORSO;
+    }
+
+    private static float[] measureGroupZBounds(BakedGroup g, float parentZ) {
+        float gz = parentZ + g.pz();
+        float mn = Float.POSITIVE_INFINITY;
+        float mx = Float.NEGATIVE_INFINITY;
+        for (BakedCube c : g.cubes()) {
+            float cz = gz + c.pz();
+            for (BakedQuad q : c.quads()) {
+                for (float qz : q.z()) {
+                    float v = cz + qz;
+                    if (v < mn) mn = v;
+                    if (v > mx) mx = v;
+                }
+            }
+        }
+        for (BakedGroup ch : g.children()) {
+            float[] b = measureGroupZBounds(ch, gz);
+            if (b[0] < mn) mn = b[0];
+            if (b[1] > mx) mx = b[1];
+        }
+        if (mn > mx) return new float[]{gz, gz};
+        return new float[]{mn, mx};
     }
 
     /**
@@ -298,9 +378,22 @@ public final class CustomVisualModels implements SimpleSynchronousResourceReload
                     anim, skin, bright));
             }
         }
-        return new BakedGroup(name, side, anchor, hiddenBy, anim, skin, bright,
+        CosmeticSlot explicitSlot = json.has("slot") ? CosmeticSlot.parse(str(json, "slot", "")) : null;
+        BakedGroup temp = new BakedGroup(name, side, anchor, explicitSlot, hiddenBy, anim, skin, bright,
             pivot[0] / 16.0F, pivot[1] / 16.0F, pivot[2] / 16.0F,
             rot[0], rot[1], rot[2], List.copyOf(cubes), List.copyOf(children));
+        if (explicitSlot != null) return temp;
+
+        CosmeticSlot resolved = switch (anchor) {
+            case HEAD -> CosmeticSlot.HEAD;
+            case BODY -> inferBodySlot(name, measureGroupZ(temp, 0.0F), measureGroupZBounds(temp, 0.0F));
+            case ARM  -> "right".equalsIgnoreCase(side) ? CosmeticSlot.RIGHT_ARM
+                       : "left".equalsIgnoreCase(side)  ? CosmeticSlot.LEFT_ARM
+                       : null;
+        };
+        return new BakedGroup(name, side, anchor, resolved, hiddenBy, anim, skin, bright,
+            temp.px(), temp.py(), temp.pz(), temp.rx(), temp.ry(), temp.rz(),
+            temp.cubes(), temp.children());
     }
 
     private static BakedCube parseCube(JsonObject json, float texW, float texH) {
@@ -386,10 +479,28 @@ public final class CustomVisualModels implements SimpleSynchronousResourceReload
                                       float age, float limbSwing, float limbSwingAmount,
                                       float partialTick, boolean details, boolean helmet,
                                       boolean chest, boolean elytra) {
+        renderOnPlayer(part, null, model, pose, buffers, light, overlay,
+            originTint, pulse, player, age, limbSwing, limbSwingAmount,
+            partialTick, details, helmet, chest, elytra);
+    }
+
+    /**
+     * Renders top-level groups of a custom part, optionally filtered to a single granular
+     * {@link CosmeticSlot} ({@code HEAD}, {@code TORSO}, {@code BACK}, {@code RIGHT_ARM}, or
+     * {@code LEFT_ARM}) for Dota-style per-slot skin mixing.
+     */
+    public static void renderOnPlayer(CustomPart part, CosmeticSlot onlySlot,
+                                      PlayerModel<AbstractClientPlayer> model,
+                                      PoseStack pose, MultiBufferSource buffers, int light, int overlay,
+                                      int originTint, float pulse, AbstractClientPlayer player,
+                                      float age, float limbSwing, float limbSwingAmount,
+                                      float partialTick, boolean details, boolean helmet,
+                                      boolean chest, boolean elytra) {
         if (part.detail() && !details) return;
         int count = part.groups().size();
         for (int i = 0; i < count; i++) {
             BakedGroup group = part.groups().get(i);
+            if (onlySlot != null && !group.matchesSlot(onlySlot)) continue;
             if (!group.visible(helmet, chest, elytra)) continue;
             switch (group.anchor()) {
                 case HEAD -> {
@@ -408,7 +519,11 @@ public final class CustomVisualModels implements SimpleSynchronousResourceReload
                 }
                 case ARM -> {
                     boolean slim = VisualPartsLayer.slimArms(player);
-                    if (group.side().isEmpty() || "right".equals(group.side())) {
+                    boolean drawRight = (onlySlot == null || onlySlot == CosmeticSlot.RIGHT_ARM)
+                        && (group.side().isEmpty() || "right".equalsIgnoreCase(group.side()));
+                    boolean drawLeft = (onlySlot == null || onlySlot == CosmeticSlot.LEFT_ARM)
+                        && (group.side().isEmpty() || "left".equalsIgnoreCase(group.side()));
+                    if (drawRight) {
                         pose.pushPose();
                         model.rightArm.translateAndRotate(pose);
                         applyArmFit(pose, false, slim, chest);
@@ -416,7 +531,7 @@ public final class CustomVisualModels implements SimpleSynchronousResourceReload
                             originTint, pulse, player, age, limbSwing, limbSwingAmount, partialTick);
                         pose.popPose();
                     }
-                    if (group.side().isEmpty() || "left".equals(group.side())) {
+                    if (drawLeft) {
                         pose.pushPose();
                         model.leftArm.translateAndRotate(pose);
                         applyArmFit(pose, true, slim, chest);
