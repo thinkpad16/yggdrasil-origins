@@ -239,7 +239,13 @@ public class YggdrasilOrigins implements ModInitializer {
         return Commands.literal("ygg")
             .then(Commands.literal("gui")
                 .executes(context -> {
-                    ClassManager.openFor(context.getSource().getPlayerOrException());
+                    // a missing choice always opens; a finished one only where it may be changed,
+                    // otherwise this command would be a free Orb of Origins
+                    if (!ClassManager.openForSelf(context.getSource().getPlayerOrException())) {
+                        context.getSource().sendFailure(Component.translatable(
+                            "command.yggdrasil_origins.gui.locked"));
+                        return 0;
+                    }
                     return 1;
                 })
                 .then(Commands.argument("player", EntityArgument.players())
@@ -759,6 +765,7 @@ public class YggdrasilOrigins implements ModInitializer {
         msg.append(Component.literal("\n  Limits: grace=" + c.graceSeconds + "s"
             + ", op=" + c.adminPermissionLevel
             + ", rewards=" + c.survivalSkinRewards
+            + ", free_change=" + c.freeOriginChange
             + ", auto_origin=" + (c.autoAssignOrigin.isEmpty() ? "(none)" : c.autoAssignOrigin)
             + ", disabled[layers=" + c.disabledLayers.size()
             + ", origins=" + c.disabledOrigins.size()

@@ -173,6 +173,24 @@ Work since 1.0.0. Minecraft 1.21.1, Fabric.
 
 ### Fixes
 
+- **`/ygg gui` is no longer a free Orb of Origins on servers.** Any player could run it, pick a
+  different origin in the picker it opened, and keep it - a modified client did not even need the
+  command. A finished choice now changes through the picker only inside a selection flow the
+  server opened (a missing choice, the Orb, `/ygg clear`, an admin's `/ygg gui <player>`), for an
+  admin, or where the new `free_origin_change` setting allows it. Its default, `"singleplayer"`,
+  leaves private solo worlds exactly as they were; `"always"` brings the old behaviour back
+  everywhere, `"off"` locks solo worlds too. A missing choice can always be made.
+- **A broken skin profile is kept, not overwritten.** An unreadable
+  `yggdrasil_skins/players/<uuid>.json` (a write cut short by a crash, a hand edit with a stray
+  comma) used to be replaced by an empty profile on that player's next save, and every unlock it
+  held was gone. It is now moved aside to `<uuid>.json.corrupt-<time>` with an error in the log:
+  fix it and rename it back to restore it. `skin_modes.json` is treated the same way.
+- **The config file is written atomically**: a crash or a second writer mid-save (in
+  singleplayer the client and the integrated server share it) can no longer leave a half-written
+  `yggdrasil_origins.json` that the next start reads as broken and runs on defaults.
+- **A `damage` action naming a damage type no installed mod registers** (Origins' own types, for
+  one) now deals plain damage with a single warning, as `damage_over_time` already did, instead of
+  throwing and switching the whole power off.
 - **Conditional `yggdrasil_origins:swim_speed` now honours its `"condition"`**: Water Breathing, Warding Draught, Ward Gem, and post-respawn grace now cleanly cancel the swim-speed penalties on Dwarf, Blazing, Ferrine, and Undead and sync the updated swim speed to the client automatically.
 - **`apoli:ignore_water` now runs identically on client and server**: synced `ignore_water` state to `ClientFlags` so flowing water currents no longer push Undead players client-side while standing still server-side.
 - **Dimension travel & End-portal respawn polish**: added `AFTER_PLAYER_CHANGE_WORLD` sync (refreshing visuals, hitbox, attributes, and flags across Nether/End portals), forced full visual/attribute resync on `AFTER_RESPAWN`, and restricted post-death grace ward to actual deaths (`!alive`) rather than peaceful End-portal returns.

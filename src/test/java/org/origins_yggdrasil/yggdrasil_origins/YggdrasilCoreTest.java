@@ -272,6 +272,56 @@ class YggdrasilCoreTest {
     }
 
     @Test
+    void freeOriginChangeDefaultsToPrivateSoloWorldsOnly() {
+        YggdrasilOriginsConfig cfg = new YggdrasilOriginsConfig();
+        assertEquals("singleplayer", cfg.freeOriginChange,
+            "Changing a finished choice without an Orb must default to private solo worlds only");
+        // no server at hand is not a private solo world: the change stays locked
+        assertFalse(cfg.freeOriginChangeActive(null));
+
+        cfg.freeOriginChange = "always";
+        assertTrue(cfg.freeOriginChangeActive(null));
+
+        cfg.freeOriginChange = "off";
+        assertFalse(cfg.freeOriginChangeActive(null));
+
+        // the same spellings every other scope setting accepts
+        cfg.freeOriginChange = " TRUE ";
+        assertTrue(cfg.freeOriginChangeActive(null));
+        cfg.freeOriginChange = null;
+        assertFalse(cfg.freeOriginChangeActive(null), "A missing value falls back to the solo-only default");
+    }
+
+    @Test
+    void unreadableSkinProfileIsKeptAsideInsteadOfOverwritten(@TempDir Path tempServerDir) throws Exception {
+        SkinStorage.init(tempServerDir);
+        UUID playerId = UUID.randomUUID();
+        Path players = tempServerDir.resolve("yggdrasil_skins").resolve("players");
+        Path profile = players.resolve(playerId + ".json");
+        // a write cut short by a crash, or a hand edit gone wrong
+        String broken = "{\"format\": 1, \"unlocked_skins\": [\"elf_0";
+        Files.writeString(profile, broken);
+
+        assertTrue(SkinStorage.load(playerId).isEmpty(), "A broken profile reads as no profile");
+        assertFalse(Files.exists(profile), "The broken file must be moved out of the way of the next save");
+        List<Path> aside;
+        try (var stream = Files.list(players)) {
+            aside = stream
+                .filter(p -> p.getFileName().toString().startsWith(playerId + ".json.corrupt-"))
+                .toList();
+        }
+        assertEquals(1, aside.size(), "The broken file must be kept for manual recovery");
+        assertEquals(broken, Files.readString(aside.get(0)), "The kept copy must be byte-for-byte what was there");
+        assertEquals(0L, SkinStorage.profileCount(), "A kept-aside file is not counted as a profile");
+
+        // the next save starts a fresh profile and leaves the kept copy alone
+        SkinStorage.save(playerId, "Hero", Set.of(), "", VisualStyle.EMPTY);
+        assertTrue(SkinStorage.load(playerId).isPresent());
+        assertEquals(1L, SkinStorage.profileCount());
+        assertTrue(Files.exists(aside.get(0)));
+    }
+
+    @Test
     void strictSkinIsolationGuaranteesNoAccidentalUnlocks() {
         Set<String> empty = Set.of();
         for (SkinCatalog.Entry entry : SkinCatalog.all()) {

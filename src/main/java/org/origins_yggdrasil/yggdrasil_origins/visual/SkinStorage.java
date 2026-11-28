@@ -235,7 +235,9 @@ public final class SkinStorage {
         if (!Files.exists(file)) return Map.of();
         try {
             JsonElement parsed = JsonParser.parseString(Files.readString(file, StandardCharsets.UTF_8));
-            if (!parsed.isJsonObject()) return Map.of();
+            if (!parsed.isJsonObject()) {
+                throw new com.google.gson.JsonParseException("the modes file is not a JSON object");
+            }
             JsonObject root = parsed.getAsJsonObject();
             JsonObject modes = root.has("whole_set_only") && root.get("whole_set_only").isJsonObject()
                 ? root.getAsJsonObject("whole_set_only") : root;
@@ -246,7 +248,11 @@ public final class SkinStorage {
                 if (SkinCatalog.isValid(id)) out.put(id, entry.getValue().getAsBoolean());
             }
             return Map.copyOf(out);
-        } catch (Exception e) {
+        } catch (java.nio.charset.CharacterCodingException | RuntimeException broken) {
+            // the next /ygg skin mode would overwrite every override an admin ever set
+            quarantineUnlocked(file, broken);
+            return Map.of();
+        } catch (IOException e) {
             YggdrasilOrigins.LOGGER.error("Failed to read skin modes file: {}", e.toString());
             return Map.of();
         }
@@ -290,7 +296,9 @@ public final class SkinStorage {
             try {
                 String text = Files.readString(file, StandardCharsets.UTF_8);
                 JsonElement parsed = JsonParser.parseString(text);
-                if (!parsed.isJsonObject()) return Optional.empty();
+                if (!parsed.isJsonObject()) {
+                    throw new com.google.gson.JsonParseException("the profile is not a JSON object");
+                }
                 JsonObject obj = parsed.getAsJsonObject();
 
                 String name = obj.has("player_name") && obj.get("player_name").isJsonPrimitive()
@@ -322,10 +330,35 @@ public final class SkinStorage {
 
                 return Optional.of(new PlayerRecord(
                     uuid, name, Set.copyOf(unlocked), active, Map.copyOf(byOrigin)));
-            } catch (Exception e) {
+            } catch (java.nio.charset.CharacterCodingException | RuntimeException broken) {
+                // the file was read and is not a profile: the next save would overwrite it
+                quarantineUnlocked(file, broken);
+                return Optional.empty();
+            } catch (IOException e) {
+                // possibly fine and merely busy (an editor, a backup tool): leave it where it is
                 YggdrasilOrigins.LOGGER.error("Failed to read skin profile {}: {}", file.getFileName(), e.toString());
                 return Optional.empty();
             }
+        }
+    }
+
+    /**
+     * Moves an unreadable file aside instead of letting the next save overwrite it. A player
+     * profile may be a hand edit with one stray comma, or a write cut short by a crash - and it is
+     * everything that player ever unlocked. The copy keeps a name outside {@code *.json}, so
+     * profile counts, backups and name lookups pass it by. Caller holds {@link #IO_LOCK}.
+     */
+    private static void quarantineUnlocked(Path file, Exception why) {
+        Path aside = file.resolveSibling(file.getFileName() + ".corrupt-" + BACKUP_TIME.format(Instant.now()));
+        try {
+            Files.move(file, aside, StandardCopyOption.REPLACE_EXISTING);
+            YggdrasilOrigins.LOGGER.error("{} is unreadable ({}) - moved aside to {} so it is not overwritten;"
+                    + " fix it and rename it back to restore what it held",
+                file.getFileName(), why.toString(), aside.getFileName());
+            logUnlocked("CORRUPT", file.getFileName() + " -> " + aside.getFileName() + " (" + why + ")", false);
+        } catch (IOException moveFailed) {
+            YggdrasilOrigins.LOGGER.error("Failed to read {}: {} (and could not move it aside: {})",
+                file.getFileName(), why.toString(), moveFailed.toString());
         }
     }
 

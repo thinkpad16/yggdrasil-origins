@@ -107,7 +107,8 @@ All admin subcommands respect `admin_permission_level` from `config/yggdrasil_or
 ### Core Origin & Admin Commands
 ```text
 /ygg help                                   Interactive clickable quick-help summary (extra Admin bar for OPs)
-/ygg gui [players]                          Open origin/path selection flow (+ Step 3 Wardrobe if enabled)
+/ygg gui [players]                          Open origin/path selection flow (+ Step 3 Wardrobe if enabled);
+                                            a finished choice needs an Orb unless free_origin_change allows it
 /ygg customise [players]  (alias /ygg look) Open standalone Customisation Wardrobe
 /ygg set <players> <layer> <origin>         Force-set an origin or path in a layer (Admin)
 /ygg clear <players>                        Clear choices and reopen picker (Admin)
@@ -226,6 +227,7 @@ Created automatically on first launch with inline documentation. Every server-au
 |---|---|---|
 | `remove_vanilla_origins` | `true` | Silence the default Origins mod layer if Origins is installed (requires restart). |
 | `enable_class_orb` | `true` | Allow right-clicking `yggdrasil_origins:class_orb` to reset origin & reopen picker. |
+| `free_origin_change` | `"singleplayer"` | Where players may change an origin/path they already chose through `/ygg gui` without an Orb of Origins: `"singleplayer"` = private solo worlds only, `"always"` = everywhere, `"off"` = Orb or admin only. A missing choice can always be made, and admins can always change theirs. |
 | `enable_ward_items` | `true` | Allow drinking `yggdrasil_origins:warding_draught` for temporary curse suppression. |
 | `grace_seconds` | `30` | Temporary `warded` grace duration (`0`..`600` seconds) after choosing an origin or respawning (`0` = off). |
 | `auto_assign_origin` | `""` | Optional origin ID (e.g., `"yggdrasil_origins:human"`) quietly assigned on first join. |

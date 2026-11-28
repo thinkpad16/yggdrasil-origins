@@ -115,10 +115,7 @@ public final class Actions {
                         + ofHit * hitDamage
                         + ofOwnerMax * owner.getMaxHealth();
                     if (total <= 0.0F) return;
-                    DamageSource source = level.damageSources().source(
-                        net.minecraft.resources.ResourceKey.create(
-                            net.minecraft.core.registries.Registries.DAMAGE_TYPE, typeId));
-                    target.hurt(source, total);
+                    target.hurt(damageSource(level, typeId), total);
                 };
             }
             case "absorb": {
@@ -265,6 +262,27 @@ public final class Actions {
                 return custom == null ? null : custom::accept;
             }
         }
+    }
+
+    /** Damage types found missing, said once each rather than on every hit. */
+    private static final java.util.Set<ResourceLocation> MISSING_DAMAGE_TYPES =
+        java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+    /**
+     * The damage source of a type, or plain damage when no installed mod registers that type -
+     * the same fallback {@code damage_over_time} has. Origins' own types leave with Origins, and a
+     * missing one used to throw on every use, which switched the whole power off.
+     */
+    private static DamageSource damageSource(ServerLevel level, ResourceLocation typeId) {
+        var key = net.minecraft.resources.ResourceKey.create(
+            net.minecraft.core.registries.Registries.DAMAGE_TYPE, typeId);
+        var holder = level.registryAccess()
+            .registryOrThrow(net.minecraft.core.registries.Registries.DAMAGE_TYPE).getHolder(key);
+        if (holder.isPresent()) return new DamageSource(holder.get());
+        if (MISSING_DAMAGE_TYPES.add(typeId)) {
+            YggdrasilOrigins.LOGGER.warn("Damage type {} is not registered - plain damage is dealt instead", typeId);
+        }
+        return level.damageSources().generic();
     }
 
     private static List<MobEffectInstance> effects(JsonObject json) {

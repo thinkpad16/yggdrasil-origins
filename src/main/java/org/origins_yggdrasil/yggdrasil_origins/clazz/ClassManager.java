@@ -110,6 +110,51 @@ public final class ClassManager {
         return false;
     }
 
+    /**
+     * Until when (wall-clock ms) a player may change a choice they already made through the picker.
+     * <p>
+     * Opened by the selection flows the server starts itself - a required choice still missing,
+     * the Orb of Origins, {@code /ygg clear}, an admin's or an addon's {@code /ygg gui} - and pushed
+     * forward by every step of that flow, so Back and the Customise breadcrumbs keep working.
+     * Without it the picker packet alone was enough to swap origins at any moment, and on a server
+     * {@code /ygg gui} did everything the Orb does, for free.
+     */
+    private static final Map<java.util.UUID, Long> REPICK_UNTIL = new java.util.concurrent.ConcurrentHashMap<>();
+    /** How long an open flow survives without a single step: long enough to read every card. */
+    private static final long REPICK_WINDOW_MS = 15L * 60L * 1000L;
+
+    private static void openRepickWindow(ServerPlayer player) {
+        REPICK_UNTIL.put(player.getUUID(), System.currentTimeMillis() + REPICK_WINDOW_MS);
+    }
+
+    private static boolean repickWindowOpen(ServerPlayer player) {
+        Long until = REPICK_UNTIL.get(player.getUUID());
+        return until != null && System.currentTimeMillis() < until;
+    }
+
+    /**
+     * Whether this player may change an origin or path they already chose, right now: inside a
+     * selection flow the server opened, as an admin, or where {@code free_origin_change} allows it.
+     * A choice that is still missing never needs this.
+     */
+    public static boolean mayChangeChoice(ServerPlayer player) {
+        var cfg = YggdrasilOrigins.config();
+        return repickWindowOpen(player)
+            || cfg.freeOriginChangeActive(player.getServer())
+            || player.hasPermissions(cfg.adminPermissionLevel);
+    }
+
+    /** A change the player may not make: logged, told to them, and their picker set back to the truth. */
+    private static void refuseChange(ServerPlayer player, ResourceLocation layerId, String held) {
+        YggdrasilOrigins.LOGGER.warn("{} tried to change {} in layer {} without an Orb of Origins - refused",
+            player.getGameProfile().getName(), held, layerId);
+        player.displayClientMessage(net.minecraft.network.chat.Component.translatable(
+                "message.yggdrasil_origins.change_locked")
+            .withStyle(net.minecraft.ChatFormatting.RED), false);
+        // the client already shows the new pick as chosen; a fresh snapshot puts the real one back
+        syncNow(player);
+    }
+
     public static void registerServer() {
 
         ServerPlayNetworking.registerGlobalReceiver(YggPackets.Choose.TYPE, (payload, context) ->
@@ -128,6 +173,8 @@ public final class ClassManager {
                 String raw = payload.layer();
                 if (raw == null || raw.isBlank()) return;
                 if (tooOften(player, "back:" + raw, 120L)) return;
+                // stepping around an open flow keeps it open; it never opens one
+                if (repickWindowOpen(player)) openRepickWindow(player);
                 if (CUSTOMISE_BACK_TOKEN.equals(raw)) {
                     backFromCustomise(player);
                     return;
@@ -154,6 +201,9 @@ public final class ClassManager {
                     var style = org.origins_yggdrasil.yggdrasil_origins.visual.VisualStyle
                         .fromJson(json.isJsonObject() ? json.getAsJsonObject() : null);
                     org.origins_yggdrasil.yggdrasil_origins.visual.StyleManager.write(player, style);
+                    // the look is saved, so the selection flow is over: changing the origin again
+                    // takes an Orb (a choice still missing keeps the flow open)
+                    if (pending(player).isEmpty()) REPICK_UNTIL.remove(player.getUUID());
                 } catch (Exception broken) {
                     // a client may send anything; a bad look is simply not applied
                     YggdrasilOrigins.LOGGER.debug("{}: unreadable style packet",
@@ -324,14 +374,24 @@ public final class ClassManager {
         ClassRegistry.Layer layer = layerOpt.get();
 
         Map<String, String> current = chosen(player);
-        boolean unchanged = classId.toString().equals(current.get(layerId.toString()));
+        String held = current.get(layerId.toString());
+        boolean unchanged = classId.toString().equals(held);
         if (!unchanged) {
+            // a choice already made is re-made only inside a flow the server opened, by an admin,
+            // or where free_origin_change allows it - a packet alone is not enough
+            if (held != null && !mayChangeChoice(player)) {
+                refuseChange(player, layerId, held);
+                return;
+            }
             if (!applyChoiceWithoutPrompt(player, layer, classId)) return;
         } else {
             boolean allowed = ClassRegistry.INSTANCE.available(layer, current).stream()
                 .anyMatch(def -> def.id().equals(classId));
             if (!allowed) return;
         }
+        // the first answer to a required question opens the flow (an unanswered required layer is
+        // onboarding by definition); every later step keeps an open one going
+        if ((held == null && layer.required()) || repickWindowOpen(player)) openRepickWindow(player);
 
         // Advance to the next required layer after layerId, auto-skipping trivial 1-option defaults.
         List<ClassRegistry.Layer> layers = ClassRegistry.INSTANCE.layers();
@@ -495,6 +555,8 @@ public final class ClassManager {
     public static void clear(ServerPlayer player) {
         Map<String, String> previous = Map.copyOf(chosen(player));
         player.setAttached(CHOSEN, Map.of());
+        // the Orb (or an admin) gave the choice back: picking, stepping back and re-picking are fair
+        openRepickWindow(player);
         // the look belonged to the origin that was just given up: its elements do not even
         // exist on the next one, and keeping it would mean the trim screen never opens again
         org.origins_yggdrasil.yggdrasil_origins.visual.StyleManager.write(
@@ -565,6 +627,7 @@ public final class ClassManager {
         LAST_SYNC.remove(uuid);
         LAST_PACKET.remove(uuid);
         WARNED.remove(uuid);
+        REPICK_UNTIL.remove(uuid);
     }
 
     /** Clears all per-server caches on server shutdown. */
@@ -572,6 +635,7 @@ public final class ClassManager {
         LAST_SYNC.clear();
         LAST_PACKET.clear();
         WARNED.clear();
+        REPICK_UNTIL.clear();
     }
 
     /**
@@ -713,11 +777,28 @@ public final class ClassManager {
             if (!canTalk(player, YggPackets.Open.TYPE)) return;
             YggdrasilOrigins.LOGGER.debug("{}: layer {} has no choice - opening the screen",
                 player.getGameProfile().getName(), layer.id());
+            openRepickWindow(player);
             ServerPlayNetworking.send(player, new YggPackets.Open(layer.id().toString()));
         });
     }
 
+    /**
+     * {@code /ygg gui} run by a player on themselves. A choice still missing always opens; a finished
+     * one opens only where the player may change it ({@link #mayChangeChoice}), so the command is not
+     * a free Orb of Origins.
+     *
+     * @return false when nothing was opened because the player's choices are locked
+     */
+    public static boolean openForSelf(ServerPlayer player) {
+        boolean finished = pending(player).isEmpty() && !chosen(player).isEmpty();
+        if (finished && !mayChangeChoice(player)) return false;
+        openFor(player);
+        return true;
+    }
+
+    /** Opens the picker and hands the player the choice: for admins, the Orb, addons and {@link #openForSelf}. */
     public static void openFor(ServerPlayer player) {
+        openRepickWindow(player);
         // the screen is built from the snapshot the client holds; forgetting the last hash
         // makes sure it has a fresh one, otherwise the command can open nothing at all
         LAST_SYNC.remove(player.getUUID());

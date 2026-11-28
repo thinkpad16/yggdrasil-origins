@@ -8,8 +8,10 @@ import net.fabricmc.loader.api.FabricLoader;
 import java.io.BufferedReader;
 import java.io.BufferedWriter;
 import java.nio.charset.StandardCharsets;
+import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -82,6 +84,9 @@ public class YggdrasilOriginsConfig {
         "=== ITEMS, ONBOARDING & COMPATIBILITY ===",
         "remove_vanilla_origins: silence default Origins mod origins if Origins is installed (requires restart).",
         "enable_class_orb: allow right-clicking yggdrasil_origins:class_orb to reset origin & reopen picker.",
+        "free_origin_change: may players change an origin/path they already chose through /ygg gui, without an Orb?",
+        "  Values: \"singleplayer\" (default: only in private solo worlds), \"always\", or \"off\" (Orb of Origins or admin only).",
+        "  A choice that is still missing can always be made, and admins can always change theirs.",
         "enable_ward_items: allow drinking yggdrasil_origins:warding_draught for temporary curse suppression.",
         "grace_seconds: temporary warding grace (0..600s) after picking an origin or respawning. 0 = off.",
         "auto_assign_origin: optional origin ID (e.g. \"yggdrasil_origins:human\") auto-assigned on join.",
@@ -144,6 +149,11 @@ public class YggdrasilOriginsConfig {
     // --- Items, onboarding & compatibility ---
     public boolean removeVanillaOrigins = true;
     public boolean enableClassOrb = true;
+    /**
+     * Where a player may change a choice they already made without an Orb of Origins:
+     * {@code "singleplayer"}, {@code "always"} or {@code "off"}. See {@link #freeOriginChangeActive}.
+     */
+    public String freeOriginChange = "singleplayer";
     public boolean enableWardItems = true;
     public int graceSeconds = 30;
     public String autoAssignOrigin = "";
@@ -181,7 +191,8 @@ public class YggdrasilOriginsConfig {
         if (config.disabledSkins == null) config.disabledSkins = new ArrayList<>();
         if (config.autoAssignOrigin == null) config.autoAssignOrigin = "";
         config.autoAssignOrigin = config.autoAssignOrigin.trim();
-        config.survivalSkinRewards = normalizeRewardMode(config.survivalSkinRewards);
+        config.survivalSkinRewards = normalizeScope(config.survivalSkinRewards);
+        config.freeOriginChange = normalizeScope(config.freeOriginChange);
         config.graceSeconds = Math.max(0, Math.min(600, config.graceSeconds));
         config.adminPermissionLevel = Math.max(0, Math.min(4, config.adminPermissionLevel));
         config.readme = README;
@@ -190,7 +201,8 @@ public class YggdrasilOriginsConfig {
         return config;
     }
 
-    private static String normalizeRewardMode(String raw) {
+    /** The three-way "where does this apply" settings: {@code "always"}, {@code "off"} or {@code "singleplayer"}. */
+    private static String normalizeScope(String raw) {
         if (raw == null) return "singleplayer";
         return switch (raw.trim().toLowerCase(java.util.Locale.ROOT)) {
             case "always", "on", "true", "all" -> "always";
@@ -199,10 +211,9 @@ public class YggdrasilOriginsConfig {
         };
     }
 
-    /** True when advancement/boss skin progression rewards should fire on {@code server}. */
-    public boolean survivalSkinRewardsActive(net.minecraft.server.MinecraftServer server) {
-        if (!enableSkins) return false;
-        String mode = normalizeRewardMode(survivalSkinRewards);
+    /** Whether a scope setting holds on {@code server}: "singleplayer" means a private, unpublished solo world. */
+    private static boolean scopeActive(String raw, net.minecraft.server.MinecraftServer server) {
+        String mode = normalizeScope(raw);
         if ("always".equals(mode)) return true;
         if ("singleplayer".equals(mode)) {
             return server != null && !server.isDedicatedServer() && !server.isPublished();
@@ -210,16 +221,51 @@ public class YggdrasilOriginsConfig {
         return false;
     }
 
-    /** Public: the client toggles personal settings right in the game. */
+    /** True when advancement/boss skin progression rewards should fire on {@code server}. */
+    public boolean survivalSkinRewardsActive(net.minecraft.server.MinecraftServer server) {
+        return enableSkins && scopeActive(survivalSkinRewards, server);
+    }
+
+    /**
+     * True when players on {@code server} may change an origin or path they already chose through
+     * the picker without an Orb of Origins. A choice that is still missing is never locked.
+     */
+    public boolean freeOriginChangeActive(net.minecraft.server.MinecraftServer server) {
+        return scopeActive(freeOriginChange, server);
+    }
+
+    /** One writer at a time: in singleplayer the client and the integrated server share this file. */
+    private static final Object SAVE_LOCK = new Object();
+
+    /**
+     * Public: the client toggles personal settings right in the game.
+     * <p>
+     * Written to a temporary file and moved over the real one, so a crash or a second writer
+     * mid-save never leaves a half-written file behind - {@link #load} would read that as
+     * broken and fall back to defaults, quietly switching every setting back.
+     */
     public void save() {
         Path path = configPath();
-        try {
-            Files.createDirectories(path.getParent());
-            try (BufferedWriter writer = Files.newBufferedWriter(path, StandardCharsets.UTF_8)) {
-                GSON.toJson(this, writer);
+        synchronized (SAVE_LOCK) {
+            Path tmp = path.resolveSibling(path.getFileName() + ".tmp");
+            try {
+                Files.createDirectories(path.getParent());
+                try (BufferedWriter writer = Files.newBufferedWriter(tmp, StandardCharsets.UTF_8)) {
+                    GSON.toJson(this, writer);
+                }
+                try {
+                    Files.move(tmp, path, StandardCopyOption.REPLACE_EXISTING, StandardCopyOption.ATOMIC_MOVE);
+                } catch (AtomicMoveNotSupportedException fallback) {
+                    Files.move(tmp, path, StandardCopyOption.REPLACE_EXISTING);
+                }
+            } catch (Exception e) {
+                YggdrasilOrigins.LOGGER.error("Could not write {}: {}", path, e.toString());
+                try {
+                    Files.deleteIfExists(tmp);
+                } catch (Exception ignored) {
+                    // the old file is still whole; a stray .tmp is harmless
+                }
             }
-        } catch (Exception e) {
-            YggdrasilOrigins.LOGGER.error("Could not write {}: {}", path, e.toString());
         }
     }
 }
