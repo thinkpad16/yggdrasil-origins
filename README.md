@@ -39,13 +39,13 @@ All mixins target **vanilla Minecraft classes only**, never third-party mods.
 ## Feature Overview
 
 ### 1. 25 Built-In Origins & 51 Specialization Paths (76 Total Definitions, 335 Powers)
-- **Two layered selection steps** (`yggdrasil_origins:origin` -> `yggdrasil_origins:path`, plus optional Step 3 Customisation):
+- **Two layered selection steps** (`yggdrasil_origins:origin` -> `yggdrasil_origins:path`, plus optional Step 3 Wardrobe):
   - **Human** is a pure vanilla baseline (0 powers, 0 hitbox/visual changes).
   - **24 fantasy & folklore origins** spanning Impact Tiers `0` (None), `1` (Low), `2` (Medium), and `3` (High), including **Tiefling** (now with crisp lava walking, 3D lava swimming, lava immunity, and lava sight), **Blazing**, **Elf**, **Dwarf**, **Werewolf**, **Undead**, **Angel-Blooded**, **Vodianyk**, **Mavka**, **Rusalka**, **Horyn**, **Povitrulia**, **Berehynia**, **Zaliznyak**, **Kharakternyk**, **Molfar**, **Orc**, **Halfling**, **Dragonborn**, **Half-Giant**, **Serpentfolk**, **Amberborn**, **Lisovyk**, and **Mara**.
   - **51 specialization paths** tied to their parent origins via `"requires"`, plus neutral **No Path** (`yggdrasil_origins:path_free`).
-- **Automatic Condition Badges in Picker & My Origin (`L`):**
+- **Automatic Condition Badges in Picker & My Origin (`I`):**
   - Every ability card displays its polarity badge (`+` gain, `-` cost, `~` mixed/trade-off) alongside an automatically detected **condition pill** (e.g., `When: Night`, `When: Sunlight`, `When: In water`, `When: Allies nearby`, `When: Alone`, `When: Low HP`, `When: Offhand shield`, etc.) parsed straight from the power's Apoli condition JSON — working automatically for datapack powers too.
-  - In **My Origin (`L`)**, conditional powers currently active on your character also display a live pulsing **`ACTIVE`** badge.
+  - In **My Origin (`I`)**, conditional powers currently active on your character also display a live pulsing **`ACTIVE`** badge.
 
 ### 2. Crisp Fluid Walking & Full 3D Lava Swimming Physics
 - **`apoli:walk_on_fluid` (`LiquidBlockMixin`):** Places collision flush with the true fluid surface height for both source blocks (`~0.907`, strictly above `8/9`) and flowing slopes (`amount 1..7`). Players stand dry on top without half-sinking or lava slowdown, step effortlessly onto solid shore blocks, hold **Shift** to dive cleanly into the fluid, and press **Space** while submerged to pop cleanly back onto the surface.
@@ -67,10 +67,10 @@ All mixins target **vanilla Minecraft classes only**, never third-party mods.
   - In **private Singleplayer**, completing visible vanilla advancements (`Task` → Common/Uncommon piece, `Goal` → Rare/Epic piece, `Challenge` → Legendary piece) and defeating major bosses (`Ender Dragon`, `Wither`, `Warden`, `Elder Guardian` → Legendary piece/set) naturally rewards cosmetic pieces for your origin — no cheats needed! On dedicated servers and LAN/multiplayer worlds this is **OFF by default** (`survival_skin_rewards: "singleplayer"` checks `!isDedicatedServer() && !isPublished()`) so server owners retain 100% control over drops, crates, shops, and events (set `"always"` to enable on servers too, or `"off"` to disable everywhere).
   - Optional **Creative mode preview** (`unlock_skins_in_creative`, default **`false`** for multiplayer safety): when explicitly set to `true`, Creative players can temporarily preview and equip all catalog skins without modifying their real Survival unlock file.
 
-### 4. Synchronized Body Proportions, Visual Parts, Ambient Particles & HUD
+### 4. Synchronized Body Proportions, Visual Parts & Ambient Particles
 - **Unified Model & Hitbox Scaling (`VisualSource`, `PlayerDimensionsMixin`, `PlayerScaleMixin`):** Height (capped at `1.11x` = `1.998` blocks so every origin fits under 2-block ceilings) and width scale identically on server and client, preserving boat/mount seat heights.
 - **Ambient Elemental Particles (`AmbientParticles`):** Subtle 3rd-person / other-player particles driven by built-in parts, glowing skins, or data-driven `"particle": "minecraft:..."` IDs.
-- **Animated Ability Bars (`ClientHud`):** Compact cooldown and resource bars to the left of the hotbar (no intrusive floating status pills). Toggleable per client with `/ygghud`.
+- **No in-world HUD:** nothing is drawn over the game screen. Which conditional powers are in force right now shows as a pulsing `ACTIVE` badge in My Origin (`I`).
 
 ### 5. Built-In Items
 - **Orb of Origins (`yggdrasil_origins:class_orb`):** Clears the player's origin/path choices and reopens the selection screen. Default recipe: 4 Gold Ingots + 1 Eye of Ender (override or disable via datapack or `enable_class_orb: false`).
@@ -86,17 +86,16 @@ All mixins target **vanilla Minecraft classes only**, never third-party mods.
 
 | Default Key | Action | Client Command |
 |---|---|---|
-| **`L`** | Open **My Origin** hub & **Origins Encyclopedia** (avoids colliding with Origins' `O` key) | `/yggclass` |
-| **`K`** | Open **Customisation Wardrobe** directly | `/yggcustomise` |
+| **`I`** | Open **My Origin** hub & **Origins Encyclopedia**; press again to close (leaves vanilla's `L` Advancements and Origins' `O` alone) | `/yggclass` |
+| **`K`** | Open the **Wardrobe** directly; press again to close | `/yggcustomise` |
 | *Unbound* (rebindable in Controls) | Toggle 3D origin visual parts on this client | `/yggvisuals [on\|off]` |
-| *None* | Toggle HUD ability cooldown/resource bars on this client | `/ygghud [on\|off]` |
 | *None* | Toggle client ambient origin/skin particles | `/yggparticles [on\|off]` |
 | *None* | Toggle `[When: ...]` ability condition badges in Picker & My Origin | `/yggbadges [on\|off]` |
 | *None* | Toggle overhead origin crest icons before player nicknames | `/yggnameplates [on\|off]` |
 | *None* | Live-preview any Blockbench `visual_parts/*.json` model (`F3+T` reloads) | `/yggpreview <id\|list\|clear>` |
 
-Inside **Picker / My Origin**: `↑↓` select, `Enter` / double-click confirm, `Backspace` previous layer, `F` flip 3D portrait, `Esc` close.  
-Inside **Wardrobe**: `1`–`7` switch category, `Tab` compare with saved look, `A` cycle armor preview, `F` flip front/back, `Space` pause/spin, `R` reset camera, `Ctrl+Z` / `Ctrl+Y` undo/redo, right-click slot to reset to Standard.
+Inside **Picker / My Origin**: `↑↓` select, `Home` / `End` first / last, `Enter` / double-click confirm, `Backspace` previous layer, `F` flip 3D portrait, `R` random pick, `Ctrl+F` search, `Esc` close. Typing goes to the search box while it is focused; a click anywhere else hands the keys back to the screen.  
+Inside **Wardrobe**: `1`–`7` switch category, `Tab` compare with saved look, `A` cycle armor preview, `F` flip front/back, `Space` pause/spin, `R` reset camera, `Ctrl+Z` / `Ctrl+Y` undo/redo, `Ctrl+F` search (`Enter` finishes it), right-click slot to reset to Standard. With unsaved changes, `Esc` warns first; a second `Esc` discards, `Enter` saves.
 
 ---
 
@@ -109,7 +108,7 @@ All admin subcommands respect `admin_permission_level` from `config/yggdrasil_or
 /ygg help                                   Interactive clickable quick-help summary (extra Admin bar for OPs)
 /ygg gui [players]                          Open origin/path selection flow (+ Step 3 Wardrobe if enabled);
                                             a finished choice needs an Orb unless free_origin_change allows it
-/ygg customise [players]  (alias /ygg look) Open standalone Customisation Wardrobe
+/ygg customise [players]  (alias /ygg look) Open the standalone Wardrobe
 /ygg set <players> <layer> <origin>         Force-set an origin or path in a layer (Admin)
 /ygg clear <players>                        Clear choices and reopen picker (Admin)
 /ygg get <players>                          Inspect a player's chosen origin and path (Admin)
@@ -130,7 +129,7 @@ All admin subcommands respect `admin_permission_level` from `config/yggdrasil_or
 
 ### Zero-Memorization Skin Commands (`/ygg skin ...`)
 ```text
-/ygg skin gui                               Open your own Customisation Wardrobe
+/ygg skin gui                               Open your own Wardrobe
 /ygg skin list [player]                     View unlocked Full Sets, partial piece progress, and active 5-slot loadout
 /ygg skin catalog [origin|all]              Interactive clickable chat catalog with one-click grant & mode buttons (Admin)
 /ygg skin info <skin_id | origin variant>   Inspect full metadata (rarity, slots, mode, glow, particle, key) (Admin)
@@ -182,7 +181,7 @@ Created automatically on first launch with inline documentation. Every server-au
 | `enable_powers` | `true` | Master toggle for the power engine. Set `false` for cosmetic/roleplay-only origins with zero stat changes. |
 | `enable_selection_prompt` | `true` | Automatically open the picker on first join/respawn when a required layer is unset. |
 | `enable_paths_layer` | `true` | Enable the `yggdrasil_origins:path` specialization layer. `false` hides and skips paths cleanly. |
-| `enable_wardrobe` | `true` | Enable the 5-slot Customisation Wardrobe (`K`, `/ygg customise`, `/ygg skin gui`, Step 3 onboarding, style sync). |
+| `enable_wardrobe` | `true` | Enable the 5-slot Wardrobe (`K`, `/ygg customise`, `/ygg skin gui`, Step 3 onboarding, style sync). |
 | `enable_skins` | `true` | Enable unlockable 3D Blockbench custom skins (equipping, rendering, slot validation). |
 | `enable_piece_by_piece_unlocks` | `true` | Allow unlocking and mixing individual cosmetic slot pieces (`skin@slot`). When `false`, skins work as full sets only. |
 | `enable_whole_only_sets` | `true` | Enforce indivisible Whole-Only sets (`whole_set_only` / `/ygg skin mode`). When `false`, all sets can be mixed freely. |
@@ -217,7 +216,6 @@ Created automatically on first launch with inline documentation. Every server-au
 | `enable_nameplate_icons` | `true` | Server switch allowing each player's origin crest icon before their overhead nickname (visible only when the nickname itself is visible). |
 | `show_visuals` | `true` | Personal client switch (`/yggvisuals`); never alters server hitboxes. |
 | `show_nameplate_icons` | `true` | Personal client switch (`/yggnameplates`) for overhead origin icons before player nicknames. |
-| `enable_hud` | `true` | Personal client switch for ability cooldown/resource bars (`/ygghud`). |
 | `enable_particles` | `true` | Personal client switch for ambient particles (`/yggparticles`). |
 | `show_condition_badges` | `true` | Show `[When: ...]` condition badges on conditional power cards in the Picker & My Origin screen. |
 
@@ -242,7 +240,7 @@ Created automatically on first launch with inline documentation. Every server-au
 | `disabled_layers` | `[]` | Layer IDs to disable, e.g. `["yggdrasil_origins:path"]`. |
 | `disabled_origins` | `[]` | Origin or path IDs to hide from the picker, e.g. `["yggdrasil_origins:orc"]`. |
 | `disabled_powers` | `[]` | Power IDs to disable globally, e.g. `["yggdrasil_origins:tiefling_lava_walker"]`. |
-| `disabled_skins` | `[]` | Skin IDs to hide from catalog & wardrobe, e.g. `["elf_11_crown"]`. |
+| `disabled_skins` | `[]` | Skin IDs to hide from catalog & wardrobe, e.g. `["elf_11_crown"]`. Players keep their unlocks of a hidden skin; it comes back when it leaves the list. |
 | `debug_logging` | `false` | Emit verbose datapack/power loading diagnostics to the server log. |
 
 ---
@@ -277,6 +275,13 @@ Player cosmetic progression is stored outside `world/` so seasonal map resets ne
   - Run `/ygg reload` after modifying datapack JSON files (`powers/`, `origins/`, `selection/`, `skins/`).
 - **Web-Store / Tebex / Discord Bot Offline Grants:** Use `/ygg skin offline give <username_or_uuid> <skin_id> [full|<slot>]` from the server console. If the player is online, it unlocks and notifies them immediately; if offline, it writes atomically to `yggdrasil_skins/players/<uuid>.json` and restores automatically when they next log in.
 - **Pre-Launch Health Check:** Run `/ygg doctor` after every modpack update. It validates missing soft-dependency attributes, unrecognized power types, runtime-broken powers, typos in `disabled_origins` / `disabled_layers` / `disabled_powers` / `auto_assign_origin`, skin catalog counts, `yggdrasil_skins/` profile health, and loaded third-party Java API extensions.
+
+### Updating Skins on a Live Server (texture & model fixes)
+- **Where a skin lives:** the server knows a skin by its **id**, origin, slots and rarity (`skins_catalog.json`); its look - the Blockbench model in `assets/yggdrasil_origins/visual_parts/<id>.json` and its textures - comes from each **player's own copy of the mod**. A fixed texture therefore reaches a player only once they update the jar too. Anyone still on the old jar simply sees the old texture; nothing breaks.
+- **Keep the id.** Unlocks and loadouts are stored by skin id. Fix the model and texture under the same file names; `./gradlew build` fails if a catalog skin has no model or a model points at a texture that does not exist.
+- **Hide a broken skin while you fix it** with `disabled_skins` in `config/yggdrasil_origins.json` and `/ygg reload` (the skin catalog is rebuilt on a datapack reload; `/ygg config reload` alone does not touch it). Every player's unlock of it is **kept** while it is hidden and comes back when you take it off the list; anyone wearing it sees Standard until they put it on again.
+- **Renamed or re-slotted a set anyway?** The old unlocks stay in each player's file, dormant: they grant nothing under the new id or slot, and they become live again if the old id or slot ever returns. Grant the new id with `/ygg skin give` (or `offline give`) to carry players over.
+- **Before every deploy:** `/ygg skin backup`. A profile that cannot be read is moved aside to `players/<uuid>.json.corrupt-<time>` instead of being overwritten.
 
 ---
 

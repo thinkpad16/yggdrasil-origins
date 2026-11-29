@@ -243,7 +243,8 @@ public class YggdrasilOrigins implements ModInitializer {
                     // otherwise this command would be a free Orb of Origins
                     if (!ClassManager.openForSelf(context.getSource().getPlayerOrException())) {
                         context.getSource().sendFailure(Component.translatable(
-                            "command.yggdrasil_origins.gui.locked"));
+                            "command.yggdrasil_origins.gui.locked",
+                            Component.keybind("key.yggdrasil_origins.my_class")));
                         return 0;
                     }
                     return 1;
@@ -676,7 +677,10 @@ public class YggdrasilOrigins implements ModInitializer {
     private static int showHelp(CommandSourceStack source) {
         MutableComponent msg = Component.translatable("command.yggdrasil_origins.help.header")
             .withStyle(net.minecraft.ChatFormatting.GOLD, net.minecraft.ChatFormatting.BOLD);
-        msg.append(Component.literal("\n")).append(Component.translatable("command.yggdrasil_origins.help.keys")
+        // keybind components: each player's client fills in the key they actually bound
+        msg.append(Component.literal("\n")).append(Component.translatable("command.yggdrasil_origins.help.keys",
+                Component.keybind("key.yggdrasil_origins.my_class"),
+                Component.keybind("key.yggdrasil_origins.customise"))
             .withStyle(net.minecraft.ChatFormatting.AQUA));
         msg.append(Component.literal("\n")).append(Component.translatable("command.yggdrasil_origins.help.player")
             .withStyle(net.minecraft.ChatFormatting.WHITE));

@@ -1753,6 +1753,8 @@ public final class SkinCommands {
                 .withUnderlined(true)
                 .withClickEvent(new ClickEvent(ClickEvent.Action.RUN_COMMAND, "/ygg skin gui"))
                 .withHoverEvent(new HoverEvent(HoverEvent.Action.SHOW_TEXT,
-                    Component.translatable("command.yggdrasil_origins.skin.notify_hover"))));
+                    // the client fills in the key the player actually bound to the wardrobe
+                    Component.translatable("command.yggdrasil_origins.skin.notify_hover",
+                        Component.keybind("key.yggdrasil_origins.customise")))));
     }
 }

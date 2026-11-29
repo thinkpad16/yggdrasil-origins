@@ -68,14 +68,37 @@ public final class SkinUnlocks {
         return SkinCatalog.byId(skinId).map(e -> e.hasSlot(slot)).orElse(false);
     }
 
+    /** The longest skin id still kept for a skin that is away; anything longer is noise, not an unlock. */
+    private static final int MAX_KEPT_ID = 96;
+
+    /** Whether {@code id} could name a skin at all: the characters datapack ids and skin file paths use. */
+    private static boolean couldBeSkinId(String id) {
+        if (id.isEmpty() || id.length() > MAX_KEPT_ID) return false;
+        for (int i = 0; i < id.length(); i++) {
+            char c = id.charAt(i);
+            boolean ok = (c >= 'a' && c <= 'z') || (c >= '0' && c <= '9')
+                || c == '_' || c == '-' || c == '.' || c == '/' || c == ':';
+            if (!ok) return false;
+        }
+        return true;
+    }
+
     /**
-     * Normalizes raw unlock tokens: drops unknown entries, collapses redundant piece tokens when
-     * the full set is owned, and auto-promotes mixable sets whose every slot has been collected.
+     * Normalizes raw unlock tokens: collapses redundant piece tokens when the full set is owned,
+     * and auto-promotes mixable sets whose every slot has been collected.
+     * <p>
+     * A token for a skin the catalog does not offer right now - hidden with {@code disabled_skins},
+     * held back by a datapack that failed to load, renamed or re-slotted while its textures were
+     * being fixed - is <b>kept</b>, though it grants nothing while the skin is away (every check here
+     * asks the catalog first). These used to be dropped, so the very next save erased that unlock
+     * for good, for every player who had it. Only text that cannot be a token at all is dropped.
      */
     public static Set<String> normalize(Collection<String> rawTokens) {
         if (rawTokens == null || rawTokens.isEmpty()) return Set.of();
         Set<String> fullSets = new LinkedHashSet<>();
         Map<String, EnumSet<CosmeticSlot>> pieces = new LinkedHashMap<>();
+        // tokens of skins (or slots) the catalog does not have right now: kept, never granted
+        Set<String> away = new LinkedHashSet<>();
 
         for (String raw : rawTokens) {
             if (raw == null || raw.isBlank()) continue;
@@ -83,13 +106,17 @@ public final class SkinUnlocks {
             int sep = clean.indexOf(PIECE_SEP);
             if (sep < 0) {
                 if (SkinCatalog.isValid(clean)) fullSets.add(clean);
+                else if (couldBeSkinId(clean)) away.add(clean);
                 continue;
             }
             String skinId = clean.substring(0, sep);
             CosmeticSlot slot = CosmeticSlot.parse(clean.substring(sep + 1));
+            if (slot == null || !couldBeSkinId(skinId)) continue;
             Optional<SkinCatalog.Entry> entryOpt = SkinCatalog.byId(skinId);
-            if (slot != null && entryOpt.isPresent() && entryOpt.get().hasSlot(slot)) {
+            if (entryOpt.isPresent() && entryOpt.get().hasSlot(slot)) {
                 pieces.computeIfAbsent(skinId, k -> EnumSet.noneOf(CosmeticSlot.class)).add(slot);
+            } else {
+                away.add(pieceToken(skinId, slot));
             }
         }
 
@@ -119,6 +146,12 @@ public final class SkinUnlocks {
             for (CosmeticSlot slot : entry.getValue()) {
                 out.add(pieceToken(id, slot));
             }
+        }
+        for (String token : away) {
+            // a piece of a set that is owned whole adds nothing, wherever that set is right now
+            String base = baseSkinId(token);
+            if (!base.equals(token) && (fullSets.contains(base) || away.contains(base))) continue;
+            out.add(token);
         }
         return Collections.unmodifiableSet(out);
     }

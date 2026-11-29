@@ -37,9 +37,31 @@ public class YggSearchBox extends EditBox {
         this.setBordered(false);
     }
 
+    /**
+     * The form both a query and the text it searches are compared in: lower case, apostrophes
+     * dropped. Ukrainian writes one apostrophe three ways (', ’, ʼ) and a keyboard types only one
+     * of them, so "здоров'я" never found "здоровʼя"; without them it always does.
+     */
+    public static String fold(String text) {
+        if (text == null || text.isEmpty()) return "";
+        String lower = text.toLowerCase(java.util.Locale.ROOT);
+        StringBuilder out = new StringBuilder(lower.length());
+        for (int i = 0; i < lower.length(); i++) {
+            char c = lower.charAt(i);
+            if (c == '\'' || c == '’' || c == 'ʼ' || c == '`') continue;
+            out.append(c);
+        }
+        return out.toString();
+    }
+
     /** Placeholder for the empty field - drawn by hand, because the vanilla one hides on focus. */
     public void placeholder(Component text) {
         this.placeholder = text;
+    }
+
+    /** Whether the point lies on the drawn frame - lens and clear button included, not just the text line. */
+    public boolean overFrame(double mouseX, double mouseY) {
+        return mouseX >= frameX && mouseX <= frameX + frameW && mouseY >= frameY && mouseY <= frameY + frameH;
     }
 
     private boolean overClear(double mouseX, double mouseY) {

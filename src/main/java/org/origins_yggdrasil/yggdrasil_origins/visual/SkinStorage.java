@@ -309,9 +309,11 @@ public final class SkinStorage {
                     for (JsonElement el : obj.getAsJsonArray("unlocked_skins")) {
                         if (!el.isJsonPrimitive()) continue;
                         String id = el.getAsString().trim().toLowerCase(Locale.ROOT);
-                        if (SkinUnlocks.isValidToken(id)) unlocked.add(id);
+                        if (!id.isEmpty()) unlocked.add(id);
                     }
                 }
+                // normalize keeps the unlocks of skins that are away right now (hidden, renamed,
+                // being fixed) - filtering by the current catalog here erased them on the next save
                 unlocked = new LinkedHashSet<>(SkinUnlocks.normalize(unlocked));
 
                 VisualStyle active = (obj.has("equipped") && obj.get("equipped").isJsonObject())

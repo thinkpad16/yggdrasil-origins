@@ -69,9 +69,4 @@ public final class UiSounds {
     public static void camera() {
         play(SoundEvents.ITEM_FRAME_ROTATE_ITEM, 1.15f, 0.22f);
     }
-
-    /** Gentle combat-friendly ping when a tracked ability cooldown finishes. */
-    public static void ready() {
-        play(SoundEvents.EXPERIENCE_ORB_PICKUP, 1.38f, 0.18f);
-    }
 }

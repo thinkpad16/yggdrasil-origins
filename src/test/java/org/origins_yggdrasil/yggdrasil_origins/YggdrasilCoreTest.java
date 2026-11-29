@@ -293,6 +293,41 @@ class YggdrasilCoreTest {
     }
 
     @Test
+    void unlocksOfSkinsThatAreAwayAreKeptButGrantNothing(@TempDir Path tempServerDir) {
+        SkinStorage.init(tempServerDir);
+        // a skin hidden with disabled_skins, renamed, or held back by a broken datapack while its
+        // textures are being fixed
+        String away = "fixme_99_retextured_crown";
+        assertFalse(SkinCatalog.isValid(away));
+        SkinCatalog.Entry known = SkinCatalog.all().stream()
+            .filter(e -> !e.isWholeSetOnly() && e.slotCount() < CosmeticSlot.values().length)
+            .findFirst()
+            .orElseThrow();
+        CosmeticSlot lostSlot = java.util.Arrays.stream(CosmeticSlot.values())
+            .filter(s -> !known.hasSlot(s))
+            .findFirst()
+            .orElseThrow();
+        String reslotted = SkinUnlocks.pieceToken(known.id(), lostSlot);
+
+        Set<String> tokens = SkinUnlocks.normalize(List.of(
+            away, away + "@head", reslotted, "  ", "not a token", "ghost@no_such_slot"));
+        assertTrue(tokens.contains(away), "An unlock of a skin that is away must be kept");
+        assertFalse(tokens.contains(away + "@head"), "A piece of a set owned whole adds nothing");
+        assertTrue(tokens.contains(reslotted), "A piece on a slot the set lost is kept for when it returns");
+        assertFalse(tokens.contains("not a token"), "Text that cannot be a token is still dropped");
+        assertFalse(tokens.contains("ghost@no_such_slot"), "A piece of no real slot is still dropped");
+        assertFalse(SkinUnlocks.hasFullSet(tokens, away), "A kept unlock grants nothing while its skin is away");
+        assertFalse(SkinUnlocks.hasSlot(tokens, known.id(), lostSlot));
+        assertFalse(SkinUnlocks.hasAnyPiece(tokens, known.id()), "Nor any piece of the set that lost the slot");
+
+        UUID playerId = UUID.randomUUID();
+        SkinStorage.save(playerId, "Keeper", tokens, "", VisualStyle.EMPTY);
+        Set<String> reloaded = SkinStorage.load(playerId).orElseThrow().unlockedSkins();
+        assertTrue(reloaded.contains(away), "A kept unlock survives a save and a load");
+        assertTrue(reloaded.contains(reslotted));
+    }
+
+    @Test
     void unreadableSkinProfileIsKeptAsideInsteadOfOverwritten(@TempDir Path tempServerDir) throws Exception {
         SkinStorage.init(tempServerDir);
         UUID playerId = UUID.randomUUID();

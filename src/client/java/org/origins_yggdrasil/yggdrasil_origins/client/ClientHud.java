@@ -2,53 +2,26 @@ package org.origins_yggdrasil.yggdrasil_origins.client;
 
 import com.google.gson.Gson;
 import com.google.gson.JsonObject;
-import net.minecraft.Util;
-import net.minecraft.client.Minecraft;
-import net.minecraft.client.gui.GuiGraphics;
-import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
-import net.minecraft.util.Mth;
-import net.minecraft.world.entity.HumanoidArm;
 import org.origins_yggdrasil.yggdrasil_origins.YggdrasilOrigins;
-import org.origins_yggdrasil.yggdrasil_origins.client.gui.UiSounds;
 
 import java.util.ArrayList;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Locale;
-import java.util.Map;
 
 /**
- * Ability cooldown and resource bars beside the hotbar.
- * The server sends only changes; progress is filled in smoothly from world time.
+ * What the server's status packet ({@code YggPackets.Hud}) says is in force: the conditional
+ * powers working on the local player right now, for the pulsing ACTIVE badge in My Origin.
+ * <p>
+ * The packet also carries cooldown and resource bars. They used to be drawn beside the hotbar;
+ * that HUD is gone, so the bars are read past and nothing is drawn in the world. The packet
+ * itself is unchanged, so a server and a client of different builds still understand each other.
  */
 public final class ClientHud {
 
     private static final Gson GSON = new Gson();
 
-    private static final int RGB_PANEL = 0x11131C;
-    private static final int RGB_EDGE = 0x2E3344;
-    private static final int RGB_GAIN = 0x7BE08A;
-    private static final int RGB_MIXED = 0xFFD479;
-    private static final int RGB_COOL = 0x7FD1FF;
-
-    /** kind: cooldown - until/length in world ticks; resource - value within min..max. */
-    public record Bar(ResourceLocation id, String kind, long until, int length,
-                      int value, int min, int max) {
-
-        public Component label() {
-            return Component.translatable("power." + id.getNamespace() + "." + id.getPath() + ".name");
-        }
-    }
-
-    private static final List<Bar> BARS = new ArrayList<>();
     /** Conditional powers the server says are in force right now. */
     private static final List<ResourceLocation> MARKS = new ArrayList<>();
-    /** Active cooldown expiry ticks (>= 2s) tracked to trigger a subtle ready cue on natural finish. */
-    private static final Map<ResourceLocation, Long> TRACKED_COOLDOWNS = new HashMap<>();
-    /** Last seen bar snapshot so fading ready cues still render even after server drops expired bars. */
-    private static final Map<ResourceLocation, Bar> LAST_BARS = new HashMap<>();
-    private static long lastReadySoundAt = 0L;
 
     private ClientHud() { }
 
@@ -68,268 +41,20 @@ public final class ClientHud {
 
     private static void parse(String json) {
         JsonObject root = GSON.fromJson(json, JsonObject.class);
-        if (root == null || !root.has("bars") || !root.get("bars").isJsonArray()) return;
-        List<Bar> parsed = new ArrayList<>();
-        for (var element : root.getAsJsonArray("bars")) {
-            if (!element.isJsonObject()) continue;
-            JsonObject bar = element.getAsJsonObject();
-            if (!bar.has("id") || !bar.get("id").isJsonPrimitive()
-                    || !bar.has("kind") || !bar.get("kind").isJsonPrimitive()) continue;
-            ResourceLocation id = ResourceLocation.tryParse(bar.get("id").getAsString());
-            if (id == null) continue;
-            parsed.add(new Bar(
-                id,
-                bar.get("kind").getAsString(),
-                bar.has("until") && bar.get("until").isJsonPrimitive() ? bar.get("until").getAsLong() : 0L,
-                bar.has("length") && bar.get("length").isJsonPrimitive() ? bar.get("length").getAsInt() : 0,
-                bar.has("value") && bar.get("value").isJsonPrimitive() ? bar.get("value").getAsInt() : 0,
-                bar.has("min") && bar.get("min").isJsonPrimitive() ? bar.get("min").getAsInt() : 0,
-                bar.has("max") && bar.get("max").isJsonPrimitive() ? bar.get("max").getAsInt() : 1));
-        }
-        BARS.clear();
-        BARS.addAll(parsed);
-        MARKS.clear();
+        if (root == null) return;
+        List<ResourceLocation> marks = new ArrayList<>();
         if (root.has("marks") && root.get("marks").isJsonArray()) {
             for (var element : root.getAsJsonArray("marks")) {
                 if (!element.isJsonPrimitive()) continue;
                 ResourceLocation markId = ResourceLocation.tryParse(element.getAsString());
-                if (markId != null) MARKS.add(markId);
+                if (markId != null) marks.add(markId);
             }
         }
+        MARKS.clear();
+        MARKS.addAll(marks);
     }
 
     public static void clear() {
-        BARS.clear();
         MARKS.clear();
-        ANIMS.clear();
-        TRACKED_COOLDOWNS.clear();
-        LAST_BARS.clear();
-    }
-
-    private static int alpha(int rgb, float a) {
-        return (Mth.clamp((int) (a * 255f), 0, 255) << 24) | (rgb & 0xFFFFFF);
-    }
-
-    /** Animation state of a bar: client-only, disappears together with it. */
-    private static final class Anim {
-        private float alpha;
-        private float fill = -1f;
-        private float flash;
-        private boolean readyCue;
-        private boolean seen;
-    }
-
-    private static final Map<ResourceLocation, Anim> ANIMS = new HashMap<>();
-    private static final float FADE_PER_TICK = 0.14f;
-
-    public static void render(GuiGraphics graphics, float delta) {
-        Minecraft minecraft = Minecraft.getInstance();
-        if (minecraft.level == null || minecraft.player == null) return;
-        var config = YggdrasilOrigins.config();
-        if (!config.enableHud || minecraft.options.hideGui || minecraft.player.isSpectator()) {
-            ANIMS.clear();
-            return;
-        }
-
-        long now = minecraft.level.getGameTime();
-        List<Bar> visible = new ArrayList<>();
-        for (Bar bar : BARS) {
-            if (bar.kind().equals("cooldown")) {
-                if (now >= bar.until()) continue;
-                if (bar.length() >= 40) TRACKED_COOLDOWNS.put(bar.id(), bar.until());
-            } else if (bar.kind().equals("resource") && bar.value() <= bar.min()) {
-                continue;
-            }
-            visible.add(bar);
-            LAST_BARS.put(bar.id(), bar);
-        }
-
-        // Fire a gentle ready cue when a tracked cooldown (>= 2s) naturally reaches zero
-        boolean playReadySound = false;
-        var trackedIt = TRACKED_COOLDOWNS.entrySet().iterator();
-        while (trackedIt.hasNext()) {
-            var entry = trackedIt.next();
-            long until = entry.getValue();
-            if (now < until) continue;
-            trackedIt.remove();
-            if (now - until <= 40L) {
-                Anim anim = ANIMS.get(entry.getKey());
-                if (anim != null) {
-                    anim.flash = 1.0f;
-                    anim.readyCue = true;
-                    anim.alpha = Math.max(anim.alpha, 0.95f);
-                }
-                playReadySound = true;
-            }
-        }
-        if (playReadySound) {
-            long ms = Util.getMillis();
-            if (ms - lastReadySoundAt >= 900L) {
-                lastReadySoundAt = ms;
-                UiSounds.ready();
-            }
-        }
-
-        for (Anim anim : ANIMS.values()) anim.seen = false;
-        for (Bar bar : visible) {
-            Anim anim = ANIMS.computeIfAbsent(bar.id(), id -> new Anim());
-            anim.seen = true;
-            anim.readyCue = false;
-        }
-        List<Bar> drawn = new ArrayList<>(visible);
-        for (var entry : ANIMS.entrySet()) {
-            Anim anim = entry.getValue();
-            if (anim.seen) continue;
-            float fadeRate = anim.readyCue ? FADE_PER_TICK * 0.45f : FADE_PER_TICK;
-            anim.alpha = Math.max(0f, anim.alpha - fadeRate * delta);
-            if (anim.alpha > 0.01f) {
-                Bar fading = fading(entry.getKey());
-                if (fading != null) drawn.add(fading);
-            }
-        }
-        ANIMS.entrySet().removeIf(entry -> !entry.getValue().seen && entry.getValue().alpha <= 0.01f);
-        LAST_BARS.keySet().retainAll(ANIMS.keySet());
-
-        if (drawn.isEmpty()) return;
-
-        int width = 88;
-        int height = 7;
-        int row = height + 14;
-        // Never overlap the offhand slot on the left of the hotbar when holding an offhand item
-        boolean offhandOnLeft = !minecraft.player.getOffhandItem().isEmpty()
-            && minecraft.player.getMainArm() == HumanoidArm.RIGHT;
-        int x = graphics.guiWidth() / 2 - 91 - (offhandOnLeft ? 32 : 8) - width;
-        if (x < 6) x = 6;
-
-        int barsTop = graphics.guiHeight() - 28 - drawn.size() * row;
-        int y = barsTop + 10;
-
-        for (Bar bar : drawn) {
-            Anim anim = ANIMS.get(bar.id());
-            if (anim == null) continue;
-            if (anim.seen) anim.alpha = Math.min(1f, anim.alpha + FADE_PER_TICK * delta);
-            float in = easeOut(anim.alpha);
-
-            float target;
-            int color;
-            int rightColor;
-            String right;
-            if (bar.kind().equals("cooldown")) {
-                long left = bar.until() - now;
-                target = bar.length() <= 0 ? 1f : 1f - Mth.clamp(left / (float) bar.length(), 0f, 1f);
-                if (left <= 0 || anim.readyCue) {
-                    color = RGB_GAIN;
-                    rightColor = RGB_GAIN;
-                    right = Component.translatable("hud.yggdrasil_origins.ready").getString();
-                } else {
-                    int sec = Math.max(1, (int) Math.ceil(left / 20.0));
-                    color = sec <= 3 ? RGB_MIXED : RGB_COOL;
-                    rightColor = sec <= 3 ? RGB_MIXED : RGB_COOL;
-                    right = formatCooldown(sec);
-                }
-            } else {
-                int span = Math.max(1, bar.max() - bar.min());
-                target = Mth.clamp((bar.value() - bar.min()) / (float) span, 0f, 1f);
-                color = RGB_MIXED;
-                rightColor = RGB_MIXED;
-                right = bar.value() + "/" + bar.max();
-            }
-            if (anim.fill < 0f) {
-                anim.fill = target;
-            } else if (bar.kind().equals("resource")) {
-                anim.fill += (target - anim.fill) * Math.min(1f, 0.25f * delta);
-                if (Math.abs(target - anim.fill) < 0.002f) anim.fill = target;
-            } else {
-                anim.fill = target;
-            }
-            float fill = anim.fill;
-            if (bar.kind().equals("cooldown") && target > 0.985f) anim.flash = 1f;
-            anim.flash = Math.max(0f, anim.flash - 0.06f * delta);
-
-            String label = bar.label().getString();
-            int rightWidth = minecraft.font.width(right);
-            int labelMax = width - rightWidth - 4;
-            if (minecraft.font.width(label) > labelMax) {
-                label = minecraft.font.plainSubstrByWidth(label, Math.max(6, labelMax - 4)) + "…";
-            }
-            int textAlpha = (int) (0.94f * in * 255f);
-            if (textAlpha >= 8) {
-                graphics.drawString(minecraft.font, label, x, y - 10, (textAlpha << 24) | 0xE0E5F2, true);
-                graphics.drawString(minecraft.font, right, x + width - rightWidth, y - 10,
-                    (textAlpha << 24) | rightColor, true);
-            }
-
-            // Sleek framed pill bar
-            graphics.fill(x - 1, y, x + width + 1, y + height, alpha(0x05060C, 0.72f * in));
-            graphics.fill(x, y - 1, x + width, y + height + 1, alpha(0x05060C, 0.72f * in));
-            graphics.fill(x, y, x + width, y + height, alpha(RGB_PANEL, 0.92f * in));
-            graphics.fill(x, y, x + width, y + 1, alpha(RGB_EDGE, 0.55f * in));
-            int filled = (int) (width * fill);
-            if (filled > 0) {
-                graphics.fill(x, y, x + filled, y + height, alpha(color, 0.92f * in));
-                graphics.fill(x, y, x + filled, y + 1, alpha(lighten(color), 0.92f * in));
-                graphics.fill(x, y + height - 1, x + filled, y + height, alpha(darken(color), 0.78f * in));
-                if (filled >= 3 && filled < width) {
-                    graphics.fill(x + filled - 2, y, x + filled, y + height, alpha(0xFFFFFF, 0.45f * in));
-                }
-            }
-            if (anim.flash > 0.01f) {
-                graphics.fill(x - 1, y - 1, x + width + 1, y + height + 1,
-                    alpha(0xFFFFFF, 0.45f * anim.flash * in));
-            }
-
-            if (bar.kind().equals("resource")) {
-                int span = Math.max(1, bar.max() - bar.min());
-                if (span <= 12) {
-                    for (int i = 1; i < span; i++) {
-                        int tick = x + width * i / span;
-                        graphics.fill(tick, y, tick + 1, y + height, alpha(0x05060C, 0.8f * in));
-                    }
-                }
-            }
-            y += row;
-        }
-    }
-
-    private static String formatCooldown(int seconds) {
-        if (seconds >= 60) {
-            return String.format(Locale.ROOT, "%d:%02d", seconds / 60, seconds % 60);
-        }
-        return Component.translatable("hud.yggdrasil_origins.seconds", seconds).getString();
-    }
-
-    /** A bar no longer present in the data but still fading out. */
-    private static Bar fading(ResourceLocation id) {
-        Bar found = null;
-        for (Bar bar : BARS) {
-            if (bar.id().equals(id)) {
-                found = bar;
-                break;
-            }
-        }
-        if (found == null) found = LAST_BARS.get(id);
-        if (found == null) return null;
-        return found.kind().equals("cooldown")
-            ? new Bar(id, "cooldown", found.until(), found.length(), 0, 0, 1)
-            : new Bar(id, "resource", 0L, 0, found.min(), found.min(), found.max());
-    }
-
-    private static float easeOut(float t) {
-        float clamped = Mth.clamp(t, 0f, 1f);
-        return 1f - (1f - clamped) * (1f - clamped);
-    }
-
-    private static int lighten(int rgb) {
-        int r = Math.min(255, ((rgb >> 16) & 0xFF) + 60);
-        int g = Math.min(255, ((rgb >> 8) & 0xFF) + 60);
-        int b = Math.min(255, (rgb & 0xFF) + 60);
-        return (r << 16) | (g << 8) | b;
-    }
-
-    private static int darken(int rgb) {
-        int r = Math.max(0, ((rgb >> 16) & 0xFF) - 48);
-        int g = Math.max(0, ((rgb >> 8) & 0xFF) - 48);
-        int b = Math.max(0, (rgb & 0xFF) - 48);
-        return (r << 16) | (g << 8) | b;
     }
 }

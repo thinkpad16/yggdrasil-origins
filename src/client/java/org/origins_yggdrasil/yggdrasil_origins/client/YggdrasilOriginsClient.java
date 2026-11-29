@@ -50,11 +50,9 @@ public class YggdrasilOriginsClient implements ClientModInitializer {
                     });
             }));
 
+        // the status packet now only feeds the ACTIVE badges in My Origin: no bars are drawn in the world
         ClientPlayNetworking.registerGlobalReceiver(YggPackets.Hud.TYPE, (payload, context) ->
             context.client().execute(() -> ClientHud.accept(payload.json())));
-
-        net.fabricmc.fabric.api.client.rendering.v1.HudRenderCallback.EVENT.register(
-            (graphics, tickDelta) -> ClientHud.render(graphics, tickDelta.getGameTimeDeltaTicks()));
 
         net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents.DISCONNECT.register(
             (handler, client) -> {

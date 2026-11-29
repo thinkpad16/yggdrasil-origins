@@ -77,7 +77,6 @@ public class YggdrasilOriginsConfig {
         "enable_nameplate_icons: server-side switch allowing the player's origin crest icon before their overhead nickname.",
         "show_visuals: personal client switch (/yggvisuals); never overrides server hitboxes.",
         "show_nameplate_icons: personal client switch (/yggnameplates) for overhead origin icons before nicknames.",
-        "enable_hud: personal client ability cooldown/resource bars (/ygghud).",
         "enable_particles: personal client ambient particles (/yggparticles).",
         "show_condition_badges: display [When: ...] condition badges on conditional powers in the Picker & My Origin.",
         "",
@@ -142,7 +141,6 @@ public class YggdrasilOriginsConfig {
      */
     public boolean showVisuals = true;
     public boolean showNameplateIcons = true;
-    public boolean enableHud = true;
     public boolean enableParticles = true;
     public boolean showConditionBadges = true;
 

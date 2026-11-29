@@ -39,7 +39,7 @@ import java.util.Set;
  * Dota 2 Armory–inspired 3-column character wardrobe for Yggdrasil Origins.
  * <p>
  * Opens automatically as Step 3 right after choosing an origin (and path), and is also reachable
- * anytime via {@code /ygg customise}, {@code /ygg look}, {@code K}, or {@code L → Customise}.
+ * anytime via {@code /ygg customise}, {@code /ygg look}, {@code K}, or {@code I → Customise}.
  * <ul>
  *   <li><b>Left column:</b> Interactive 3D character studio (drag orbit, scroll zoom, poses,
  *       depth-safe rendering via {@link PreviewStudio}) + status dock, quick slot bar, Revert,
@@ -211,6 +211,13 @@ public final class CustomiseScreen extends Screen {
     private boolean sortByRarity = false;
     private String searchQuery = "";
     private boolean compareSaved = false;
+    /**
+     * When the first Esc (or ✕) landed on unsaved changes. Within {@link #DISCARD_WINDOW_MS} a second
+     * press discards them; after that the next press warns again. Minutes of colouring used to vanish
+     * on one reflexive Esc.
+     */
+    private long discardArmedAt = 0L;
+    private static final long DISCARD_WINDOW_MS = 4000L;
 
     private float gridScroll = 0f;
     private float gridScrollTarget = 0f;
@@ -298,7 +305,7 @@ public final class CustomiseScreen extends Screen {
         return new CustomiseScreen(null, false);
     }
 
-    /** Opens as a child of another screen (e.g. from {@code L → Customise}). */
+    /** Opens as a child of another screen (e.g. from {@code I → Customise}). */
     public static CustomiseScreen create(Screen parent) {
         return new CustomiseScreen(parent, false);
     }
@@ -517,7 +524,7 @@ public final class CustomiseScreen extends Screen {
     }
 
     private List<SkinCardItem> filteredCardsFor(Category category) {
-        String q = searchQuery == null ? "" : searchQuery.trim().toLowerCase(Locale.ROOT);
+        String q = searchQuery == null ? "" : YggSearchBox.fold(searchQuery.trim());
         List<SkinCardItem> out = new ArrayList<>();
         for (SkinCardItem item : allCardsFor(category)) {
             boolean fullOwned = item.unlockedFor(category);
@@ -542,17 +549,18 @@ public final class CustomiseScreen extends Screen {
     }
 
     private boolean matchesSearch(SkinCardItem item, String q) {
-        if (item.title().getString().toLowerCase(Locale.ROOT).contains(q)) return true;
+        // q is already folded (YggSearchBox.fold): fold every text it is compared with the same way
+        if (YggSearchBox.fold(item.title().getString()).contains(q)) return true;
         if (item.standard()) return false;
         SkinCatalog.Entry e = item.entry();
         if (("#" + e.index()).contains(q) || Integer.toString(e.index()).equals(q)) return true;
         if (e.id().contains(q) || e.rarity().key().contains(q)) return true;
         if (item.wholeSetOnly()) {
-            String wholeLocalized = Component.translatable("gui.yggdrasil_origins.customise.whole_tag")
-                .getString().toLowerCase(Locale.ROOT);
+            String wholeLocalized = YggSearchBox.fold(
+                Component.translatable("gui.yggdrasil_origins.customise.whole_tag").getString());
             if ("whole".contains(q) || wholeLocalized.contains(q)) return true;
         }
-        return Component.translatable(e.rarity().translationKey()).getString().toLowerCase(Locale.ROOT).contains(q);
+        return YggSearchBox.fold(Component.translatable(e.rarity().translationKey()).getString()).contains(q);
     }
 
     private boolean hasActiveFilters() {
@@ -1249,9 +1257,44 @@ public final class CustomiseScreen extends Screen {
 
     @Override
     public void onClose() {
+        // try-ons of locked skins are free to drop; a changed look is not, so the first press only warns
+        long now = Util.getMillis();
+        if (!style.equals(savedStyle) && (discardArmedAt == 0L || now - discardArmedAt > DISCARD_WINDOW_MS)) {
+            discardArmedAt = now;
+            UiSounds.locked();
+            return;
+        }
+        discardArmedAt = 0L;
         ClientVisuals.preview(null);
         ClientVisuals.previewStyle(null);
         if (minecraft != null) minecraft.setScreen(parent);
+    }
+
+    /** The note after a first Esc on unsaved changes: a short-lived banner above everything else. */
+    private void renderDiscardWarning(GuiGraphics graphics) {
+        if (discardArmedAt == 0L) return;
+        long since = Util.getMillis() - discardArmedAt;
+        if (since > DISCARD_WINDOW_MS) return;
+        float a = Mth.clamp(Math.min(since / 120f, (DISCARD_WINDOW_MS - since) / 350f), 0f, 1f);
+        if (a < 0.05f) return;
+        Component text = Component.translatable("gui.yggdrasil_origins.customise.unsaved_warning");
+        int boxW = Math.min(width - 20, Math.max(stageW, 230));
+        List<FormattedCharSequence> lines = font.split(text, boxW - 16);
+        int boxH = 10 + lines.size() * 10;
+        int x0 = (width - boxW) / 2;
+        int y0 = headerH + 10;
+        var pose = graphics.pose();
+        pose.pushPose();
+        // over the 3D studio and the card models, which draw with depth
+        pose.translate(0.0F, 0.0F, 400.0F);
+        rounded(graphics, x0, y0, x0 + boxW, y0 + boxH, withAlpha(RGB_LOCK_BG, 0.96f * a));
+        frame(graphics, x0, y0, x0 + boxW, y0 + boxH, withAlpha(RGB_LOCK, 0.95f * a));
+        int ty = y0 + 6;
+        for (FormattedCharSequence line : lines) {
+            graphics.drawString(font, line, x0 + (boxW - font.width(line)) / 2, ty, withAlpha(RGB_TEXT, a), false);
+            ty += 10;
+        }
+        pose.popPose();
     }
 
     // ---------------------------------------------------------------- animation
@@ -1342,6 +1385,7 @@ public final class CustomiseScreen extends Screen {
             Component tip = studioBtnTooltip(hoveredStudioBtn);
             if (tip != null) graphics.renderTooltip(font, tip, mouseX, mouseY);
         }
+        renderDiscardWarning(graphics);
     }
 
     private void renderSlotTooltip(GuiGraphics graphics, Category cat, int mouseX, int mouseY) {
@@ -3089,6 +3133,12 @@ public final class CustomiseScreen extends Screen {
                 setFocused(null);
                 return true;
             }
+            if (key == GLFW.GLFW_KEY_ENTER || key == GLFW.GLFW_KEY_KP_ENTER) {
+                // Enter finishes the search and gives the keys back to the studio; the query stays
+                skinSearch.setFocused(false);
+                setFocused(null);
+                return true;
+            }
             if (skinSearch.keyPressed(key, scan, modifiers)) return true;
             return true;
         }
@@ -3148,6 +3198,12 @@ public final class CustomiseScreen extends Screen {
         }
         if (key == GLFW.GLFW_KEY_A) {
             cycleArmourPreview();
+            return true;
+        }
+        // the key that opened the wardrobe closes it again (through the unsaved-changes check);
+        // onboarding is a step to finish, so it keeps Esc and the buttons only
+        if (!onboarding && org.origins_yggdrasil.yggdrasil_origins.client.ClassScreenKey.isWardrobeKey(key, scan)) {
+            onClose();
             return true;
         }
         return false;

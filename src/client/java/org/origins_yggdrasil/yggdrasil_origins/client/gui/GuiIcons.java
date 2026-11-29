@@ -206,15 +206,6 @@ public final class GuiIcons {
         g.fill(x + 5, y + 5, x + 6, y + 6, hi);
     }
 
-    /** Stacked HUD bars icon (11x11) for toggling ability bars. */
-    public static void hud(GuiGraphics g, int x, int y, int color) {
-        int shade = dim(color);
-        g.fill(x, y + 1, x + 11, y + 4, shade);
-        g.fill(x, y + 1, x + 8, y + 4, color);
-        g.fill(x, y + 6, x + 11, y + 9, shade);
-        g.fill(x, y + 6, x + 5, y + 9, color);
-    }
-
     // ---------------------------------------------------------------- status & ability badges (9x9)
 
     /** Crisp plus icon (9x9) for buffs/gains. */

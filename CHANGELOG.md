@@ -72,8 +72,39 @@ Work since 1.0.0. Minecraft 1.21.1, Fabric.
   Each now has one value, and it is a gain: the angel's Blessing is +2 hearts and the orc's Deep
   Reserves +4, while Mortal Frame and No Retreat no longer take hearts at all.
 
+### Localization
+
+- **One word for one thing, in both languages.** The skin screen is the **Wardrobe** / **Гардероб**
+  everywhere (no more "Customisation" / "Кастомізація" beside it); a skin is a **set** / **сет**
+  made of **pieces** / **частини**, and what you wear is your **look** / **образ** - a set was
+  also called an outfit, a look or a "повний образ" before. Admin messages **grant** and
+  **revoke** (видати / забрати): in Ukrainian "зняти" meant both taking a set off and taking it
+  away from a player. "Раси" became "походження", "Довідник" became "Енциклопедія".
+- **Ukrainian skin names are names.** 150 of them were descriptions ("Класичні серафимські крила
+  й золотий німб" for "Classic Seraph") that ran out of their cards; they now match the English
+  names ("Класичний серафим").
+- **Ward items say what they do**: the gem and the draught now point at the weaknesses that
+  mention a ward, instead of a "racial curse" that "weakens".
+- **English reads as en_us**: American spelling throughout (armor, color, gray, traveler - 72
+  descriptions already said "armor"), real dashes, no French quotes; Ukrainian uses one
+  apostrophe (ʼ) and the informal "ти" everywhere, as the rest of the file does.
+- **Search ignores apostrophes**: "здоров'я" typed on a keyboard now finds "здоровʼя", in the
+  picker and in the Wardrobe alike.
+- Numbers in every ability and origin text are untouched; the pass checked each changed line.
+
 ### Picker
 
+- **"My Origin" opens with `I`, not `L`.** `L` is vanilla's Advancements key, and vanilla hands a
+  key to one mapping only: depending on the modpack, either the advancements or this screen
+  silently never opened. Players who already saved `L` keep it until they change it in Controls.
+  `/ygg help` and the "already chosen" message now name the key each player actually bound.
+- **The key that opens a screen closes it again**, as the inventory key does: `I` closes My
+  Origin and the encyclopedia, `K` the wardrobe opened on its own (never the onboarding step).
+- **A click outside the search box hands the keys back to the screen**: with the box still
+  focused, `F`, `R`, `Space` and `K` went on typing into it instead of turning the portrait,
+  rolling a random pick or opening the wardrobe. `Home` and `End` jump to the first and last row.
+- **The key hint under the panels is cut cleanly** on a narrow window instead of running off the
+  edge of the screen.
 - **The path step names the origin plainly**: the header reads "Path for the origin Ferrine" instead of "Path · Ferrine", which looked like the path was called Ferrine.
 - **Ability texts read like a card.** The effect comes first with every number drawn bright, and
   the flavour line follows it in italics and quotes, a size smaller and in a muted shade of the
@@ -122,6 +153,15 @@ Work since 1.0.0. Minecraft 1.21.1, Fabric.
 
 ### Wardrobe, Cosmetics & Physics
 
+- **Unsaved changes are no longer lost to one Esc.** With a changed look, the first Esc (or ✕)
+  shows a short note instead of closing; a second press within four seconds discards the changes,
+  Enter saves them. Trying on locked skins never asks - there is nothing to save.
+- **Enter in the skin search finishes the search** and gives the keys back to the studio; the
+  query stays.
+- **The ability bars HUD is gone.** Nothing is drawn over the game screen any more: the cooldown
+  and resource bars beside the hotbar, their "ready" ping, `/ygghud`, the HUD button in My Origin
+  and the `enable_hud` setting are all removed (an old config that still has the key loads fine).
+  The pulsing `ACTIVE` badge in My Origin stays, and the server packet is unchanged.
 - **Dota-2-style 5-slot 3D Cosmetic Wardrobe** (`K` key, `/ygg customise`, Step 3 onboarding): 266 built-in 3D Blockbench sets across 5 rarity tiers (`Common` through `Legendary`), including 25 bespoke 5-slot emissive Legendary sets (one per origin), split across `Head`, `Body (Front)`, `Back`, `Right Arm`, and `Left Arm` with independent first-person hand rendering, undo/redo, live compare (`Tab`), and armor preview (`A`).
 - **Piece-by-piece unlocking & indivisible Whole-Only sets**: unlock individual cosmetic pieces (`skin@slot`, `next`, `random`) that automatically complete into Full Sets once all slots are collected, or flag any set as an indivisible Whole-Only outfit via datapack JSON or live via `/ygg skin mode <skin> whole|parts`.
 - **Multi-season external skin storage & ZIP backups**: unlocks, per-origin loadouts, runtime modes, and an auto-rotated audit log live outside `world/` in `<server_root>/yggdrasil_skins/` and survive seasonal world wipes automatically. Create one-command atomic ZIP snapshots via `/ygg skin backup`, and grant/revoke/inspect offline players seamlessly via `/ygg skin offline give|take|list` (for web stores, Discord bots, and console automation).
@@ -132,7 +172,7 @@ Work since 1.0.0. Minecraft 1.21.1, Fabric.
 - **Origin menu polish**: synchronized ability card frames and text fade transitions in `ClassSelectScreen` so green/red/yellow borders never linger without their text while switching origins.
 - **Player & item QoL**: added `/ygg help` (with clickable commands for players and admins), `/yggbadges [on|off]`, and `/yggnameplates [on|off]`; Orb of Origins no longer consumes itself when no origin is chosen yet, has a 1-second anti-double-use cooldown, and both Orb of Origins and Warding Draught show clear action-bar feedback when disabled by server config.
 - **Crisp fluid walking & 3D lava swimming**: `apoli:walk_on_fluid` places exact fluid-surface collision across source blocks and flowing slopes (Shift to dive, Space to pop back out), and `apoli:lava_born` delivers full water-equivalent 3D lava swimming (`swim`, `sight`, `lava_immune`, `speed`) with sprint-swim pose and shore hop-out.
-- **Automatic condition badges & HUD cleanup**: conditional powers automatically display themed `[When: ...]` condition badges in the Picker and My Origin (`L`) screen; floating HUD status mark pills were removed while keeping compact cooldown/resource bars.
+- **Automatic condition badges & HUD cleanup**: conditional powers automatically display themed `[When: ...]` condition badges in the Picker and My Origin (`I`) screen; floating HUD status mark pills were removed.
 - **Localization audit**: audited and synchronized all English (`en_us.json`) and pure Ukrainian (`uk_ua.json`) keys with exact power-number accuracy and clear conditional/OR wording.
 
 ### Datapack Extensibility, Config & Public Modder Java API
@@ -180,6 +220,11 @@ Work since 1.0.0. Minecraft 1.21.1, Fabric.
   admin, or where the new `free_origin_change` setting allows it. Its default, `"singleplayer"`,
   leaves private solo worlds exactly as they were; `"always"` brings the old behaviour back
   everywhere, `"off"` locks solo worlds too. A missing choice can always be made.
+- **Unlocks of a skin that is away are kept.** A skin hidden with `disabled_skins`, held back by a
+  datapack that failed to load, or renamed or re-slotted while its textures were being fixed
+  used to vanish from every player's unlocks on their next save - for good, even after the skin
+  came back. Such unlocks now stay in the player's file, grant nothing while the skin is away, and
+  work again the moment it returns.
 - **A broken skin profile is kept, not overwritten.** An unreadable
   `yggdrasil_skins/players/<uuid>.json` (a write cut short by a crash, a hand edit with a stray
   comma) used to be replaced by an empty profile on that player's next save, and every unlock it

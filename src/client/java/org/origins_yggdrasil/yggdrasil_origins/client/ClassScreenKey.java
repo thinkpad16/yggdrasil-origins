@@ -18,12 +18,15 @@ import org.origins_yggdrasil.yggdrasil_origins.visual.VisualStyle;
 /**
  * Client quick-access keys and commands:
  * <ul>
- *   <li>{@code L} (default) / {@code /yggclass} — opens the "My Origin" reference & encyclopedia.</li>
+ *   <li>{@code I} (default) / {@code /yggclass} — opens the "My Origin" reference & encyclopedia.</li>
  *   <li>{@code K} (default) / {@code /yggcustomise} — opens the standalone Customisation Wardrobe directly.</li>
  * </ul>
- * L and not O: in packs with Origins the O key is already their "view origin",
- * and one press would fire two actions. Both screens run from the client snapshot
- * synced on join and after every origin or skin update.
+ * Pressing the same key inside the screen it opened closes it again, as the inventory key does.
+ * <p>
+ * I, not L or O: L is vanilla's Advancements key, and vanilla gives a key to one mapping only -
+ * sharing it left either the advancements or this screen dead, depending on the modpack. In
+ * packs with Origins, O is already their "view origin". Both screens run from the client
+ * snapshot synced on join and after every origin or skin update.
  */
 public final class ClassScreenKey {
 
@@ -32,12 +35,22 @@ public final class ClassScreenKey {
 
     private ClassScreenKey() { }
 
+    /** Whether a key pressed inside a screen is the "My Origin" key - pressing it there closes the hub. */
+    public static boolean isMyOriginKey(int keyCode, int scanCode) {
+        return myClassKey != null && myClassKey.matches(keyCode, scanCode);
+    }
+
+    /** Whether a key pressed inside a screen is the Wardrobe key - pressing it there closes the wardrobe. */
+    public static boolean isWardrobeKey(int keyCode, int scanCode) {
+        return wardrobeKey != null && wardrobeKey.matches(keyCode, scanCode);
+    }
+
     public static void register() {
 
         myClassKey = KeyBindingHelper.registerKeyBinding(new KeyMapping(
             "key.yggdrasil_origins.my_class",
             InputConstants.Type.KEYSYM,
-            GLFW.GLFW_KEY_L,
+            GLFW.GLFW_KEY_I,
             "key.categories.yggdrasil_origins"));
 
         wardrobeKey = KeyBindingHelper.registerKeyBinding(new KeyMapping(

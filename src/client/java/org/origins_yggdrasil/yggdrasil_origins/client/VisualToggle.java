@@ -53,12 +53,6 @@ public final class VisualToggle {
                 }))));
 
         ClientCommandRegistrationCallback.EVENT.register((dispatcher, registry) ->
-            dispatcher.register(ClientCommandManager.literal("ygghud")
-                .executes(context -> hud(!YggdrasilOrigins.config().enableHud))
-                .then(ClientCommandManager.literal("on").executes(context -> hud(true)))
-                .then(ClientCommandManager.literal("off").executes(context -> hud(false)))));
-
-        ClientCommandRegistrationCallback.EVENT.register((dispatcher, registry) ->
             dispatcher.register(ClientCommandManager.literal("yggparticles")
                 .executes(context -> particles(!YggdrasilOrigins.config().enableParticles))
                 .then(ClientCommandManager.literal("on").executes(context -> particles(true)))
@@ -82,27 +76,8 @@ public final class VisualToggle {
         toggle(Minecraft.getInstance(), !YggdrasilOrigins.config().showVisuals);
     }
 
-    public static void toggleHud() {
-        hud(!YggdrasilOrigins.config().enableHud);
-    }
-
     public static void toggleParticles() {
         particles(!YggdrasilOrigins.config().enableParticles);
-    }
-
-    /** Ability bars: in the way when another mod draws its own in the same corner. */
-    private static int hud(boolean on) {
-        YggdrasilOrigins.config().enableHud = on;
-        YggdrasilOrigins.config().save();
-        Minecraft client = Minecraft.getInstance();
-        if (client.player != null) {
-            client.player.displayClientMessage(
-                Component.translatable(on
-                        ? "message.yggdrasil_origins.hud_on"
-                        : "message.yggdrasil_origins.hud_off")
-                    .withStyle(on ? ChatFormatting.GREEN : ChatFormatting.GRAY), true);
-        }
-        return 1;
     }
 
     private static int particles(boolean on) {

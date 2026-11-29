@@ -79,7 +79,6 @@ public class ClassSelectScreen extends Screen {
     private YggButton switchViewBtn;
     private YggButton customiseBtn;
     private YggButton toggleVisualsBtn;
-    private YggButton toggleHudBtn;
     private YggButton toggleParticlesBtn;
     private final List<YggButton> filters = new ArrayList<>();
     /** -1 - every impact tier; 1..3 - only the selected one. */
@@ -220,7 +219,7 @@ public class ClassSelectScreen extends Screen {
 
     private void applyFilter() {
         String query = (search == null || !hasSearchAndFilters())
-            ? "" : search.getValue().trim().toLowerCase(Locale.ROOT);
+            ? "" : YggSearchBox.fold(search.getValue().trim());
         ClientClasses.ClassInfo previous = shown.isEmpty() ? null : shown.get(Mth.clamp(picked, 0, shown.size() - 1));
         shown.clear();
         listChangedAt = Util.getMillis();
@@ -260,26 +259,27 @@ public class ClassSelectScreen extends Screen {
      * name and description — in both English and Ukrainian regardless of game language.
      */
     private static boolean matches(ClientClasses.ClassInfo info, String query) {
-        if (info.name().getString().toLowerCase(Locale.ROOT).contains(query)) return true;
-        if (info.description().getString().toLowerCase(Locale.ROOT).contains(query)) return true;
-        if (info.gives().getString().toLowerCase(Locale.ROOT).contains(query)) return true;
-        if (info.pays().getString().toLowerCase(Locale.ROOT).contains(query)) return true;
+        // query and text are both folded (YggSearchBox.fold): case and apostrophes never decide a match
+        if (YggSearchBox.fold(info.name().getString()).contains(query)) return true;
+        if (YggSearchBox.fold(info.description().getString()).contains(query)) return true;
+        if (YggSearchBox.fold(info.gives().getString()).contains(query)) return true;
+        if (YggSearchBox.fold(info.pays().getString()).contains(query)) return true;
         if (info.id().getPath().replace('_', ' ').contains(query)) return true;
         for (ClientClasses.PowerInfo power : info.powers()) {
-            if (power.name().getString().toLowerCase(Locale.ROOT).contains(query)) return true;
-            if (power.description().getString().toLowerCase(Locale.ROOT).contains(query)) return true;
+            if (YggSearchBox.fold(power.name().getString()).contains(query)) return true;
+            if (YggSearchBox.fold(power.description().getString()).contains(query)) return true;
         }
         for (net.minecraft.locale.Language other : otherLanguages()) {
-            if (other.getOrDefault(info.key("name"), "").toLowerCase(Locale.ROOT).contains(query)
-                || other.getOrDefault(info.key("description"), "").toLowerCase(Locale.ROOT).contains(query)
-                || other.getOrDefault(info.key("gives"), "").toLowerCase(Locale.ROOT).contains(query)
-                || other.getOrDefault(info.key("pays"), "").toLowerCase(Locale.ROOT).contains(query)) {
+            if (YggSearchBox.fold(other.getOrDefault(info.key("name"), "")).contains(query)
+                || YggSearchBox.fold(other.getOrDefault(info.key("description"), "")).contains(query)
+                || YggSearchBox.fold(other.getOrDefault(info.key("gives"), "")).contains(query)
+                || YggSearchBox.fold(other.getOrDefault(info.key("pays"), "")).contains(query)) {
                 return true;
             }
             for (ClientClasses.PowerInfo power : info.powers()) {
                 String pKey = "power." + power.id().getNamespace() + "." + power.id().getPath();
-                if (other.getOrDefault(pKey + ".name", "").toLowerCase(Locale.ROOT).contains(query)
-                    || other.getOrDefault(pKey + ".description", "").toLowerCase(Locale.ROOT).contains(query)) {
+                if (YggSearchBox.fold(other.getOrDefault(pKey + ".name", "")).contains(query)
+                    || YggSearchBox.fold(other.getOrDefault(pKey + ".description", "")).contains(query)) {
                     return true;
                 }
             }
@@ -334,7 +334,6 @@ public class ClassSelectScreen extends Screen {
     private void updateQuickToggleStates() {
         var cfg = YggdrasilOrigins.config();
         if (toggleVisualsBtn != null) toggleVisualsBtn.selected(cfg.showVisuals);
-        if (toggleHudBtn != null) toggleHudBtn.selected(cfg.enableHud);
         if (toggleParticlesBtn != null) toggleParticlesBtn.selected(cfg.enableParticles);
     }
 
@@ -435,7 +434,6 @@ public class ClassSelectScreen extends Screen {
         switchViewBtn = null;
         customiseBtn = null;
         toggleVisualsBtn = null;
-        toggleHudBtn = null;
         toggleParticlesBtn = null;
 
         int footerY = height - MARGIN - 22;
@@ -484,9 +482,9 @@ public class ClassSelectScreen extends Screen {
                 fx += custW + 6;
             }
 
-            // Right-aligned quick client preference toggles
-            int btnW = Math.min(84, Math.max(52, (width - MARGIN - fx - 12) / 3));
-            int rx = width - MARGIN - (btnW * 3 + 8);
+            // Right-aligned quick client preference toggles (looks and particles; the bars HUD is gone)
+            int btnW = Math.min(84, Math.max(52, (width - MARGIN - fx - 12) / 2));
+            int rx = width - MARGIN - (btnW * 2 + 4);
             if (rx >= fx) {
                 toggleVisualsBtn = YggButton.ghost(rx, footerY, btnW, 22,
                     Component.translatable("gui.yggdrasil_origins.picker.toggle_looks"), b -> {
@@ -498,17 +496,7 @@ public class ClassSelectScreen extends Screen {
                     Component.translatable("gui.yggdrasil_origins.picker.toggle_looks.tip")));
                 addRenderableWidget(toggleVisualsBtn);
 
-                toggleHudBtn = YggButton.ghost(rx + btnW + 4, footerY, btnW, 22,
-                    Component.translatable("gui.yggdrasil_origins.picker.toggle_hud"), b -> {
-                        VisualToggle.toggleHud();
-                        updateQuickToggleStates();
-                    });
-                if (btnW >= 62) toggleHudBtn.icon(GuiIcons::hud, 11);
-                toggleHudBtn.setTooltip(Tooltip.create(
-                    Component.translatable("gui.yggdrasil_origins.picker.toggle_hud.tip")));
-                addRenderableWidget(toggleHudBtn);
-
-                toggleParticlesBtn = YggButton.ghost(rx + (btnW + 4) * 2, footerY, btnW, 22,
+                toggleParticlesBtn = YggButton.ghost(rx + btnW + 4, footerY, btnW, 22,
                     Component.translatable("gui.yggdrasil_origins.picker.toggle_particles"), b -> {
                         VisualToggle.toggleParticles();
                         updateQuickToggleStates();
@@ -798,7 +786,6 @@ public class ClassSelectScreen extends Screen {
         if (switchViewBtn != null) switchViewBtn.fade(in);
         if (customiseBtn != null) customiseBtn.fade(in);
         if (toggleVisualsBtn != null) toggleVisualsBtn.fade(in);
-        if (toggleHudBtn != null) toggleHudBtn.fade(in);
         if (toggleParticlesBtn != null) toggleParticlesBtn.fade(in);
         for (YggButton button : filters) button.fade(in);
 
@@ -873,9 +860,14 @@ public class ClassSelectScreen extends Screen {
         int dividerY = height - MARGIN - 30;
         graphics.fillGradient(MARGIN, dividerY, width - MARGIN, dividerY + 1,
             withAlpha(RGB_EDGE, 0.9f * in), withAlpha(RGB_EDGE, 0.1f * in));
-        Component hint = Component.translatable(isReadOnly()
+        String hint = Component.translatable(isReadOnly()
             ? "gui.yggdrasil_origins.picker.hint_mine"
-            : "gui.yggdrasil_origins.picker.hint");
+            : "gui.yggdrasil_origins.picker.hint").getString();
+        // on a narrow window the end of the line used to run off the screen: cut it cleanly instead
+        int hintRoom = width - MARGIN * 2 - 4;
+        if (font.width(hint) > hintRoom) {
+            hint = font.plainSubstrByWidth(hint, Math.max(8, hintRoom - font.width("…"))) + "…";
+        }
         graphics.drawString(font, hint, MARGIN + 2, dividerY - 12, withAlpha(RGB_DIM, 0.75f * in), false);
 
         if (hoveredStepIdx >= 0 && hoveredStepIdx < all.size()) {
@@ -1653,6 +1645,13 @@ public class ClassSelectScreen extends Screen {
 
     @Override
     public boolean mouseClicked(double mouseX, double mouseY, int button) {
+        // A click anywhere but the search box hands the keys back to the screen: with the box still
+        // focused, F, R, Space and K went on typing into it instead of turning, rolling or opening.
+        // The box shows its Ctrl+F hint again, and a click on it (or Ctrl+F) brings the typing back.
+        if (search != null && search.isFocused() && !search.overFrame(mouseX, mouseY)) {
+            search.setFocused(false);
+            if (getFocused() == search) setFocused(null);
+        }
         // Right-click portrait to reset spin, pitch, zoom and pose
         if (button == 1 && portraitW > 0 && mouseX >= portraitX && mouseX <= portraitX + portraitW
                 && mouseY >= portraitY && mouseY <= portraitY + portraitH) {
@@ -1818,6 +1817,19 @@ public class ClassSelectScreen extends Screen {
             case GLFW.GLFW_KEY_UP -> { move(-1); return true; }
             case GLFW.GLFW_KEY_PAGE_DOWN -> { move(5); return true; }
             case GLFW.GLFW_KEY_PAGE_UP -> { move(-5); return true; }
+            // first and last row - unless they are moving the cursor through a typed search
+            case GLFW.GLFW_KEY_HOME -> {
+                if (search == null || !search.isFocused() || search.getValue().isEmpty()) {
+                    move(-shown.size());
+                    return true;
+                }
+            }
+            case GLFW.GLFW_KEY_END -> {
+                if (search == null || !search.isFocused() || search.getValue().isEmpty()) {
+                    move(shown.size());
+                    return true;
+                }
+            }
             case GLFW.GLFW_KEY_ENTER, GLFW.GLFW_KEY_KP_ENTER -> {
                 if (mode == Mode.PICKER) {
                     UiSounds.confirm();
@@ -1862,6 +1874,13 @@ public class ClassSelectScreen extends Screen {
                 }
             }
             default -> { }
+        }
+        // the key that opened "My Origin" closes it again, as the inventory key does; never the
+        // picker itself, which is a step to finish rather than a page to glance at
+        if (isReadOnly() && (search == null || !search.isFocused())
+                && org.origins_yggdrasil.yggdrasil_origins.client.ClassScreenKey.isMyOriginKey(keyCode, scanCode)) {
+            onClose();
+            return true;
         }
         return super.keyPressed(keyCode, scanCode, modifiers);
     }
