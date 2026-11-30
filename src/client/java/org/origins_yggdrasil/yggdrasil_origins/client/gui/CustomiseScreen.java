@@ -40,7 +40,7 @@ import java.util.Set;
  * Dota 2 Armory–inspired 3-column character wardrobe for Yggdrasil Origins.
  * <p>
  * Opens automatically as Step 3 right after choosing an origin (and path), and is also reachable
- * anytime via {@code /ygg customise}, {@code /ygg look}, {@code K}, or {@code I → Customise}.
+ * anytime via {@code /ygg customise}, {@code /ygg look}, {@code J}, or {@code I → Customise}.
  * <ul>
  *   <li><b>Left column:</b> Interactive 3D character studio (drag orbit, scroll zoom, poses,
  *       depth-safe rendering via {@link PreviewStudio}) + status dock, quick slot bar, Revert,

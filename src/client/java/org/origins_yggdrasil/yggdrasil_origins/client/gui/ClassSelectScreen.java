@@ -1899,14 +1899,12 @@ public class ClassSelectScreen extends YggContainerScreen {
                     return true;
                 }
             }
-            case GLFW.GLFW_KEY_K -> {
-                if (isReadOnly() && customiseBtn != null && (search == null || !search.isFocused())
-                        && minecraft != null) {
-                    ClassScreenKey.requestWardrobe(minecraft);
-                    return true;
-                }
-            }
             default -> { }
+        }
+        if (isReadOnly() && customiseBtn != null && (search == null || !search.isFocused())
+                && minecraft != null && ClassScreenKey.isWardrobeKey(keyCode, scanCode)) {
+            ClassScreenKey.requestWardrobe(minecraft);
+            return true;
         }
         // the key that opened "My Origin" closes it again, as the inventory key does; never the
         // picker itself, which is a step to finish rather than a page to glance at

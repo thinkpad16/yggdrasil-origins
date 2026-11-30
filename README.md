@@ -55,7 +55,7 @@ All mixins target **vanilla Minecraft classes only**, never third-party mods.
 ### 3. Dota-2-Style 5-Slot 3D Cosmetic Wardrobe & Skin Progression
 - **266 built-in 3D Blockbench cosmetic sets** across all 25 origins, organized into **5 rarity tiers**: `Common`, `Uncommon`, `Rare`, `Epic`, and **25 bespoke 5-slot emissive `Legendary` sets** (one per origin).
 - **5 granular cosmetic slots + Full Sets & Colours:**
-  - `Full Sets`, `Head`, `Body (Front)`, `Back`, `Right Arm`, `Left Arm`, and `Colours` (hotkey **`K`**, `/ygg customise`, or Step 3 after choosing an origin).
+  - `Full Sets`, `Head`, `Body (Front)`, `Back`, `Right Arm`, `Left Arm`, and `Colours` (hotkey **`J`**, `/ygg customise`, or Step 3 after choosing an origin).
   - Independent first-person right/left arm rendering (`FirstPersonParts`), armor-aware visibility, live 3D studio preview (drag to orbit, scroll to zoom, `F` flip, `Space` pause, `A` armor/elytra preview, `Tab` compare with saved look, `Ctrl+Z` / `Ctrl+Y` undo/redo).
 - **Piece-by-Piece Unlocking (`skin_id@slot`):**
   - Grant or revoke an entire set OR one individual piece at a time (`head`, `torso`, `back`, `right_arm`, `left_arm`, `next`, `random`). Collecting every slot of a set automatically promotes it to a completed Full Set.
@@ -87,7 +87,7 @@ All mixins target **vanilla Minecraft classes only**, never third-party mods.
 | Default Key | Action | Client Command |
 |---|---|---|
 | **`I`** | Open **My Origin** hub & **Origins Encyclopedia**; press again to close (leaves vanilla's `L` Advancements and Origins' `O` alone) | `/yggclass` |
-| **`K`** | Open the **Wardrobe** directly; press again to close | `/yggcustomise` |
+| **`J`** | Open the **Wardrobe** directly; press again to close | `/yggcustomise` |
 | *Unbound* (rebindable in Controls) | Toggle 3D origin visual parts on this client | `/yggvisuals [on\|off]` |
 | *None* | Toggle client ambient origin/skin particles | `/yggparticles [on\|off]` |
 | *None* | Toggle `[When: ...]` ability condition badges in Picker & My Origin | `/yggbadges [on\|off]` |
@@ -181,7 +181,7 @@ Created automatically on first launch with inline documentation. Every server-au
 | `enable_powers` | `true` | Master toggle for the power engine. Set `false` for cosmetic/roleplay-only origins with zero stat changes. |
 | `enable_selection_prompt` | `true` | Automatically open the picker on first join/respawn when a required layer is unset. |
 | `enable_paths_layer` | `true` | Enable the `yggdrasil_origins:path` specialization layer. `false` hides and skips paths cleanly. |
-| `enable_wardrobe` | `true` | Enable the 5-slot Wardrobe (`K`, `/ygg customise`, `/ygg skin gui`, Step 3 onboarding, style sync). |
+| `enable_wardrobe` | `true` | Enable the 5-slot Wardrobe (`J`, `/ygg customise`, `/ygg skin gui`, Step 3 onboarding, style sync). |
 | `enable_skins` | `true` | Enable unlockable 3D Blockbench custom skins (equipping, rendering, slot validation). |
 | `enable_piece_by_piece_unlocks` | `true` | Allow unlocking and mixing individual cosmetic slot pieces (`skin@slot`). When `false`, skins work as full sets only. |
 | `enable_whole_only_sets` | `true` | Enforce indivisible Whole-Only sets (`whole_set_only` / `/ygg skin mode`). When `false`, all sets can be mixed freely. |

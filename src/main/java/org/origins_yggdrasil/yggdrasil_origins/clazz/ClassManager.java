@@ -835,7 +835,7 @@ public final class ClassManager {
 
     /**
      * Opens the customisation wardrobe ({@code yggdrasil_origins:customise}) for the player.
-     * {@code forced == true}: opened on demand via {@code /ygg look}, {@code /ygg skin gui}, or {@code K}.
+     * {@code forced == true}: opened on demand via {@code /ygg look}, {@code /ygg skin gui}, or {@code J}.
      * {@code forced == false}: post-origin onboarding step right after choosing origin (and path).
      */
     public static void promptCustomise(ServerPlayer player, boolean forced) {

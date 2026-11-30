@@ -220,7 +220,7 @@
   "gui.yggdrasil_origins.picker.confirm": "Обрати: %s",
   "gui.yggdrasil_origins.picker.current_badge": "Обрано",
   "gui.yggdrasil_origins.picker.customise": "Гардероб",
-  "gui.yggdrasil_origins.picker.customise.tip": "Відкрити гардероб: скіни й кольори (K або /ygg customise)",
+  "gui.yggdrasil_origins.picker.customise.tip": "Відкрити гардероб: скіни й кольори (J або /ygg customise)",
   "gui.yggdrasil_origins.picker.customise_count": "Гардероб (%s/%s)",
   "gui.yggdrasil_origins.picker.empty": "Для цього шару немає доступних походжень.",
   "gui.yggdrasil_origins.picker.encyclopedia": "Енциклопедія походжень",

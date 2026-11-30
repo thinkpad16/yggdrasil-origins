@@ -220,7 +220,7 @@
   "gui.yggdrasil_origins.picker.confirm": "Choose: %s",
   "gui.yggdrasil_origins.picker.current_badge": "Current",
   "gui.yggdrasil_origins.picker.customise": "Wardrobe",
-  "gui.yggdrasil_origins.picker.customise.tip": "Open the Wardrobe: skins and colors (K or /ygg customise)",
+  "gui.yggdrasil_origins.picker.customise.tip": "Open the Wardrobe: skins and colors (J or /ygg customise)",
   "gui.yggdrasil_origins.picker.customise_count": "Wardrobe (%s/%s)",
   "gui.yggdrasil_origins.picker.empty": "No origins are available for this layer.",
   "gui.yggdrasil_origins.picker.encyclopedia": "Origins Encyclopedia",

@@ -20,7 +20,7 @@ import org.origins_yggdrasil.yggdrasil_origins.visual.VisualStyle;
  * Client quick-access keys and commands:
  * <ul>
  *   <li>{@code I} (default) / {@code /yggclass} — opens the "My Origin" reference & encyclopedia.</li>
- *   <li>{@code K} (default) / {@code /yggcustomise} — opens the standalone Customisation Wardrobe directly.</li>
+ *   <li>{@code J} (default) / {@code /yggcustomise} — opens the standalone Customisation Wardrobe directly.</li>
  * </ul>
  * Pressing the same key inside the screen it opened closes it again, as the inventory key does.
  * <p>
@@ -57,7 +57,7 @@ public final class ClassScreenKey {
         wardrobeKey = KeyBindingHelper.registerKeyBinding(new KeyMapping(
             "key.yggdrasil_origins.customise",
             InputConstants.Type.KEYSYM,
-            GLFW.GLFW_KEY_K,
+            GLFW.GLFW_KEY_J,
             "key.categories.yggdrasil_origins"));
 
         ClientTickEvents.END_CLIENT_TICK.register(client -> {
