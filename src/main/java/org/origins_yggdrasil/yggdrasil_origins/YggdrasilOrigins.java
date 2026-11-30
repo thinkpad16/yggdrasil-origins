@@ -101,6 +101,7 @@ public class YggdrasilOrigins implements ModInitializer {
         org.origins_yggdrasil.yggdrasil_origins.visual.StyleManager.touch();
         YggItems.register();
         org.origins_yggdrasil.yggdrasil_origins.item.WardItems.register();
+        org.origins_yggdrasil.yggdrasil_origins.menu.YggMenus.register();
         registerDisableVanillaPack();
 
         ResourceManagerHelper.get(PackType.SERVER_DATA).registerReloadListener(ClassRegistry.INSTANCE);

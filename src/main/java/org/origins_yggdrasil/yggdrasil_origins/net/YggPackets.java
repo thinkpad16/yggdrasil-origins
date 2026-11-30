@@ -123,6 +123,19 @@ public final class YggPackets {
         }
     }
 
+    /** Client -> server: request opening a player-accessible server-backed menu ("my_origin" or "customise"). */
+    public record RequestMenu(String kind) implements CustomPacketPayload {
+
+        public static final Type<RequestMenu> TYPE = new Type<>(id("request_menu"));
+        public static final StreamCodec<FriendlyByteBuf, RequestMenu> CODEC = StreamCodec.composite(
+            ByteBufCodecs.stringUtf8(64), RequestMenu::kind, RequestMenu::new);
+
+        @Override
+        public Type<? extends CustomPacketPayload> type() {
+            return TYPE;
+        }
+    }
+
     public record Choose(String layer, String clazz) implements CustomPacketPayload {
 
         public static final Type<Choose> TYPE = new Type<>(id("choose"));

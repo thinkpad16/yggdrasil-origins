@@ -2,11 +2,13 @@ package org.origins_yggdrasil.yggdrasil_origins.client;
 
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.minecraft.client.gui.screens.MenuScreens;
 import net.minecraft.resources.ResourceLocation;
 import org.origins_yggdrasil.yggdrasil_origins.client.gui.ClassSelectScreen;
+import org.origins_yggdrasil.yggdrasil_origins.client.gui.CustomiseScreen;
 import org.origins_yggdrasil.yggdrasil_origins.client.render.VisualParts;
 import org.origins_yggdrasil.yggdrasil_origins.client.render.VisualPartsLayer;
-
+import org.origins_yggdrasil.yggdrasil_origins.menu.YggMenus;
 import org.origins_yggdrasil.yggdrasil_origins.net.YggPackets;
 
 public class YggdrasilOriginsClient implements ClientModInitializer {
@@ -14,10 +16,32 @@ public class YggdrasilOriginsClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
 
+        MenuScreens.<org.origins_yggdrasil.yggdrasil_origins.menu.YggMenu, ClassSelectScreen>register(
+            YggMenus.ORIGIN_SELECT, (menu, inv, title) ->
+                ClassSelectScreen.fromPickerMenu(menu, inv, title, YggMenus.ORIGIN_LAYER_ID));
+        MenuScreens.<org.origins_yggdrasil.yggdrasil_origins.menu.YggMenu, ClassSelectScreen>register(
+            YggMenus.PATH_SELECT, (menu, inv, title) ->
+                ClassSelectScreen.fromPickerMenu(menu, inv, title, YggMenus.PATH_LAYER_ID));
+        MenuScreens.<org.origins_yggdrasil.yggdrasil_origins.menu.YggMenu, ClassSelectScreen>register(
+            YggMenus.LAYER_SELECT, (menu, inv, title) -> {
+                ResourceLocation layerId = ClientMenuState.consumePendingLayer();
+                if (layerId == null) {
+                    layerId = ClientClasses.pending()
+                        .map(ClientClasses.LayerInfo::id)
+                        .orElse(YggMenus.ORIGIN_LAYER_ID);
+                }
+                return ClassSelectScreen.fromPickerMenu(menu, inv, title, layerId);
+            });
+        MenuScreens.<org.origins_yggdrasil.yggdrasil_origins.menu.YggMenu, ClassSelectScreen>register(
+            YggMenus.MY_ORIGIN, ClassSelectScreen::fromMyOriginMenu);
+        MenuScreens.<org.origins_yggdrasil.yggdrasil_origins.menu.YggMenu, CustomiseScreen>register(
+            YggMenus.CUSTOMISE, (menu, inv, title) ->
+                CustomiseScreen.fromMenu(menu, inv, title, ClientMenuState.consumeCustomiseOnboarding()));
+
         ClientPlayNetworking.registerGlobalReceiver(YggPackets.Skins.TYPE, (payload, context) ->
             context.client().execute(() -> {
                 org.origins_yggdrasil.yggdrasil_origins.visual.SkinCatalog.acceptSyncedCatalog(payload.json());
-                if (context.client().screen instanceof org.origins_yggdrasil.yggdrasil_origins.client.gui.CustomiseScreen custom) {
+                if (context.client().screen instanceof CustomiseScreen custom) {
                     custom.synced();
                 }
             }));
@@ -27,27 +51,16 @@ public class YggdrasilOriginsClient implements ClientModInitializer {
                 ClientClasses.accept(payload.json());
                 // a picker waiting on its own choice learns here whether anything is left
                 if (context.client().screen instanceof ClassSelectScreen picker) picker.synced();
-                if (context.client().screen instanceof org.origins_yggdrasil.yggdrasil_origins.client.gui.CustomiseScreen custom) {
+                if (context.client().screen instanceof CustomiseScreen custom) {
                     custom.synced();
                 }
             }));
 
+        // Hint packet preceding ClientboundOpenScreenPacket for custom 3rd+ datapack layers.
         ClientPlayNetworking.registerGlobalReceiver(YggPackets.Open.TYPE, (payload, context) ->
             context.client().execute(() -> {
                 ResourceLocation layerId = ResourceLocation.tryParse(payload.layer());
-                if (layerId == null) return;
-                ClientClasses.layer(layerId)
-                    .filter(layer -> !layer.classes().isEmpty())
-                    .ifPresent(layer -> {
-                        // the next step goes into the screen that is already open: closing and
-                        // opening a new one blinked the whole screen and put the cursor back
-                        // in the middle
-                        if (context.client().screen instanceof ClassSelectScreen picker && picker.isPicker()) {
-                            picker.switchTo(layer);
-                        } else {
-                            context.client().setScreen(new ClassSelectScreen(layer));
-                        }
-                    });
+                if (layerId != null) ClientMenuState.setPendingLayer(layerId);
             }));
 
         // the status packet now only feeds the ACTIVE badges in My Origin: no bars are drawn in the world
@@ -59,25 +72,20 @@ public class YggdrasilOriginsClient implements ClientModInitializer {
                 ClientHud.clear();
                 ClientVisuals.clear();
                 ClientClasses.clear();
+                ClientMenuState.clear();
                 // the next server or world must not inherit lava walking, dimmed night
                 // vision or lava sight from this one
                 org.origins_yggdrasil.yggdrasil_origins.power.ClientFlags.reset();
             });
 
+        // Hint packet preceding ClientboundOpenScreenPacket for yggdrasil_origins:customise.
         ClientPlayNetworking.registerGlobalReceiver(YggPackets.Customise.TYPE, (payload, context) ->
-            context.client().execute(() -> {
-                if (org.origins_yggdrasil.yggdrasil_origins.visual.VisualStyle.EDITABLE) {
-                    boolean onboarding = !payload.forced();
-                    context.client().setScreen(onboarding
-                        ? org.origins_yggdrasil.yggdrasil_origins.client.gui.CustomiseScreen.createOnboarding()
-                        : org.origins_yggdrasil.yggdrasil_origins.client.gui.CustomiseScreen.create());
-                }
-            }));
+            context.client().execute(() -> ClientMenuState.setPendingCustomiseOnboarding(!payload.forced())));
 
         ClientPlayNetworking.registerGlobalReceiver(YggPackets.Visuals.TYPE, (payload, context) ->
             context.client().execute(() -> {
                 ClientVisuals.accept(payload.json());
-                if (context.client().screen instanceof org.origins_yggdrasil.yggdrasil_origins.client.gui.CustomiseScreen custom) {
+                if (context.client().screen instanceof CustomiseScreen custom) {
                     custom.synced();
                 }
             }));

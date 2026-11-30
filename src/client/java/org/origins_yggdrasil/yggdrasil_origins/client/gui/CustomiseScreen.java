@@ -6,18 +6,19 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.Util;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Tooltip;
-import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.player.RemotePlayer;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
 import org.lwjgl.glfw.GLFW;
 import org.origins_yggdrasil.yggdrasil_origins.clazz.ClassManager;
 import org.origins_yggdrasil.yggdrasil_origins.client.ClientClasses;
 import org.origins_yggdrasil.yggdrasil_origins.client.ClientVisuals;
 import org.origins_yggdrasil.yggdrasil_origins.client.render.CustomVisualModels;
+import org.origins_yggdrasil.yggdrasil_origins.menu.YggMenu;
 import org.origins_yggdrasil.yggdrasil_origins.net.YggPackets;
 import org.origins_yggdrasil.yggdrasil_origins.visual.CosmeticSlot;
 import org.origins_yggdrasil.yggdrasil_origins.visual.SkinCatalog;
@@ -51,7 +52,7 @@ import java.util.Set;
  *       swatches (changing colours only, never geometry or part shapes).</li>
  * </ul>
  */
-public final class CustomiseScreen extends Screen {
+public final class CustomiseScreen extends YggContainerScreen {
 
     // ---------------------------------------------------------------- palette
 
@@ -185,8 +186,7 @@ public final class CustomiseScreen extends Screen {
 
     // ---------------------------------------------------------------- state
 
-    private final Screen parent;
-    private final boolean onboarding;
+    private boolean onboarding;
 
     private String originPath = "";
     private VisualProfile originProfile = VisualProfile.NONE;
@@ -294,25 +294,24 @@ public final class CustomiseScreen extends Screen {
 
     // ---------------------------------------------------------------- factories
 
-    private CustomiseScreen(Screen parent, boolean onboarding) {
-        super(Component.translatable("gui.yggdrasil_origins.customise.title"));
-        this.parent = parent;
+    private CustomiseScreen(YggMenu menu, Inventory inv, Component title, boolean onboarding) {
+        super(menu, inv, title != null ? title : Component.translatable("gui.yggdrasil_origins.customise.title"));
         this.onboarding = onboarding;
     }
 
-    /** Opens on demand via {@code /ygg look} or {@code /ygg skin gui}. */
-    public static CustomiseScreen create() {
-        return new CustomiseScreen(null, false);
+    /** Factory registered with {@code MenuScreens} for {@code yggdrasil_origins:customise}. */
+    public static CustomiseScreen fromMenu(YggMenu menu, Inventory inv, Component title, boolean onboarding) {
+        boolean resolved = menu.syncedOnboarding().orElse(onboarding);
+        return new CustomiseScreen(menu, inv, title, resolved);
     }
 
-    /** Opens as a child of another screen (e.g. from {@code I → Customise}). */
-    public static CustomiseScreen create(Screen parent) {
-        return new CustomiseScreen(parent, false);
-    }
-
-    /** Opens automatically right after choosing an origin &amp; path (Step 3 onboarding). */
-    public static CustomiseScreen createOnboarding() {
-        return new CustomiseScreen(null, true);
+    @Override
+    protected void containerTick() {
+        var syncedMode = menu.syncedOnboarding();
+        if (syncedMode.isPresent() && syncedMode.get() != onboarding) {
+            onboarding = syncedMode.get();
+            relayout = true;
+        }
     }
 
     /** Called by network receivers whenever skins, origin choices, or visuals sync from server. */
@@ -700,6 +699,7 @@ public final class CustomiseScreen extends Screen {
 
     @Override
     protected void init() {
+        super.init();
         boolean firstLoad = originPath.isEmpty() && history.isEmpty() && lockedPreview.isEmpty();
         reloadData(firstLoad);
 
@@ -1244,7 +1244,7 @@ public final class CustomiseScreen extends Screen {
                     Component.translatable("message.yggdrasil_origins.look_saved")
                         .withStyle(ChatFormatting.GREEN), true);
             }
-            minecraft.setScreen(parent);
+            closeContainerScreen();
         }
     }
 
@@ -1267,7 +1267,7 @@ public final class CustomiseScreen extends Screen {
         discardArmedAt = 0L;
         ClientVisuals.preview(null);
         ClientVisuals.previewStyle(null);
-        if (minecraft != null) minecraft.setScreen(parent);
+        closeContainerScreen();
     }
 
     /** The note after a first Esc on unsaved changes: a short-lived banner above everything else. */
@@ -2999,7 +2999,7 @@ public final class CustomiseScreen extends Screen {
                 return true;
             }
         }
-        return super.mouseClicked(mouseX, mouseY, button);
+        return dispatchWidgetMouseClicked(mouseX, mouseY, button);
     }
 
     private void handleActionClick(int id) {
@@ -3079,7 +3079,7 @@ public final class CustomiseScreen extends Screen {
             turnedByHandAt = Util.getMillis();
             return true;
         }
-        return super.mouseDragged(mouseX, mouseY, button, dragX, dragY);
+        return dispatchWidgetMouseDragged(mouseX, mouseY, button, dragX, dragY);
     }
 
     @Override
@@ -3088,7 +3088,7 @@ public final class CustomiseScreen extends Screen {
             draggingStage = false;
             draggingScroll = false;
         }
-        return super.mouseReleased(mouseX, mouseY, button);
+        return dispatchWidgetMouseReleased(mouseX, mouseY, button);
     }
 
     private void dragScrollbar(double mouseY) {
@@ -3142,7 +3142,7 @@ public final class CustomiseScreen extends Screen {
             if (skinSearch.keyPressed(key, scan, modifiers)) return true;
             return true;
         }
-        if (super.keyPressed(key, scan, modifiers)) return true;
+        if (dispatchWidgetKeyPressed(key, scan, modifiers)) return true;
         if (key == GLFW.GLFW_KEY_BACKSPACE && onboarding) {
             goBack();
             return true;

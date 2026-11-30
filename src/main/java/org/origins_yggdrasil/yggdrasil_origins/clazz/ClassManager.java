@@ -9,6 +9,7 @@ import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.server.level.ServerPlayer;
 import org.origins_yggdrasil.yggdrasil_origins.YggdrasilOrigins;
+import org.origins_yggdrasil.yggdrasil_origins.menu.YggMenus;
 import org.origins_yggdrasil.yggdrasil_origins.net.YggPackets;
 import org.origins_yggdrasil.yggdrasil_origins.power.PowerEngine;
 
@@ -83,6 +84,7 @@ public final class ClassManager {
         PayloadTypeRegistry.playC2S().register(YggPackets.Choose.TYPE, YggPackets.Choose.CODEC);
         PayloadTypeRegistry.playC2S().register(YggPackets.Back.TYPE, YggPackets.Back.CODEC);
         PayloadTypeRegistry.playC2S().register(YggPackets.Style.TYPE, YggPackets.Style.CODEC);
+        PayloadTypeRegistry.playC2S().register(YggPackets.RequestMenu.TYPE, YggPackets.RequestMenu.CODEC);
         PayloadTypeRegistry.playS2C().register(YggPackets.Customise.TYPE, YggPackets.Customise.CODEC);
     }
 
@@ -208,6 +210,38 @@ public final class ClassManager {
                     // a client may send anything; a bad look is simply not applied
                     YggdrasilOrigins.LOGGER.debug("{}: unreadable style packet",
                         player.getGameProfile().getName());
+                }
+            }));
+
+        ServerPlayNetworking.registerGlobalReceiver(YggPackets.RequestMenu.TYPE, (payload, context) ->
+            context.server().execute(() -> {
+                ServerPlayer player = context.player();
+                String kind = payload.kind();
+                if (kind == null || kind.isBlank()) return;
+                if (tooOften(player, "menu:" + kind, 200L)) return;
+                if (YggMenus.REQUEST_MY_ORIGIN.equals(kind)) {
+                    if (ClassRegistry.INSTANCE.layers().isEmpty()) {
+                        player.displayClientMessage(
+                            net.minecraft.network.chat.Component.translatable("message.yggdrasil_origins.no_class")
+                                .withStyle(net.minecraft.ChatFormatting.GRAY), true);
+                        return;
+                    }
+                    openMyOrigin(player);
+                } else if (YggMenus.REQUEST_CUSTOMISE.equals(kind)) {
+                    if (!org.origins_yggdrasil.yggdrasil_origins.visual.VisualStyle.EDITABLE
+                            || !YggdrasilOrigins.config().enableWardrobe) {
+                        player.displayClientMessage(
+                            net.minecraft.network.chat.Component.translatable("command.yggdrasil_origins.look.off")
+                                .withStyle(net.minecraft.ChatFormatting.GRAY), true);
+                        return;
+                    }
+                    if (org.origins_yggdrasil.yggdrasil_origins.visual.StyleManager.currentOriginPath(player).isEmpty()) {
+                        player.displayClientMessage(
+                            net.minecraft.network.chat.Component.translatable("message.yggdrasil_origins.no_origin_wardrobe")
+                                .withStyle(net.minecraft.ChatFormatting.GOLD), true);
+                        return;
+                    }
+                    promptCustomise(player, true);
                 }
             }));
 
@@ -413,14 +447,19 @@ public final class ClassManager {
                 continue;
             }
             syncNow(player);
-            if (canTalk(player, YggPackets.Open.TYPE)) {
-                ServerPlayNetworking.send(player, new YggPackets.Open(next.id().toString()));
-            }
+            openLayerMenu(player, next);
             return;
         }
 
-        // All required layers settled: hand off to Step 3 onboarding Customisation (with Back button).
-        promptCustomise(player, false);
+        // All required layers settled: hand off to Step 3 onboarding Customisation (with Back button),
+        // or close the selection flow cleanly if the wardrobe is disabled in config.
+        if (org.origins_yggdrasil.yggdrasil_origins.visual.VisualStyle.EDITABLE
+                && YggdrasilOrigins.config().enableWardrobe) {
+            promptCustomise(player, false);
+        } else {
+            if (pending(player).isEmpty()) REPICK_UNTIL.remove(player.getUUID());
+            syncNow(player);
+        }
     }
 
     /** Writes a validated choice without auto-prompting the next layer (used by {@link #chooseFromGui}). */
@@ -496,9 +535,7 @@ public final class ClassManager {
         if (layer.isEmpty()) return;
         if (ClassRegistry.INSTANCE.available(layer.get(), chosen(player)).isEmpty()) return;
         syncNow(player);
-        if (canTalk(player, YggPackets.Open.TYPE)) {
-            ServerPlayNetworking.send(player, new YggPackets.Open(layer.get().id().toString()));
-        }
+        openLayerMenu(player, layer.get());
     }
 
     /**
@@ -552,7 +589,7 @@ public final class ClassManager {
         if (changed) player.setAttached(CHOSEN, Map.copyOf(chosen));
     }
 
-    public static void clear(ServerPlayer player) {
+    private static void clearChoiceData(ServerPlayer player) {
         Map<String, String> previous = Map.copyOf(chosen(player));
         player.setAttached(CHOSEN, Map.of());
         // the Orb (or an admin) gave the choice back: picking, stepping back and re-picking are fair
@@ -568,7 +605,21 @@ public final class ClassManager {
         sync(player);
         org.origins_yggdrasil.yggdrasil_origins.api.YggdrasilEvents.ORIGINS_CLEARED.invoker()
             .onOriginsCleared(player, previous);
+    }
+
+    public static void clear(ServerPlayer player) {
+        clearChoiceData(player);
         promptIfNeeded(player);
+    }
+
+    /**
+     * Clears the player's origin/path/style and unconditionally opens the picker menu — even when
+     * {@code enable_selection_prompt} is {@code false} (e.g., tutorial servers where using the
+     * Orb of Origins is the explicit trigger for choosing an origin).
+     */
+    public static void clearAndOpen(ServerPlayer player) {
+        clearChoiceData(player);
+        openFor(player);
     }
 
     /** Removes all of our powers and grants the ones belonging to the current choice. */
@@ -756,29 +807,57 @@ public final class ClassManager {
         return Optional.empty();
     }
 
+    private static boolean canOpenMenu(ServerPlayer player) {
+        return player != null && player.connection != null && player.isAlive() && !player.hasDisconnected();
+    }
+
     /**
-     * Opens the customisation wardrobe for the player.
-     * {@code forced == true}: opened on demand via {@code /ygg look} or {@code /ygg skin gui}.
+     * Opens a registered {@link YggMenus} container menu for the given selection layer via
+     * {@link ServerPlayer#openMenu}, ensuring standard server &amp; client menu hooks observe it.
+     */
+    private static void openLayerMenu(ServerPlayer player, ClassRegistry.Layer layer) {
+        if (layer == null || !canOpenMenu(player) || !canTalk(player, YggPackets.Open.TYPE)) return;
+        ResourceLocation layerId = layer.id();
+        // Custom 3rd+ datapack layers share yggdrasil_origins:layer_select; send the exact layer ID
+        // immediately before ClientboundOpenScreenPacket so the client resolves it on frame 0.
+        if (!YggMenus.ORIGIN_LAYER_ID.equals(layerId) && !YggMenus.PATH_LAYER_ID.equals(layerId)) {
+            ServerPlayNetworking.send(player, new YggPackets.Open(layerId.toString()));
+        }
+        player.openMenu(YggMenus.layerProvider(layerId, null));
+    }
+
+    /** Opens the read-only My Origin / Encyclopedia screen ({@code yggdrasil_origins:my_origin}). */
+    public static void openMyOrigin(ServerPlayer player) {
+        if (!canOpenMenu(player) || !canTalk(player, YggPackets.Sync.TYPE)) return;
+        sync(player);
+        player.openMenu(YggMenus.myOriginProvider());
+    }
+
+    /**
+     * Opens the customisation wardrobe ({@code yggdrasil_origins:customise}) for the player.
+     * {@code forced == true}: opened on demand via {@code /ygg look}, {@code /ygg skin gui}, or {@code K}.
      * {@code forced == false}: post-origin onboarding step right after choosing origin (and path).
      */
     public static void promptCustomise(ServerPlayer player, boolean forced) {
         if (!org.origins_yggdrasil.yggdrasil_origins.visual.VisualStyle.EDITABLE
             || !YggdrasilOrigins.config().enableWardrobe) return;
-        if (!canTalk(player, YggPackets.Customise.TYPE)) return;
+        if (!canOpenMenu(player) || !canTalk(player, YggPackets.Customise.TYPE)) return;
         syncNow(player);
         org.origins_yggdrasil.yggdrasil_origins.visual.Visuals.sendSelf(player);
+        // Send onboarding/standalone hint right before ClientboundOpenScreenPacket (also backed by ContainerData).
         ServerPlayNetworking.send(player, new YggPackets.Customise(forced));
+        player.openMenu(YggMenus.customiseProvider(!forced));
     }
 
     public static void promptIfNeeded(ServerPlayer player) {
         skipEmptyChoices(player);
         if (!YggdrasilOrigins.config().enableSelectionPrompt) return;
         pending(player).ifPresent(layer -> {
-            if (!canTalk(player, YggPackets.Open.TYPE)) return;
+            if (!canOpenMenu(player) || !canTalk(player, YggPackets.Open.TYPE)) return;
             YggdrasilOrigins.LOGGER.debug("{}: layer {} has no choice - opening the screen",
                 player.getGameProfile().getName(), layer.id());
             openRepickWindow(player);
-            ServerPlayNetworking.send(player, new YggPackets.Open(layer.id().toString()));
+            openLayerMenu(player, layer);
         });
     }
 
@@ -807,8 +886,8 @@ public final class ClassManager {
         ClassRegistry.Layer layer = pending(player)
             .orElseGet(() -> ClassRegistry.INSTANCE.layers().isEmpty() ? null
                 : ClassRegistry.INSTANCE.layers().get(0));
-        if (layer != null && canTalk(player, YggPackets.Open.TYPE)) {
-            ServerPlayNetworking.send(player, new YggPackets.Open(layer.id().toString()));
+        if (layer != null) {
+            openLayerMenu(player, layer);
         }
     }
 }

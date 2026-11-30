@@ -311,4 +311,19 @@ public final class YggdrasilOriginsApi {
     public static void openWardrobe(ServerPlayer player) {
         if (player != null) ClassManager.promptCustomise(player, true);
     }
+
+    /** Opens the read-only My Origin / Encyclopedia screen for the player. */
+    public static void openMyOrigin(ServerPlayer player) {
+        if (player != null) ClassManager.openMyOrigin(player);
+    }
+
+    /**
+     * Returns all {@code BuiltInRegistries.MENU} IDs registered by Yggdrasil Origins:
+     * {@code yggdrasil_origins:origin_select}, {@code yggdrasil_origins:path_select},
+     * {@code yggdrasil_origins:customise}, {@code yggdrasil_origins:my_origin}, and
+     * {@code yggdrasil_origins:layer_select}.
+     */
+    public static List<ResourceLocation> menuIds() {
+        return org.origins_yggdrasil.yggdrasil_origins.menu.YggMenus.allIds();
+    }
 }

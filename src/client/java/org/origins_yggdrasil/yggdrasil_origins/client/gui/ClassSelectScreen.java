@@ -6,17 +6,19 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.Util;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.components.Tooltip;
-import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.FormattedCharSequence;
 import net.minecraft.util.Mth;
+import net.minecraft.world.entity.player.Inventory;
 import org.lwjgl.glfw.GLFW;
 import org.origins_yggdrasil.yggdrasil_origins.YggdrasilOrigins;
+import org.origins_yggdrasil.yggdrasil_origins.client.ClassScreenKey;
 import org.origins_yggdrasil.yggdrasil_origins.client.ClientClasses;
 import org.origins_yggdrasil.yggdrasil_origins.client.ClientHud;
 import org.origins_yggdrasil.yggdrasil_origins.client.ClientVisuals;
 import org.origins_yggdrasil.yggdrasil_origins.client.VisualToggle;
+import org.origins_yggdrasil.yggdrasil_origins.menu.YggMenu;
 import org.origins_yggdrasil.yggdrasil_origins.net.YggPackets;
 
 import java.util.ArrayList;
@@ -29,7 +31,7 @@ import java.util.Locale;
  * Everything is animated by time (panels entering, gliding selection frame, smooth scrolling,
  * ability cards, and an interactive 3D portrait studio with pose/zoom/spin controls).
  */
-public class ClassSelectScreen extends Screen {
+public class ClassSelectScreen extends YggContainerScreen {
 
     private enum Mode { PICKER, MINE, BROWSE }
 
@@ -157,34 +159,52 @@ public class ClassSelectScreen extends Screen {
     private int hoveredPortraitBtn = 0;
     private int hoveredStepIdx = -1;
     private MiniHit emptyResetHit;
+    private boolean awaitingLayerSync;
+    private boolean awaitingMyOriginSync;
 
-    public ClassSelectScreen(ClientClasses.LayerInfo layer) {
-        this(layer, layer.title(), Mode.PICKER);
-    }
-
-    private ClassSelectScreen(ClientClasses.LayerInfo layer, Component title, Mode mode) {
-        super(title);
+    private ClassSelectScreen(YggMenu menu, Inventory inv, ClientClasses.LayerInfo layer,
+                              Component title, Mode mode) {
+        super(menu, inv, title);
         this.layer = layer;
         this.mode = mode;
     }
 
-    /**
-     * A reference for what is already chosen: one class per layer, plus quick settings and
-     * encyclopedia toggle. {@code null} means the player has chosen nothing yet.
-     */
-    public static ClassSelectScreen mine() {
-        ClientClasses.LayerInfo synthetic = buildMineLayer();
-        if (synthetic == null) return null;
-        return new ClassSelectScreen(synthetic,
-            Component.translatable("gui.yggdrasil_origins.picker.mine"), Mode.MINE);
+    /** Factory registered with {@code MenuScreens} for origin, path, and custom layer picker menus. */
+    public static ClassSelectScreen fromPickerMenu(YggMenu menu, Inventory inv, Component title,
+                                                   ResourceLocation layerId) {
+        var resolved = layerId == null ? java.util.Optional.<ClientClasses.LayerInfo>empty() : ClientClasses.layer(layerId);
+        if (resolved.isPresent() && !resolved.get().classes().isEmpty()) {
+            ClientClasses.LayerInfo info = resolved.get();
+            return new ClassSelectScreen(menu, inv, info, info.title(), Mode.PICKER);
+        }
+        ResourceLocation fallbackId = layerId != null
+            ? layerId
+            : org.origins_yggdrasil.yggdrasil_origins.menu.YggMenus.ORIGIN_LAYER_ID;
+        ClientClasses.LayerInfo placeholder = new ClientClasses.LayerInfo(fallbackId, false, List.of());
+        ClassSelectScreen screen = new ClassSelectScreen(menu, inv, placeholder,
+            title != null ? title : placeholder.title(), Mode.PICKER);
+        screen.awaitingLayerSync = true;
+        return screen;
     }
 
-    /** Read-only encyclopedia browsing all origins in the first layer. */
-    public static ClassSelectScreen browse() {
+    /** Factory registered with {@code MenuScreens} for {@code yggdrasil_origins:my_origin}. */
+    public static ClassSelectScreen fromMyOriginMenu(YggMenu menu, Inventory inv, Component title) {
+        ClientClasses.LayerInfo mine = buildMineLayer();
+        if (mine != null) {
+            return new ClassSelectScreen(menu, inv, mine,
+                Component.translatable("gui.yggdrasil_origins.picker.mine"), Mode.MINE);
+        }
         ClientClasses.LayerInfo all = buildBrowseLayer();
-        if (all == null) return null;
-        return new ClassSelectScreen(all,
-            Component.translatable("gui.yggdrasil_origins.picker.encyclopedia"), Mode.BROWSE);
+        if (all != null) {
+            return new ClassSelectScreen(menu, inv, all,
+                Component.translatable("gui.yggdrasil_origins.picker.encyclopedia"), Mode.BROWSE);
+        }
+        ClientClasses.LayerInfo placeholder = new ClientClasses.LayerInfo(
+            org.origins_yggdrasil.yggdrasil_origins.menu.YggMenus.ORIGIN_LAYER_ID, false, List.of());
+        ClassSelectScreen screen = new ClassSelectScreen(menu, inv, placeholder,
+            title != null ? title : Component.translatable("gui.yggdrasil_origins.picker.mine"), Mode.BROWSE);
+        screen.awaitingMyOriginSync = true;
+        return screen;
     }
 
     private static ClientClasses.LayerInfo buildMineLayer() {
@@ -365,6 +385,7 @@ public class ClassSelectScreen extends Screen {
 
     @Override
     protected void init() {
+        super.init();
         ClientVisuals.preview(null);
         ClientVisuals.previewStyle(null);
         YggdrasilOrigins.LOGGER.debug("Picker screen: mode {}, layer {}, classes {}",
@@ -472,9 +493,7 @@ public class ClassSelectScreen extends Screen {
                         ownedSkins, originSkins.size());
                 int custW = Math.min(148, Math.max(114, font.width(custLabel) + 28));
                 customiseBtn = YggButton.ghost(fx, footerY, custW, 22, custLabel,
-                    b -> {
-                        if (minecraft != null) minecraft.setScreen(CustomiseScreen.create(this));
-                    });
+                    b -> ClassScreenKey.requestWardrobe(minecraft));
                 customiseBtn.icon(GuiIcons::wardrobe, 11);
                 customiseBtn.setTooltip(Tooltip.create(
                     Component.translatable("gui.yggdrasil_origins.picker.customise.tip")));
@@ -646,6 +665,21 @@ public class ClassSelectScreen extends Screen {
     }
 
     public void synced() {
+        if (awaitingLayerSync && mode == Mode.PICKER) {
+            ClientClasses.layer(layer.id()).filter(info -> !info.classes().isEmpty()).ifPresent(info -> {
+                awaitingLayerSync = false;
+                switchTo(info);
+            });
+        } else if (awaitingMyOriginSync && isReadOnly()) {
+            ClientClasses.LayerInfo mine = buildMineLayer();
+            if (mine != null) {
+                awaitingMyOriginSync = false;
+                switchReadOnlyMode(Mode.MINE);
+            } else if (buildBrowseLayer() != null) {
+                awaitingMyOriginSync = false;
+                switchReadOnlyMode(Mode.BROWSE);
+            }
+        }
         if (waiting && !waitingForBack && ClientClasses.pending().isEmpty()
                 && !wardrobeActive()) {
             beginClose();
@@ -676,7 +710,7 @@ public class ClassSelectScreen extends Screen {
         graphics.fill(0, 0, width, height, withAlpha(0x05060C, progress));
         if (progress < 1f) return;
         closingAt = 0L;
-        if (minecraft != null) minecraft.setScreen(null);
+        closeContainerScreen();
     }
 
     // ---------------------------------------------------------------- animation
@@ -1742,7 +1776,7 @@ public class ClassSelectScreen extends Screen {
                 return true;
             }
         }
-        return super.mouseClicked(mouseX, mouseY, button);
+        return dispatchWidgetMouseClicked(mouseX, mouseY, button);
     }
 
     @Override
@@ -1757,7 +1791,7 @@ public class ClassSelectScreen extends Screen {
             turnedByHandAt = Util.getMillis();
             return true;
         }
-        return super.mouseDragged(mouseX, mouseY, button, dragX, dragY);
+        return dispatchWidgetMouseDragged(mouseX, mouseY, button, dragX, dragY);
     }
 
     @Override
@@ -1766,7 +1800,7 @@ public class ClassSelectScreen extends Screen {
             dragging = 0;
             return true;
         }
-        return super.mouseReleased(mouseX, mouseY, button);
+        return dispatchWidgetMouseReleased(mouseX, mouseY, button);
     }
 
     private void dragBar(double mouseY) {
@@ -1868,8 +1902,7 @@ public class ClassSelectScreen extends Screen {
             case GLFW.GLFW_KEY_K -> {
                 if (isReadOnly() && customiseBtn != null && (search == null || !search.isFocused())
                         && minecraft != null) {
-                    UiSounds.tab();
-                    minecraft.setScreen(CustomiseScreen.create(this));
+                    ClassScreenKey.requestWardrobe(minecraft);
                     return true;
                 }
             }
@@ -1878,11 +1911,11 @@ public class ClassSelectScreen extends Screen {
         // the key that opened "My Origin" closes it again, as the inventory key does; never the
         // picker itself, which is a step to finish rather than a page to glance at
         if (isReadOnly() && (search == null || !search.isFocused())
-                && org.origins_yggdrasil.yggdrasil_origins.client.ClassScreenKey.isMyOriginKey(keyCode, scanCode)) {
+                && ClassScreenKey.isMyOriginKey(keyCode, scanCode)) {
             onClose();
             return true;
         }
-        return super.keyPressed(keyCode, scanCode, modifiers);
+        return dispatchWidgetKeyPressed(keyCode, scanCode, modifiers);
     }
 
     private void select(int index) {
@@ -1926,6 +1959,6 @@ public class ClassSelectScreen extends Screen {
             minecraft.player.displayClientMessage(
                 Component.translatable("gui.yggdrasil_origins.picker.later"), false);
         }
-        super.onClose();
+        closeContainerScreen();
     }
 }

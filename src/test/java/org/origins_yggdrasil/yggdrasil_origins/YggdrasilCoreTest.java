@@ -529,4 +529,47 @@ class YggdrasilCoreTest {
             SkinCatalog.setWholeSetOnlyOverride(id, null);
         }
     }
+
+    @Test
+    void registeredMenusExposeDistinctIdsAndValidMenuContracts() {
+        var ids = org.origins_yggdrasil.yggdrasil_origins.api.YggdrasilOriginsApi.menuIds();
+        assertEquals(5, ids.size(), "Expected 5 distinct Yggdrasil menu IDs");
+        assertTrue(ids.contains(ResourceLocation.parse("yggdrasil_origins:origin_select")));
+        assertTrue(ids.contains(ResourceLocation.parse("yggdrasil_origins:path_select")));
+        assertTrue(ids.contains(ResourceLocation.parse("yggdrasil_origins:customise")));
+        assertTrue(ids.contains(ResourceLocation.parse("yggdrasil_origins:my_origin")));
+        assertTrue(ids.contains(ResourceLocation.parse("yggdrasil_origins:layer_select")));
+
+        assertSame(org.origins_yggdrasil.yggdrasil_origins.menu.YggMenus.ORIGIN_SELECT,
+            org.origins_yggdrasil.yggdrasil_origins.menu.YggMenus.menuTypeForLayer(
+                ResourceLocation.parse("yggdrasil_origins:origin")));
+        assertSame(org.origins_yggdrasil.yggdrasil_origins.menu.YggMenus.PATH_SELECT,
+            org.origins_yggdrasil.yggdrasil_origins.menu.YggMenus.menuTypeForLayer(
+                ResourceLocation.parse("yggdrasil_origins:path")));
+        assertSame(org.origins_yggdrasil.yggdrasil_origins.menu.YggMenus.LAYER_SELECT,
+            org.origins_yggdrasil.yggdrasil_origins.menu.YggMenus.menuTypeForLayer(
+                ResourceLocation.parse("custom_pack:subrace")));
+
+        // Verify every MenuType creates a valid slotless YggMenu whose getType() matches
+        for (ResourceLocation id : ids) {
+            var type = org.origins_yggdrasil.yggdrasil_origins.menu.YggMenus.menuTypeById(id);
+            var clientMenu = type.create(7, null);
+            assertNotNull(clientMenu);
+            assertSame(type, clientMenu.getType(), "getType() must match registered MenuType for " + id);
+            assertEquals(id, clientMenu.menuId());
+            assertTrue(clientMenu.slots.isEmpty(), "YggMenu must be slotless");
+            assertTrue(clientMenu.quickMoveStack(null, 0).isEmpty());
+            assertFalse(clientMenu.stillValid(null));
+            assertTrue(clientMenu.syncedOnboarding().isEmpty(), "Client menu onboarding starts unset until synced");
+        }
+
+        // Verify MenuProvider factories produce server menus with synced onboarding state
+        var standalone = (org.origins_yggdrasil.yggdrasil_origins.menu.YggMenu)
+            org.origins_yggdrasil.yggdrasil_origins.menu.YggMenus.customiseProvider(false).createMenu(1, null, null);
+        assertEquals(java.util.Optional.of(false), standalone.syncedOnboarding());
+
+        var onboarding = (org.origins_yggdrasil.yggdrasil_origins.menu.YggMenu)
+            org.origins_yggdrasil.yggdrasil_origins.menu.YggMenus.customiseProvider(true).createMenu(2, null, null);
+        assertEquals(java.util.Optional.of(true), onboarding.syncedOnboarding());
+    }
 }
