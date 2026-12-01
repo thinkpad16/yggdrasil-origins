@@ -171,7 +171,18 @@ public class YggdrasilOrigins implements ModInitializer {
             org.origins_yggdrasil.yggdrasil_origins.power.HudSync.forget(uuid);
         });
 
-        ServerPlayerEvents.AFTER_RESPAWN.register((oldPlayer, newPlayer, alive) -> {
+        // Fabric copies a player's attachments (origin, path, look, cooldowns) onto the new body in
+        // its own AFTER_RESPAWN listener, in the default phase. Listeners run in registration
+        // order, so ours could run first: the new body then had no origin yet, every power was
+        // taken away until the next relog, the client was sent an empty origin, the body parts
+        // vanished for everyone around, and the picker flashed open. Ours now runs strictly after.
+        ResourceLocation afterAttachments = ResourceLocation.fromNamespaceAndPath(MOD_ID, "after_attachments");
+        ServerPlayerEvents.AFTER_RESPAWN.addPhaseOrdering(
+            net.fabricmc.fabric.api.event.Event.DEFAULT_PHASE, afterAttachments);
+        ServerPlayerEvents.AFTER_RESPAWN.register(afterAttachments, (oldPlayer, newPlayer, alive) -> {
+            // a picker open at death (or on the way out of the End) is gone on the client, and the
+            // new body never had it: the selection ends there with nothing changed
+            ClassManager.dropSelection(newPlayer);
             ClassManager.apply(newPlayer);
             ClassManager.syncNow(newPlayer);
             ClassManager.pushAttributes(newPlayer);
@@ -186,6 +197,8 @@ public class YggdrasilOrigins implements ModInitializer {
 
         net.fabricmc.fabric.api.entity.event.v1.ServerEntityWorldChangeEvents.AFTER_PLAYER_CHANGE_WORLD
             .register((player, origin, destination) -> {
+                // the loading screen of a dimension change replaces any open picker on the client
+                ClassManager.dropSelection(player);
                 org.origins_yggdrasil.yggdrasil_origins.visual.Visuals.refresh(player);
                 org.origins_yggdrasil.yggdrasil_origins.visual.Visuals.sendSelf(player);
                 ClassManager.syncNow(player);

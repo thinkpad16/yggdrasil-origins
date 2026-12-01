@@ -106,7 +106,20 @@ public final class Visuals {
     private static void sendOne(ServerPlayer target, UUID uuid, VisualProfile profile) {
         if (target.connection == null) return;
         if (!ServerPlayNetworking.canSend(target, YggPackets.Visuals.TYPE)) return;
-        ServerPlayNetworking.send(target, new YggPackets.Visuals(packet(uuid, profile)));
+        String json = packet(uuid, profile);
+        if (tooLong(json, uuid)) return;
+        ServerPlayNetworking.send(target, new YggPackets.Visuals(json));
+    }
+
+    /**
+     * A profile too big for its packet (a datapack gone wild) is not sent at all: encoding it
+     * would throw and drop the connection of everyone who can see the player.
+     */
+    private static boolean tooLong(String json, UUID uuid) {
+        if (json.length() <= YggPackets.MAX_VISUALS_CHARS) return false;
+        YggdrasilOrigins.LOGGER.error("Visuals of {} ({} chars) are over the packet limit - not sent",
+            uuid, json.length());
+        return true;
     }
 
     /** The packet text for one player, cached until their profile or style changes. */
@@ -131,6 +144,7 @@ public final class Visuals {
     /** Origin changed - the packet goes only to those who see this player, plus the player. */
     private static void broadcast(ServerPlayer player, VisualProfile profile) {
         String json = packet(player.getUUID(), profile);
+        if (tooLong(json, player.getUUID())) return;
 
         for (ServerPlayer watcher : net.fabricmc.fabric.api.networking.v1.PlayerLookup.tracking(player)) {
             if (watcher.connection == null) continue;

@@ -150,7 +150,9 @@ public final class ClassManager {
     private static Optional<Draft> draft(ServerPlayer player) {
         Draft draft = DRAFTS.get(player.getUUID());
         if (draft == null) return Optional.empty();
-        if (System.currentTimeMillis() - draft.touchedAt > DRAFT_TTL_MS) {
+        // a player reading every card for half an hour still has their selection; only one whose
+        // picker is gone (and somehow never closed) runs out
+        if (System.currentTimeMillis() - draft.touchedAt > DRAFT_TTL_MS && !pickerOpen(player)) {
             DRAFTS.remove(player.getUUID(), draft);
             return Optional.empty();
         }
@@ -162,9 +164,33 @@ public final class ClassManager {
         return draft(player).isPresent();
     }
 
-    /** The choices the picker should show: the draft while one is open, the real ones otherwise. */
+    /**
+     * The choices the client should see: the draft while its picker is actually open, the real
+     * ones otherwise. A draft never leaks into the world view (wardrobe, nameplate, My Origin) -
+     * whatever left it behind (death, a portal, a lost packet), outside the picker the player
+     * sees exactly what they have.
+     */
     private static Map<String, String> shownChoices(ServerPlayer player) {
-        return draft(player).<Map<String, String>>map(draft -> new LinkedHashMap<>(draft.choices)).orElseGet(() -> chosen(player));
+        Optional<Draft> open = draft(player);
+        if (open.isPresent() && pickerOpen(player)) return new LinkedHashMap<>(open.get().choices);
+        return chosen(player);
+    }
+
+    /** Whether the server has one of our origin / path pickers open for this player. */
+    private static boolean pickerOpen(ServerPlayer player) {
+        return player.containerMenu instanceof org.origins_yggdrasil.yggdrasil_origins.menu.YggMenu menu
+            && YggMenus.isLayerMenu(menu.menuId());
+    }
+
+    /**
+     * Ends any selection the player is in without changing anything: for a respawn or a change of
+     * dimension, after which the client no longer shows the picker the server may still think is
+     * open. The real choices are pushed again so nothing picked half-way stays on screen.
+     */
+    public static void dropSelection(ServerPlayer player) {
+        boolean had = DRAFTS.containsKey(player.getUUID());
+        abortDraft(player);
+        if (had) syncNow(player);
     }
 
     /** Starts a fresh selection from what the player has now. */
@@ -181,6 +207,8 @@ public final class ClassManager {
         if (dropped == null) return;
         YggdrasilOrigins.LOGGER.debug("{}: selection closed before the end - nothing changed",
             player.getGameProfile().getName());
+        // leaving the game closes the picker too: nobody is there to tell
+        if (player.hasDisconnected() || player.connection == null) return;
         syncNow(player);
         // say what the player is left with: a choice still to make, or everything as it was
         String key = pending(player).isPresent()
@@ -199,10 +227,7 @@ public final class ClassManager {
     private static void abortDraft(ServerPlayer player) {
         ONBOARDING_LOOK.remove(player.getUUID());
         if (DRAFTS.remove(player.getUUID()) == null) return;
-        if (player.containerMenu instanceof org.origins_yggdrasil.yggdrasil_origins.menu.YggMenu menu
-                && YggMenus.isLayerMenu(menu.menuId())) {
-            player.closeContainer();
-        }
+        if (pickerOpen(player) && !player.hasDisconnected()) player.closeContainer();
     }
 
     /**
@@ -255,10 +280,7 @@ public final class ClassManager {
 
     /** Closes a picker the server will not continue (refused, vetoed or unpaid). */
     private static void closePicker(ServerPlayer player) {
-        if (player.containerMenu instanceof org.origins_yggdrasil.yggdrasil_origins.menu.YggMenu menu
-                && YggMenus.isLayerMenu(menu.menuId())) {
-            player.closeContainer();
-        }
+        if (pickerOpen(player) && !player.hasDisconnected()) player.closeContainer();
     }
 
     /**
@@ -344,6 +366,9 @@ public final class ClassManager {
                 String kind = payload.kind();
                 if (kind == null || kind.isBlank()) return;
                 if (tooOften(player, "menu:" + kind, 200L)) return;
+                // a legit client cannot ask for another screen from inside the picker; if one does,
+                // the selection ends here instead of lingering behind the new screen
+                if (hasDraft(player)) dropSelection(player);
                 if (YggMenus.REQUEST_MY_ORIGIN.equals(kind)) {
                     if (ClassRegistry.INSTANCE.layers().isEmpty()) {
                         player.displayClientMessage(
@@ -410,10 +435,10 @@ public final class ClassManager {
     public static void syncSkinsCatalog(ServerPlayer player) {
         if (!canTalk(player, YggPackets.Skins.TYPE)) return;
         String payload = org.origins_yggdrasil.yggdrasil_origins.visual.SkinCatalog.toSyncJson();
-        if (payload.length() > YggPackets.MAX_SKINS_CHARS) {
+        if (payload.length() > YggPackets.MAX_SKINS_CHARS || !YggPackets.fits(payload)) {
             YggdrasilOrigins.LOGGER.error(
-                "Skin catalog sync payload ({} chars) exceeds limit ({}); skipping sync for {}",
-                payload.length(), YggPackets.MAX_SKINS_CHARS, player.getGameProfile().getName());
+                "Skin catalog sync payload ({} chars) is over the 1 MiB packet limit; skipping sync for {}",
+                payload.length(), player.getGameProfile().getName());
             return;
         }
         ServerPlayNetworking.send(player, new YggPackets.Skins(payload));
@@ -1015,10 +1040,10 @@ public final class ClassManager {
         Integer last = LAST_SYNC.get(player.getUUID());
         int hash = snapshot.hashCode();
         if ((last == null || last != hash) && canTalk(player, YggPackets.Sync.TYPE)) {
-            if (snapshot.length() > YggPackets.MAX_SYNC_CHARS) {
+            if (snapshot.length() > YggPackets.MAX_SYNC_CHARS || !YggPackets.fits(snapshot)) {
                 YggdrasilOrigins.LOGGER.error(
-                    "Origin sync payload ({} chars) exceeds limit ({}); skipping sync for {}",
-                    snapshot.length(), YggPackets.MAX_SYNC_CHARS, player.getGameProfile().getName());
+                    "Origin sync payload ({} chars) is over the 1 MiB packet limit; skipping sync for {}",
+                    snapshot.length(), player.getGameProfile().getName());
             } else {
                 LAST_SYNC.put(player.getUUID(), hash);
                 ServerPlayNetworking.send(player, new YggPackets.Sync(snapshot));

@@ -90,6 +90,8 @@ public final class HudSync {
         // have no connection at all - canSend throws an NPE on those
         if (player.connection == null) return;
         if (!ServerPlayNetworking.canSend(player, YggPackets.Hud.TYPE)) return;
+        // over the limit the encoder throws and the player is disconnected: skip it instead
+        if (json.length() > YggPackets.MAX_HUD_CHARS) return;
         ServerPlayNetworking.send(player, new YggPackets.Hud(json));
     }
 }

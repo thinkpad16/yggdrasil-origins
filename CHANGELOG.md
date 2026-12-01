@@ -213,6 +213,20 @@ Work since 1.0.0. Minecraft 1.21.1, Fabric.
 
 ### Fixes
 
+- **Powers, looks and body parts survive death.** Fabric copies a player's saved origin onto the
+  new body in its own respawn listener, and ours could run first: the new body had no origin yet,
+  so every power was taken away until the next relog, the client was sent an empty origin, other
+  players saw the body parts vanish, and the picker flashed open for a moment. Our respawn
+  handling now runs strictly after the copy.
+- **A picker open at death or on a change of dimension ends cleanly.** Nothing picked in it is
+  kept, the Orb stays, the player is told so once, and the half-made choice never shows up
+  outside the picker (wardrobe, nameplate, My Origin): the client only ever sees an unfinished
+  selection while its picker is open. A selection is no longer dropped while its picker stays
+  open, however long the player reads.
+- **No packet can disconnect a player any more.** The origin snapshot and the skin catalog are
+  checked against the real 1 MiB packet limit (not a character count that a multi-byte name could
+  slip past), an oversized visuals or status packet is skipped with an error in the log instead of
+  throwing while it is encoded, and the ids a client sends for a pick are capped at 512 characters.
 - **The origin changes only at the end of the picker, and Esc changes nothing.** Every click in
   the picker used to be written onto the player at once: picking an origin and pressing Esc on the
   path step kept the new origin, and the Orb of Origins was spent the moment it was used. The

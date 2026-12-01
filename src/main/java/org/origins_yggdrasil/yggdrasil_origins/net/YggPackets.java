@@ -18,6 +18,29 @@ public final class YggPackets {
 
     public static final int MAX_SYNC_CHARS = 2_000_000;
     public static final int MAX_SKINS_CHARS = 2_000_000;
+    /**
+     * Longest layer / class id (or picker token) a packet may carry. Real ids are a few dozen
+     * characters; the vanilla default of 32767 let a client send kilobytes per click to parse.
+     */
+    public static final int MAX_ID_CHARS = 512;
+    /**
+     * Bytes a server-to-client payload may take: vanilla drops the connection on anything over
+     * 1 MiB, so a bigger snapshot or skin catalog would kick the player it was meant for. A
+     * little room is left for the packet's own header.
+     */
+    public static final int MAX_PAYLOAD_BYTES = 1_040_000;
+    /** Longest visuals packet; a longer string would throw while encoding and drop the connection. */
+    public static final int MAX_VISUALS_CHARS = 256_000;
+    /** Longest status (HUD) packet, for the same reason. */
+    public static final int MAX_HUD_CHARS = 64_000;
+
+    /** Whether {@code json} fits in one server-to-client payload. */
+    public static boolean fits(String json) {
+        if (json == null) return true;
+        // a char is at most 3 bytes in UTF-8: the exact count is only needed near the limit
+        if ((long) json.length() * 3L <= MAX_PAYLOAD_BYTES) return true;
+        return json.getBytes(java.nio.charset.StandardCharsets.UTF_8).length <= MAX_PAYLOAD_BYTES;
+    }
 
     /** Server -> client: registry snapshot (classes, layers) plus the player choice, as JSON. */
     public record Sync(String json) implements CustomPacketPayload {
@@ -50,7 +73,7 @@ public final class YggPackets {
 
         public static final Type<Visuals> TYPE = new Type<>(id("visuals"));
         public static final StreamCodec<FriendlyByteBuf, Visuals> CODEC = StreamCodec.composite(
-            ByteBufCodecs.stringUtf8(256_000), Visuals::json, Visuals::new);
+            ByteBufCodecs.stringUtf8(MAX_VISUALS_CHARS), Visuals::json, Visuals::new);
 
         @Override
         public Type<? extends CustomPacketPayload> type() {
@@ -63,7 +86,7 @@ public final class YggPackets {
 
         public static final Type<Hud> TYPE = new Type<>(id("hud"));
         public static final StreamCodec<FriendlyByteBuf, Hud> CODEC = StreamCodec.composite(
-            ByteBufCodecs.stringUtf8(64_000), Hud::json, Hud::new);
+            ByteBufCodecs.stringUtf8(MAX_HUD_CHARS), Hud::json, Hud::new);
 
         @Override
         public Type<? extends CustomPacketPayload> type() {
@@ -76,7 +99,7 @@ public final class YggPackets {
 
         public static final Type<Open> TYPE = new Type<>(id("open"));
         public static final StreamCodec<FriendlyByteBuf, Open> CODEC = StreamCodec.composite(
-            ByteBufCodecs.STRING_UTF8, Open::layer, Open::new);
+            ByteBufCodecs.stringUtf8(MAX_ID_CHARS), Open::layer, Open::new);
 
         @Override
         public Type<? extends CustomPacketPayload> type() {
@@ -89,7 +112,7 @@ public final class YggPackets {
 
         public static final Type<Back> TYPE = new Type<>(id("back"));
         public static final StreamCodec<FriendlyByteBuf, Back> CODEC = StreamCodec.composite(
-            ByteBufCodecs.STRING_UTF8, Back::layer, Back::new);
+            ByteBufCodecs.stringUtf8(MAX_ID_CHARS), Back::layer, Back::new);
 
         @Override
         public Type<? extends CustomPacketPayload> type() {
@@ -140,8 +163,8 @@ public final class YggPackets {
 
         public static final Type<Choose> TYPE = new Type<>(id("choose"));
         public static final StreamCodec<FriendlyByteBuf, Choose> CODEC = StreamCodec.composite(
-            ByteBufCodecs.STRING_UTF8, Choose::layer,
-            ByteBufCodecs.STRING_UTF8, Choose::clazz,
+            ByteBufCodecs.stringUtf8(MAX_ID_CHARS), Choose::layer,
+            ByteBufCodecs.stringUtf8(MAX_ID_CHARS), Choose::clazz,
             Choose::new);
 
         @Override

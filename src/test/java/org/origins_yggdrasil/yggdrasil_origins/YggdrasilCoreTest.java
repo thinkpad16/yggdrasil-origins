@@ -53,6 +53,17 @@ class YggdrasilCoreTest {
     }
 
     @Test
+    void bundledSkinCatalogFitsInOnePacket() {
+        String syncJson = SkinCatalog.toSyncJson();
+        int bytes = syncJson.getBytes(java.nio.charset.StandardCharsets.UTF_8).length;
+        // vanilla drops the connection on a payload over 1 MiB: keep well clear of it, so a
+        // server's own datapack skins still have room
+        assertTrue(bytes < org.origins_yggdrasil.yggdrasil_origins.net.YggPackets.MAX_PAYLOAD_BYTES / 2,
+            "Skin catalog sync is " + bytes + " bytes");
+        assertTrue(org.origins_yggdrasil.yggdrasil_origins.net.YggPackets.fits(syncJson));
+    }
+
+    @Test
     void pieceByPieceUnlocksPromoteAutomaticallyToFullSet() {
         SkinCatalog.Entry multiSlot = SkinCatalog.all().stream()
             .filter(e -> e.slotCount() >= 3 && !e.isWholeSetOnly())
