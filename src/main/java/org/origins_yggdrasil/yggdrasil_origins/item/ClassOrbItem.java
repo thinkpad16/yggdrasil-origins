@@ -3,8 +3,6 @@ package org.origins_yggdrasil.yggdrasil_origins.item;
 import net.minecraft.advancements.CriteriaTriggers;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
 import net.minecraft.stats.Stats;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResultHolder;
@@ -18,7 +16,7 @@ import org.origins_yggdrasil.yggdrasil_origins.clazz.ClassManager;
 
 import java.util.List;
 
-/** Orb of origins: clears the choice and opens the picker again (the Origins orb equivalent). */
+/** Orb of origins: opens the picker to choose again; it is used up only when a change is confirmed. */
 public class ClassOrbItem extends Item {
 
     public ClassOrbItem(Properties properties) {
@@ -58,15 +56,11 @@ public class ClassOrbItem extends Item {
             return InteractionResultHolder.sidedSuccess(stack, false);
         }
 
-        level.playSound(null, player.blockPosition(), SoundEvents.ENDER_EYE_DEATH, SoundSource.PLAYERS, 0.8F, 1.2F);
-        // Return a separate shrunk copy so the original stack argument stays non-empty (not AIR)
-        // for any server-side post-use hooks inspecting ServerPlayerGameMode#useItem on return.
-        ItemStack remaining = player.hasInfiniteMaterials()
-            ? stack
-            : (stack.getCount() <= 1 ? ItemStack.EMPTY : stack.copyWithCount(stack.getCount() - 1));
-        ClassManager.clearAndOpen(serverPlayer);
-
-        return InteractionResultHolder.sidedSuccess(remaining, false);
+        // The Orb is not spent here: the picker opens on a selection that takes it only when the
+        // last choice is confirmed and the origin really changes. Esc on any step keeps both the
+        // old origin and the Orb.
+        ClassManager.beginOrbChange(serverPlayer);
+        return InteractionResultHolder.sidedSuccess(stack, false);
     }
 
     @Override

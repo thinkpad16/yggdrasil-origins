@@ -13,6 +13,23 @@ import org.origins_yggdrasil.yggdrasil_origins.net.YggPackets;
 
 public class YggdrasilOriginsClient implements ClientModInitializer {
 
+    /**
+     * Runs a packet's work right now, in packet order.
+     * <p>
+     * Fabric already calls play payload handlers on the client thread, from inside the task that
+     * handles the packet; {@code client.execute} there does not run the work but queues it behind
+     * every packet that already arrived. The server sends the new choices and then opens the next
+     * picker - deferred, the picker was built before the choices landed and listed the paths of
+     * the origin the player was leaving.
+     */
+    private static void onMain(net.minecraft.client.Minecraft client, Runnable work) {
+        if (client.isSameThread()) {
+            work.run();
+        } else {
+            client.execute(work);
+        }
+    }
+
     @Override
     public void onInitializeClient() {
 
@@ -39,7 +56,7 @@ public class YggdrasilOriginsClient implements ClientModInitializer {
                 CustomiseScreen.fromMenu(menu, inv, title, ClientMenuState.consumeCustomiseOnboarding()));
 
         ClientPlayNetworking.registerGlobalReceiver(YggPackets.Skins.TYPE, (payload, context) ->
-            context.client().execute(() -> {
+            onMain(context.client(), () -> {
                 org.origins_yggdrasil.yggdrasil_origins.visual.SkinCatalog.acceptSyncedCatalog(payload.json());
                 if (context.client().screen instanceof CustomiseScreen custom) {
                     custom.synced();
@@ -47,7 +64,7 @@ public class YggdrasilOriginsClient implements ClientModInitializer {
             }));
 
         ClientPlayNetworking.registerGlobalReceiver(YggPackets.Sync.TYPE, (payload, context) ->
-            context.client().execute(() -> {
+            onMain(context.client(), () -> {
                 ClientClasses.accept(payload.json());
                 // a picker waiting on its own choice learns here whether anything is left
                 if (context.client().screen instanceof ClassSelectScreen picker) picker.synced();
@@ -58,14 +75,14 @@ public class YggdrasilOriginsClient implements ClientModInitializer {
 
         // Hint packet preceding ClientboundOpenScreenPacket for custom 3rd+ datapack layers.
         ClientPlayNetworking.registerGlobalReceiver(YggPackets.Open.TYPE, (payload, context) ->
-            context.client().execute(() -> {
+            onMain(context.client(), () -> {
                 ResourceLocation layerId = ResourceLocation.tryParse(payload.layer());
                 if (layerId != null) ClientMenuState.setPendingLayer(layerId);
             }));
 
         // the status packet now only feeds the ACTIVE badges in My Origin: no bars are drawn in the world
         ClientPlayNetworking.registerGlobalReceiver(YggPackets.Hud.TYPE, (payload, context) ->
-            context.client().execute(() -> ClientHud.accept(payload.json())));
+            onMain(context.client(), () -> ClientHud.accept(payload.json())));
 
         net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents.DISCONNECT.register(
             (handler, client) -> {
@@ -80,10 +97,10 @@ public class YggdrasilOriginsClient implements ClientModInitializer {
 
         // Hint packet preceding ClientboundOpenScreenPacket for yggdrasil_origins:customise.
         ClientPlayNetworking.registerGlobalReceiver(YggPackets.Customise.TYPE, (payload, context) ->
-            context.client().execute(() -> ClientMenuState.setPendingCustomiseOnboarding(!payload.forced())));
+            onMain(context.client(), () -> ClientMenuState.setPendingCustomiseOnboarding(!payload.forced())));
 
         ClientPlayNetworking.registerGlobalReceiver(YggPackets.Visuals.TYPE, (payload, context) ->
-            context.client().execute(() -> {
+            onMain(context.client(), () -> {
                 ClientVisuals.accept(payload.json());
                 if (context.client().screen instanceof CustomiseScreen custom) {
                     custom.synced();

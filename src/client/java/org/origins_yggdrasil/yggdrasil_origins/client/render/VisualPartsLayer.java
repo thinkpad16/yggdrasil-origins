@@ -15,7 +15,6 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ArmorItem;
-import org.origins_yggdrasil.yggdrasil_origins.client.ClientClasses;
 import org.origins_yggdrasil.yggdrasil_origins.client.ClientVisuals;
 import org.origins_yggdrasil.yggdrasil_origins.visual.CosmeticSlot;
 import org.origins_yggdrasil.yggdrasil_origins.visual.SkinCatalog;
@@ -90,9 +89,9 @@ public class VisualPartsLayer extends RenderLayer<AbstractClientPlayer, PlayerMo
         var style = ClientVisuals.styleOf(player.getUUID());
         boolean allowCustom = !ClientVisuals.hasLocalPreview()
             && org.origins_yggdrasil.yggdrasil_origins.power.ClientFlags.skinsEnabled;
-        // In-world local-player guard: never render a custom skin from a different origin even during a packet race
-        String requiredOrigin = (!previewing && viewer != null && player.getUUID().equals(viewer.getUUID()))
-            ? ClientClasses.currentOriginPath() : null;
+        // In-world guard for every player: a skin is drawn only on the origin it belongs to, as
+        // the server last reported it - never one origin's skin on another origin's body
+        String requiredOrigin = previewing ? null : ClientVisuals.originPathOf(player.getUUID());
         CustomVisualModels.CustomPart headCustom     = resolveSlotPart(allowCustom, style.headSkin(),     CosmeticSlot.HEAD,      requiredOrigin);
         CustomVisualModels.CustomPart torsoCustom    = resolveSlotPart(allowCustom, style.torsoSkin(),    CosmeticSlot.TORSO,     requiredOrigin);
         CustomVisualModels.CustomPart backCustom     = resolveSlotPart(allowCustom, style.backSkin(),     CosmeticSlot.BACK,      requiredOrigin);

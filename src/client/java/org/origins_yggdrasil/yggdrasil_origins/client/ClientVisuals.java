@@ -88,6 +88,17 @@ public final class ClientVisuals {
         return player == null ? null : ORIGINS.get(player);
     }
 
+    /**
+     * The origin path ({@code "angel"}) the server says this player has, or {@code ""} when it is
+     * not known. A skin is drawn on a player only when it belongs to this origin, whatever style
+     * reached the client: a style that outlived an origin change (or arrived out of order) must
+     * never put one origin's skin on another origin's body.
+     */
+    public static String originPathOf(UUID player) {
+        net.minecraft.resources.ResourceLocation origin = originOf(player);
+        return origin == null ? "" : origin.getPath();
+    }
+
     public static void accept(String json) {
         try {
             JsonObject root = GSON.fromJson(json, JsonObject.class);

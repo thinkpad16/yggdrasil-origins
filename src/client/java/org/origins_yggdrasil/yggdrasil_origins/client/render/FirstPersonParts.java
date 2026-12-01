@@ -11,7 +11,6 @@ import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.HumanoidArm;
 import net.minecraft.world.item.ArmorItem;
-import org.origins_yggdrasil.yggdrasil_origins.client.ClientClasses;
 import org.origins_yggdrasil.yggdrasil_origins.client.ClientVisuals;
 import org.origins_yggdrasil.yggdrasil_origins.visual.CosmeticSlot;
 import org.origins_yggdrasil.yggdrasil_origins.visual.SkinCatalog;
@@ -55,7 +54,7 @@ public final class FirstPersonParts {
         boolean left = side == HumanoidArm.LEFT;
         CosmeticSlot armSlot = left ? CosmeticSlot.LEFT_ARM : CosmeticSlot.RIGHT_ARM;
         String armSkinId = style.slotSkin(armSlot);
-        String curOrigin = ClientClasses.currentOriginPath();
+        String curOrigin = ClientVisuals.originPathOf(player.getUUID());
         boolean originMatches = !curOrigin.isEmpty() && !armSkinId.isEmpty()
             && SkinCatalog.byId(armSkinId).map(e -> e.origin().equals(curOrigin)).orElse(false);
         CustomVisualModels.CustomPart armSkin = (org.origins_yggdrasil.yggdrasil_origins.power.ClientFlags.skinsEnabled

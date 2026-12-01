@@ -113,36 +113,124 @@ public final class ClassManager {
     }
 
     /**
-     * Until when (wall-clock ms) a player may change a choice they already made through the picker.
+     * A selection in progress: what the player has picked so far in the open picker.
      * <p>
-     * Opened by the selection flows the server starts itself - a required choice still missing,
-     * the Orb of Origins, {@code /ygg clear}, an admin's or an addon's {@code /ygg gui} - and pushed
-     * forward by every step of that flow, so Back and the Customise breadcrumbs keep working.
-     * Without it the picker packet alone was enough to swap origins at any moment, and on a server
-     * {@code /ygg gui} did everything the Orb does, for free.
+     * Nothing a player clicks in the picker touches their real origin. Origin, path and any further
+     * layer are collected here and written in one go when the last choice is confirmed
+     * ({@link #commitDraft}); closing the picker anywhere before that (Esc, the X, death, another
+     * screen, leaving the game) throws the draft away and the player keeps exactly what they had.
+     * A draft started by the Orb of Origins also carries the price: the Orb is taken only when the
+     * change is actually written.
      */
-    private static final Map<java.util.UUID, Long> REPICK_UNTIL = new java.util.concurrent.ConcurrentHashMap<>();
-    /** How long an open flow survives without a single step: long enough to read every card. */
-    private static final long REPICK_WINDOW_MS = 15L * 60L * 1000L;
+    static final class Draft {
+        final Map<String, String> choices;
+        final boolean orb;
+        long touchedAt;
 
-    private static void openRepickWindow(ServerPlayer player) {
-        REPICK_UNTIL.put(player.getUUID(), System.currentTimeMillis() + REPICK_WINDOW_MS);
+        Draft(Map<String, String> choices, boolean orb) {
+            this.choices = new LinkedHashMap<>(choices);
+            this.orb = orb;
+            this.touchedAt = System.currentTimeMillis();
+        }
     }
 
-    private static boolean repickWindowOpen(ServerPlayer player) {
-        Long until = REPICK_UNTIL.get(player.getUUID());
-        return until != null && System.currentTimeMillis() < until;
+    private static final Map<java.util.UUID, Draft> DRAFTS = new java.util.concurrent.ConcurrentHashMap<>();
+    /** A draft nobody touched for this long is stale (the picker is long gone): long enough to read every card. */
+    private static final long DRAFT_TTL_MS = 30L * 60L * 1000L;
+    /**
+     * Players looking at the onboarding wardrobe right after a choice was written: its Back button and
+     * breadcrumbs may return to the picker without another Orb, since it is still the same selection.
+     */
+    private static final java.util.Set<java.util.UUID> ONBOARDING_LOOK =
+        java.util.concurrent.ConcurrentHashMap.newKeySet();
+    /** Set while the server itself replaces one of our menus with the next one, so that is not read as Esc. */
+    private static final java.util.Set<java.util.UUID> SWITCHING_MENU =
+        java.util.concurrent.ConcurrentHashMap.newKeySet();
+
+    private static Optional<Draft> draft(ServerPlayer player) {
+        Draft draft = DRAFTS.get(player.getUUID());
+        if (draft == null) return Optional.empty();
+        if (System.currentTimeMillis() - draft.touchedAt > DRAFT_TTL_MS) {
+            DRAFTS.remove(player.getUUID(), draft);
+            return Optional.empty();
+        }
+        return Optional.of(draft);
+    }
+
+    /** Whether the player is in the middle of a selection that has not been written yet. */
+    public static boolean hasDraft(ServerPlayer player) {
+        return draft(player).isPresent();
+    }
+
+    /** The choices the picker should show: the draft while one is open, the real ones otherwise. */
+    private static Map<String, String> shownChoices(ServerPlayer player) {
+        return draft(player).<Map<String, String>>map(draft -> new LinkedHashMap<>(draft.choices)).orElseGet(() -> chosen(player));
+    }
+
+    /** Starts a fresh selection from what the player has now. */
+    private static Draft beginDraft(ServerPlayer player, boolean orb) {
+        Draft draft = new Draft(chosen(player), orb);
+        DRAFTS.put(player.getUUID(), draft);
+        return draft;
+    }
+
+    /** Throws the selection away; the client is sent the real choices again. */
+    public static void cancelDraft(ServerPlayer player) {
+        Draft dropped = DRAFTS.remove(player.getUUID());
+        ONBOARDING_LOOK.remove(player.getUUID());
+        if (dropped == null) return;
+        YggdrasilOrigins.LOGGER.debug("{}: selection closed before the end - nothing changed",
+            player.getGameProfile().getName());
+        syncNow(player);
     }
 
     /**
-     * Whether this player may change an origin or path they already chose, right now: inside a
-     * selection flow the server opened, as an admin, or where {@code free_origin_change} allows it.
-     * A choice that is still missing never needs this.
+     * Something outside the picker changed the player's choices (an admin, an addon, a reload):
+     * a draft built on the old ones must not be written over them later, and a picker still
+     * showing it is closed.
+     */
+    private static void abortDraft(ServerPlayer player) {
+        ONBOARDING_LOOK.remove(player.getUUID());
+        if (DRAFTS.remove(player.getUUID()) == null) return;
+        if (player.containerMenu instanceof org.origins_yggdrasil.yggdrasil_origins.menu.YggMenu menu
+                && YggMenus.isLayerMenu(menu.menuId())) {
+            player.closeContainer();
+        }
+    }
+
+    /**
+     * Called by {@link org.origins_yggdrasil.yggdrasil_origins.menu.YggMenu#removed} on the server.
+     * A picker that closes for any reason other than the server opening the next step was left
+     * before the end, so the selection is dropped; leaving the onboarding wardrobe ends the flow.
+     */
+    public static void onMenuClosed(ServerPlayer player, ResourceLocation menuId) {
+        if (SWITCHING_MENU.contains(player.getUUID())) return;
+        if (YggMenus.isLayerMenu(menuId)) {
+            cancelDraft(player);
+        } else if (YggMenus.CUSTOMISE_ID.equals(menuId)) {
+            ONBOARDING_LOOK.remove(player.getUUID());
+        }
+    }
+
+    /** Opens one of our menus in place of the current one without the swap counting as closing it. */
+    private static void switchMenu(ServerPlayer player, net.minecraft.world.MenuProvider provider) {
+        java.util.UUID uuid = player.getUUID();
+        SWITCHING_MENU.add(uuid);
+        try {
+            player.openMenu(provider);
+        } finally {
+            SWITCHING_MENU.remove(uuid);
+        }
+    }
+
+    /**
+     * Whether this player may change an origin or path they already chose without an Orb of Origins:
+     * as an admin, or where {@code free_origin_change} allows it. A choice that is still missing
+     * never needs this.
      */
     public static boolean mayChangeChoice(ServerPlayer player) {
         var cfg = YggdrasilOrigins.config();
-        return repickWindowOpen(player)
-            || cfg.freeOriginChangeActive(player.getServer())
+        return cfg.freeOriginChangeActive(player.getServer())
             || player.hasPermissions(cfg.adminPermissionLevel);
     }
 
@@ -155,6 +243,15 @@ public final class ClassManager {
             .withStyle(net.minecraft.ChatFormatting.RED), false);
         // the client already shows the new pick as chosen; a fresh snapshot puts the real one back
         syncNow(player);
+        closePicker(player);
+    }
+
+    /** Closes a picker the server will not continue (refused, vetoed or unpaid). */
+    private static void closePicker(ServerPlayer player) {
+        if (player.containerMenu instanceof org.origins_yggdrasil.yggdrasil_origins.menu.YggMenu menu
+                && YggMenus.isLayerMenu(menu.menuId())) {
+            player.closeContainer();
+        }
     }
 
     public static void registerServer() {
@@ -175,8 +272,16 @@ public final class ClassManager {
                 String raw = payload.layer();
                 if (raw == null || raw.isBlank()) return;
                 if (tooOften(player, "back:" + raw, 120L)) return;
-                // stepping around an open flow keeps it open; it never opens one
-                if (repickWindowOpen(player)) openRepickWindow(player);
+                // stepping around works inside a selection; from the onboarding wardrobe it
+                // reopens the one that was just written, without asking for another Orb
+                Optional<Draft> open = draft(player);
+                if (open.isEmpty()) {
+                    boolean fromWardrobe = CUSTOMISE_BACK_TOKEN.equals(raw) || raw.startsWith(OPEN_LAYER_PREFIX);
+                    if (!fromWardrobe || !ONBOARDING_LOOK.remove(player.getUUID())) return;
+                    beginDraft(player, false);
+                } else {
+                    open.get().touchedAt = System.currentTimeMillis();
+                }
                 if (CUSTOMISE_BACK_TOKEN.equals(raw)) {
                     backFromCustomise(player);
                     return;
@@ -203,9 +308,6 @@ public final class ClassManager {
                     var style = org.origins_yggdrasil.yggdrasil_origins.visual.VisualStyle
                         .fromJson(json.isJsonObject() ? json.getAsJsonObject() : null);
                     org.origins_yggdrasil.yggdrasil_origins.visual.StyleManager.write(player, style);
-                    // the look is saved, so the selection flow is over: changing the origin again
-                    // takes an Orb (a choice still missing keeps the flow open)
-                    if (pending(player).isEmpty()) REPICK_UNTIL.remove(player.getUUID());
                 } catch (Exception broken) {
                     // a client may send anything; a bad look is simply not applied
                     YggdrasilOrigins.LOGGER.debug("{}: unreadable style packet",
@@ -357,30 +459,10 @@ public final class ClassManager {
             return false;
         }
 
+        // a choice made from outside the picker wins over a selection still open in it
+        abortDraft(player);
         String prevOrigin = chosen.get(ORIGIN_LAYER);
-        chosen.put(layerId.toString(), classId.toString());
-        // A choice in an earlier layer can invalidate a later one - clear those.
-        for (ClassRegistry.Layer other : ClassRegistry.INSTANCE.layers()) {
-            String current = chosen.get(other.id().toString());
-            if (current == null || other.id().equals(layerId)) continue;
-            ResourceLocation currentId = ResourceLocation.tryParse(current);
-            List<ClassRegistry.Def> options = ClassRegistry.INSTANCE.available(other, chosen);
-            boolean stillAllowed = currentId != null
-                && options.stream().anyMatch(def -> def.id().equals(currentId));
-            if (!stillAllowed) {
-                chosen.remove(other.id().toString());
-                continue;
-            }
-            // The default ("no path") stays valid for every class, so it used to survive a class
-            // change and the player was never asked about paths again - they were stuck without
-            // one. If a later layer holds nothing but its default and the new class actually
-            // offers something, drop it so the picker asks once more.
-            boolean holdsDefault = currentId != null
-                && other.defaultId().map(id -> id.equals(currentId)).orElse(false);
-            if (holdsDefault && other.order() > layer.get().order() && options.size() > 1) {
-                chosen.remove(other.id().toString());
-            }
-        }
+        putChoice(chosen, layer.get(), classId);
 
         boolean switchedOrigin = !java.util.Objects.equals(prevOrigin, chosen.get(ORIGIN_LAYER));
         player.setAttached(CHOSEN, Map.copyOf(chosen));
@@ -397,91 +479,14 @@ public final class ClassManager {
     }
 
     /**
-     * Handles a player clicking Confirm in the picker GUI.
-     * Unlike the old early-return guard, re-confirming the exact same origin or path (e.g. after
-     * running {@code /ygg gui} or stepping back from Customisation) still advances cleanly to the
-     * next layer or to Step 3 onboarding Customisation.
+     * Writes {@code classId} into {@code chosen} for {@code layer} and drops what it invalidates.
+     * <p>
+     * A choice in an earlier layer can make a later one impossible - those are cleared. The default
+     * ("no path") stays valid for every class, so it used to survive a class change and the player
+     * was never asked about paths again; if a later layer holds nothing but its default and the new
+     * class actually offers something, it is dropped too so the picker asks once more.
      */
-    private static void chooseFromGui(ServerPlayer player, ResourceLocation layerId, ResourceLocation classId) {
-        Optional<ClassRegistry.Layer> layerOpt = ClassRegistry.INSTANCE.layer(layerId);
-        if (layerOpt.isEmpty()) return;
-        ClassRegistry.Layer layer = layerOpt.get();
-
-        Map<String, String> current = chosen(player);
-        String held = current.get(layerId.toString());
-        boolean unchanged = classId.toString().equals(held);
-        if (!unchanged) {
-            // a choice already made is re-made only inside a flow the server opened, by an admin,
-            // or where free_origin_change allows it - a packet alone is not enough
-            if (held != null && !mayChangeChoice(player)) {
-                refuseChange(player, layerId, held);
-                return;
-            }
-            if (!applyChoiceWithoutPrompt(player, layer, classId)) return;
-        } else {
-            boolean allowed = ClassRegistry.INSTANCE.available(layer, current).stream()
-                .anyMatch(def -> def.id().equals(classId));
-            if (!allowed) return;
-        }
-        // the first answer to a required question opens the flow (an unanswered required layer is
-        // onboarding by definition); every later step keeps an open one going
-        if ((held == null && layer.required()) || repickWindowOpen(player)) openRepickWindow(player);
-
-        // Advance to the next required layer after layerId, auto-skipping trivial 1-option defaults.
-        List<ClassRegistry.Layer> layers = ClassRegistry.INSTANCE.layers();
-        int curIdx = -1;
-        for (int i = 0; i < layers.size(); i++) {
-            if (layers.get(i).id().equals(layerId)) {
-                curIdx = i;
-                break;
-            }
-        }
-        for (int i = curIdx + 1; i < layers.size(); i++) {
-            ClassRegistry.Layer next = layers.get(i);
-            if (!next.required()) continue;
-            List<ClassRegistry.Def> options = ClassRegistry.INSTANCE.available(next, chosen(player));
-            if (options.isEmpty()) continue;
-            if (options.size() == 1 && next.defaultId().isPresent()
-                    && options.get(0).id().equals(next.defaultId().get())) {
-                applyChoiceWithoutPrompt(player, next, options.get(0).id());
-                continue;
-            }
-            syncNow(player);
-            openLayerMenu(player, next);
-            return;
-        }
-
-        // All required layers settled: hand off to Step 3 onboarding Customisation (with Back button),
-        // or close the selection flow cleanly if the wardrobe is disabled in config.
-        if (org.origins_yggdrasil.yggdrasil_origins.visual.VisualStyle.EDITABLE
-                && YggdrasilOrigins.config().enableWardrobe) {
-            promptCustomise(player, false);
-        } else {
-            if (pending(player).isEmpty()) REPICK_UNTIL.remove(player.getUUID());
-            syncNow(player);
-        }
-    }
-
-    /** Writes a validated choice without auto-prompting the next layer (used by {@link #chooseFromGui}). */
-    private static boolean applyChoiceWithoutPrompt(ServerPlayer player, ClassRegistry.Layer layer,
-                                                    ResourceLocation classId) {
-        Map<String, String> chosen = chosen(player);
-        boolean allowed = ClassRegistry.INSTANCE.available(layer, chosen).stream()
-            .anyMatch(def -> def.id().equals(classId));
-        if (!allowed) {
-            YggdrasilOrigins.LOGGER.warn("{} tried to pick unavailable class {} in layer {}",
-                player.getGameProfile().getName(), classId, layer.id());
-            return false;
-        }
-
-        String prevRaw = chosen.get(layer.id().toString());
-        ResourceLocation prevId = prevRaw == null ? null : ResourceLocation.tryParse(prevRaw);
-        if (!org.origins_yggdrasil.yggdrasil_origins.api.YggdrasilEvents.ORIGIN_CHANGING.invoker()
-                .allowOriginChange(player, layer.id(), classId, prevId)) {
-            return false;
-        }
-
-        String prevOrigin = chosen.get(ORIGIN_LAYER);
+    static void putChoice(Map<String, String> chosen, ClassRegistry.Layer layer, ResourceLocation classId) {
         chosen.put(layer.id().toString(), classId.toString());
         for (ClassRegistry.Layer other : ClassRegistry.INSTANCE.layers()) {
             String current = chosen.get(other.id().toString());
@@ -500,23 +505,220 @@ public final class ClassManager {
                 chosen.remove(other.id().toString());
             }
         }
+    }
 
-        boolean switchedOrigin = !java.util.Objects.equals(prevOrigin, chosen.get(ORIGIN_LAYER));
-        player.setAttached(CHOSEN, Map.copyOf(chosen));
-        org.origins_yggdrasil.yggdrasil_origins.visual.StyleManager.onOriginChanged(player, switchedOrigin);
-        apply(player);
-        syncNow(player);
-        grantGrace(player);
-        org.origins_yggdrasil.yggdrasil_origins.api.YggdrasilEvents.ORIGIN_CHANGED.invoker()
-            .onOriginChanged(player, layer.id(), classId, prevId);
-        return true;
+    /** The first required layer without a choice in {@code chosen}. */
+    static Optional<ClassRegistry.Layer> pendingIn(Map<String, String> chosen) {
+        for (ClassRegistry.Layer layer : ClassRegistry.INSTANCE.layers()) {
+            if (!layer.required()) continue;
+            if (chosen.containsKey(layer.id().toString())) continue;
+            if (ClassRegistry.INSTANCE.available(layer, chosen).isEmpty()) continue;
+            return Optional.of(layer);
+        }
+        return Optional.empty();
+    }
+
+    /**
+     * Handles a player clicking Confirm in the picker GUI.
+     * <p>
+     * The pick goes into the player's {@link Draft}, never straight onto the player: the next layer
+     * is opened from the draft (so the path step lists the paths of the origin just picked), and
+     * only the last confirmation writes everything at once. Re-confirming the same origin or path
+     * (after Back or {@code /ygg gui}) still advances cleanly to the next step.
+     */
+    private static void chooseFromGui(ServerPlayer player, ResourceLocation layerId, ResourceLocation classId) {
+        Optional<ClassRegistry.Layer> layerOpt = ClassRegistry.INSTANCE.layer(layerId);
+        if (layerOpt.isEmpty()) return;
+        ClassRegistry.Layer layer = layerOpt.get();
+
+        Draft draft = draft(player).orElse(null);
+        if (draft == null) {
+            // every picker the server opens comes with a draft; without one this is a stray packet
+            // (or a picker that outlived its selection). It may still answer a missing choice or
+            // be allowed outright - a finished choice is otherwise not changed by a packet alone.
+            Map<String, String> current = chosen(player);
+            String held = current.get(layerId.toString());
+            boolean unchanged = classId.toString().equals(held);
+            if (held != null && !unchanged && !mayChangeChoice(player)) {
+                refuseChange(player, layerId, held);
+                return;
+            }
+            if (held != null && pending(player).isEmpty() && !mayChangeChoice(player)) {
+                // nothing to answer and nothing to change: just put the screen right
+                syncNow(player);
+                closePicker(player);
+                return;
+            }
+            draft = beginDraft(player, false);
+        }
+        draft.touchedAt = System.currentTimeMillis();
+
+        Map<String, String> choices = draft.choices;
+        boolean allowed = ClassRegistry.INSTANCE.available(layer, choices).stream()
+            .anyMatch(def -> def.id().equals(classId));
+        if (!allowed) {
+            YggdrasilOrigins.LOGGER.warn("{} tried to pick unavailable class {} in layer {}",
+                player.getGameProfile().getName(), classId, layerId);
+            syncNow(player);
+            return;
+        }
+        putChoice(choices, layer, classId);
+
+        // Advance to the next required layer after layerId, auto-filling trivial 1-option defaults.
+        List<ClassRegistry.Layer> layers = ClassRegistry.INSTANCE.layers();
+        int curIdx = -1;
+        for (int i = 0; i < layers.size(); i++) {
+            if (layers.get(i).id().equals(layerId)) {
+                curIdx = i;
+                break;
+            }
+        }
+        for (int i = curIdx + 1; i < layers.size(); i++) {
+            ClassRegistry.Layer next = layers.get(i);
+            if (!next.required()) continue;
+            List<ClassRegistry.Def> options = ClassRegistry.INSTANCE.available(next, choices);
+            if (options.isEmpty()) continue;
+            if (options.size() == 1 && next.defaultId().isPresent()
+                    && options.get(0).id().equals(next.defaultId().get())) {
+                putChoice(choices, next, options.get(0).id());
+                continue;
+            }
+            syncNow(player);
+            openLayerMenu(player, next);
+            return;
+        }
+        // a required layer earlier in the order can still be open (reached through the breadcrumbs)
+        Optional<ClassRegistry.Layer> missing = pendingIn(choices);
+        if (missing.isPresent()) {
+            syncNow(player);
+            openLayerMenu(player, missing.get());
+            return;
+        }
+        commitDraft(player, draft);
+    }
+
+    /**
+     * The last choice was confirmed: everything picked is written at once, the Orb (when the
+     * selection came from one) is taken, and the player goes on to the onboarding wardrobe.
+     */
+    private static void commitDraft(ServerPlayer player, Draft draft) {
+        if (!DRAFTS.remove(player.getUUID(), draft)) return;
+        String name = player.getGameProfile().getName();
+        Map<String, String> before = chosen(player);
+        Map<String, String> after = new LinkedHashMap<>(draft.choices);
+
+        // a reload may have taken a class away while the picker was open
+        for (ClassRegistry.Layer layer : ClassRegistry.INSTANCE.layers()) {
+            String picked = after.get(layer.id().toString());
+            if (picked == null) continue;
+            ResourceLocation pickedId = ResourceLocation.tryParse(picked);
+            boolean stillThere = pickedId != null && ClassRegistry.INSTANCE.available(layer, after).stream()
+                .anyMatch(def -> def.id().equals(pickedId));
+            if (!stillThere) {
+                YggdrasilOrigins.LOGGER.warn("{}: {} is no longer available in layer {} - selection dropped",
+                    name, picked, layer.id());
+                syncNow(player);
+                closePicker(player);
+                return;
+            }
+        }
+
+        List<ResourceLocation> changedLayers = new ArrayList<>();
+        for (ClassRegistry.Layer layer : ClassRegistry.INSTANCE.layers()) {
+            String key = layer.id().toString();
+            if (!java.util.Objects.equals(before.get(key), after.get(key))) changedLayers.add(layer.id());
+        }
+        // a layer the registry no longer knows still counts as a change of the map
+        boolean changed = !before.equals(after);
+
+        if (changed) {
+            for (ResourceLocation layerId : changedLayers) {
+                ResourceLocation next = parse(after.get(layerId.toString()));
+                if (next == null) continue;
+                ResourceLocation prev = parse(before.get(layerId.toString()));
+                if (!org.origins_yggdrasil.yggdrasil_origins.api.YggdrasilEvents.ORIGIN_CHANGING.invoker()
+                        .allowOriginChange(player, layerId, next, prev)) {
+                    YggdrasilOrigins.LOGGER.info("{}: change of {} to {} vetoed by an addon", name, layerId, next);
+                    syncNow(player);
+                    closePicker(player);
+                    return;
+                }
+            }
+            if (draft.orb && !takeOrb(player)) {
+                YggdrasilOrigins.LOGGER.info("{}: no Orb of Origins left to pay for the change - nothing changed", name);
+                player.displayClientMessage(net.minecraft.network.chat.Component.translatable(
+                        "message.yggdrasil_origins.class_orb.missing")
+                    .withStyle(net.minecraft.ChatFormatting.RED), false);
+                syncNow(player);
+                closePicker(player);
+                return;
+            }
+
+            boolean switchedOrigin = !java.util.Objects.equals(before.get(ORIGIN_LAYER), after.get(ORIGIN_LAYER));
+            player.setAttached(CHOSEN, Map.copyOf(after));
+            org.origins_yggdrasil.yggdrasil_origins.visual.StyleManager.onOriginChanged(player, switchedOrigin);
+            apply(player);
+            syncNow(player);
+            grantGrace(player);
+            if (draft.orb) {
+                player.level().playSound(null, player.blockPosition(),
+                    net.minecraft.sounds.SoundEvents.ENDER_EYE_DEATH,
+                    net.minecraft.sounds.SoundSource.PLAYERS, 0.8F, 1.2F);
+            }
+            for (ResourceLocation layerId : changedLayers) {
+                ResourceLocation next = parse(after.get(layerId.toString()));
+                if (next == null) continue;
+                org.origins_yggdrasil.yggdrasil_origins.api.YggdrasilEvents.ORIGIN_CHANGED.invoker()
+                    .onOriginChanged(player, layerId, next, parse(before.get(layerId.toString())));
+            }
+            YggdrasilOrigins.LOGGER.info("{} changed origin{}: {} -> {}", name,
+                draft.orb ? " with an Orb of Origins" : "", before, after);
+        } else {
+            // the same origin and path again: nothing to write and nothing to pay
+            syncNow(player);
+        }
+
+        // All required layers settled: hand off to Step 3 onboarding Customisation (with Back button);
+        // without the wardrobe the picker sees nothing left to choose and closes by itself.
+        if (org.origins_yggdrasil.yggdrasil_origins.visual.VisualStyle.EDITABLE
+                && YggdrasilOrigins.config().enableWardrobe) {
+            ONBOARDING_LOOK.add(player.getUUID());
+            promptCustomise(player, false);
+        }
+    }
+
+    private static ResourceLocation parse(String raw) {
+        return raw == null ? null : ResourceLocation.tryParse(raw);
+    }
+
+    /** Takes one Orb of Origins from the player (hands first); creative players pay nothing. */
+    private static boolean takeOrb(ServerPlayer player) {
+        if (player.hasInfiniteMaterials()) return true;
+        var orb = org.origins_yggdrasil.yggdrasil_origins.item.YggItems.CLASS_ORB;
+        for (net.minecraft.world.InteractionHand hand : net.minecraft.world.InteractionHand.values()) {
+            net.minecraft.world.item.ItemStack held = player.getItemInHand(hand);
+            if (held.is(orb)) {
+                held.shrink(1);
+                return true;
+            }
+        }
+        var inventory = player.getInventory();
+        for (int slot = 0; slot < inventory.getContainerSize(); slot++) {
+            net.minecraft.world.item.ItemStack stack = inventory.getItem(slot);
+            if (stack.is(orb)) {
+                stack.shrink(1);
+                inventory.setChanged();
+                return true;
+            }
+        }
+        return false;
     }
 
     /** Steps back from onboarding Customisation to the last layer that offers a real choice. */
     public static void backFromCustomise(ServerPlayer player) {
         List<ClassRegistry.Layer> layers = ClassRegistry.INSTANCE.layers();
         if (layers.isEmpty()) return;
-        Map<String, String> current = chosen(player);
+        Map<String, String> current = shownChoices(player);
         ClassRegistry.Layer target = layers.get(0);
         for (int i = layers.size() - 1; i >= 0; i--) {
             ClassRegistry.Layer candidate = layers.get(i);
@@ -533,7 +735,7 @@ public final class ClassManager {
     private static void reopenLayer(ServerPlayer player, ResourceLocation layerId) {
         Optional<ClassRegistry.Layer> layer = ClassRegistry.INSTANCE.layer(layerId);
         if (layer.isEmpty()) return;
-        if (ClassRegistry.INSTANCE.available(layer.get(), chosen(player)).isEmpty()) return;
+        if (ClassRegistry.INSTANCE.available(layer.get(), shownChoices(player)).isEmpty()) return;
         syncNow(player);
         openLayerMenu(player, layer.get());
     }
@@ -590,10 +792,9 @@ public final class ClassManager {
     }
 
     private static void clearChoiceData(ServerPlayer player) {
+        abortDraft(player);
         Map<String, String> previous = Map.copyOf(chosen(player));
         player.setAttached(CHOSEN, Map.of());
-        // the Orb (or an admin) gave the choice back: picking, stepping back and re-picking are fair
-        openRepickWindow(player);
         // the look belonged to the origin that was just given up: its elements do not even
         // exist on the next one, and keeping it would mean the trim screen never opens again
         org.origins_yggdrasil.yggdrasil_origins.visual.StyleManager.write(
@@ -620,6 +821,20 @@ public final class ClassManager {
     public static void clearAndOpen(ServerPlayer player) {
         clearChoiceData(player);
         openFor(player);
+    }
+
+    /**
+     * The Orb of Origins: opens the picker on a selection that costs one Orb, taken only when the
+     * last choice is confirmed and something actually changes. Closing the picker early (Esc)
+     * changes nothing and keeps the Orb.
+     */
+    public static void beginOrbChange(ServerPlayer player) {
+        if (ClassRegistry.INSTANCE.layers().isEmpty()) return;
+        beginDraft(player, true);
+        ONBOARDING_LOOK.remove(player.getUUID());
+        LAST_PACKET.remove(player.getUUID());
+        syncNow(player);
+        openLayerMenu(player, ClassRegistry.INSTANCE.layers().get(0));
     }
 
     /** Removes all of our powers and grants the ones belonging to the current choice. */
@@ -678,7 +893,9 @@ public final class ClassManager {
         LAST_SYNC.remove(uuid);
         LAST_PACKET.remove(uuid);
         WARNED.remove(uuid);
-        REPICK_UNTIL.remove(uuid);
+        DRAFTS.remove(uuid);
+        ONBOARDING_LOOK.remove(uuid);
+        SWITCHING_MENU.remove(uuid);
     }
 
     /** Clears all per-server caches on server shutdown. */
@@ -686,7 +903,9 @@ public final class ClassManager {
         LAST_SYNC.clear();
         LAST_PACKET.clear();
         WARNED.clear();
-        REPICK_UNTIL.clear();
+        DRAFTS.clear();
+        ONBOARDING_LOOK.clear();
+        SWITCHING_MENU.clear();
     }
 
     /**
@@ -761,7 +980,9 @@ public final class ClassManager {
         org.origins_yggdrasil.yggdrasil_origins.visual.Visuals.refresh(player);
         var unlocked = org.origins_yggdrasil.yggdrasil_origins.visual.StyleManager.unlockedSkins(player);
         var wholeOnly = org.origins_yggdrasil.yggdrasil_origins.visual.SkinCatalog.effectiveWholeSetOnlyIds();
-        String snapshot = ClassRegistry.INSTANCE.snapshot(chosen(player), flags, numbers, unlocked, wholeOnly);
+        // an open picker is shown the selection in progress, so the next step lists what follows
+        // from it (the paths of the origin just picked, not of the one the player still has)
+        String snapshot = ClassRegistry.INSTANCE.snapshot(shownChoices(player), flags, numbers, unlocked, wholeOnly);
         Integer last = LAST_SYNC.get(player.getUUID());
         int hash = snapshot.hashCode();
         if ((last == null || last != hash) && canTalk(player, YggPackets.Sync.TYPE)) {
@@ -797,14 +1018,7 @@ public final class ClassManager {
 
     /** The first required layer without a choice - that is where the player is sent. */
     public static Optional<ClassRegistry.Layer> pending(ServerPlayer player) {
-        Map<String, String> chosen = chosen(player);
-        for (ClassRegistry.Layer layer : ClassRegistry.INSTANCE.layers()) {
-            if (!layer.required()) continue;
-            if (chosen.containsKey(layer.id().toString())) continue;
-            if (ClassRegistry.INSTANCE.available(layer, chosen).isEmpty()) continue;
-            return Optional.of(layer);
-        }
-        return Optional.empty();
+        return pendingIn(chosen(player));
     }
 
     private static boolean canOpenMenu(ServerPlayer player) {
@@ -823,14 +1037,14 @@ public final class ClassManager {
         if (!YggMenus.ORIGIN_LAYER_ID.equals(layerId) && !YggMenus.PATH_LAYER_ID.equals(layerId)) {
             ServerPlayNetworking.send(player, new YggPackets.Open(layerId.toString()));
         }
-        player.openMenu(YggMenus.layerProvider(layerId, null));
+        switchMenu(player, YggMenus.layerProvider(layerId, null));
     }
 
     /** Opens the read-only My Origin / Encyclopedia screen ({@code yggdrasil_origins:my_origin}). */
     public static void openMyOrigin(ServerPlayer player) {
         if (!canOpenMenu(player) || !canTalk(player, YggPackets.Sync.TYPE)) return;
         sync(player);
-        player.openMenu(YggMenus.myOriginProvider());
+        switchMenu(player, YggMenus.myOriginProvider());
     }
 
     /**
@@ -846,7 +1060,7 @@ public final class ClassManager {
         org.origins_yggdrasil.yggdrasil_origins.visual.Visuals.sendSelf(player);
         // Send onboarding/standalone hint right before ClientboundOpenScreenPacket (also backed by ContainerData).
         ServerPlayNetworking.send(player, new YggPackets.Customise(forced));
-        player.openMenu(YggMenus.customiseProvider(!forced));
+        switchMenu(player, YggMenus.customiseProvider(!forced));
     }
 
     public static void promptIfNeeded(ServerPlayer player) {
@@ -856,7 +1070,8 @@ public final class ClassManager {
             if (!canOpenMenu(player) || !canTalk(player, YggPackets.Open.TYPE)) return;
             YggdrasilOrigins.LOGGER.debug("{}: layer {} has no choice - opening the screen",
                 player.getGameProfile().getName(), layer.id());
-            openRepickWindow(player);
+            beginDraft(player, false);
+            syncNow(player);
             openLayerMenu(player, layer);
         });
     }
@@ -877,7 +1092,8 @@ public final class ClassManager {
 
     /** Opens the picker and hands the player the choice: for admins, the Orb, addons and {@link #openForSelf}. */
     public static void openFor(ServerPlayer player) {
-        openRepickWindow(player);
+        beginDraft(player, false);
+        ONBOARDING_LOOK.remove(player.getUUID());
         // the screen is built from the snapshot the client holds; forgetting the last hash
         // makes sure it has a fresh one, otherwise the command can open nothing at all
         LAST_SYNC.remove(player.getUUID());

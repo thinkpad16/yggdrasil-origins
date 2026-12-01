@@ -75,6 +75,11 @@ public final class YggMenus {
         return List.of(ORIGIN_SELECT_ID, PATH_SELECT_ID, CUSTOMISE_ID, MY_ORIGIN_ID, LAYER_SELECT_ID);
     }
 
+    /** Whether a menu ID is one of the origin / path / custom-layer pickers. */
+    public static boolean isLayerMenu(ResourceLocation menuId) {
+        return ORIGIN_SELECT_ID.equals(menuId) || PATH_SELECT_ID.equals(menuId) || LAYER_SELECT_ID.equals(menuId);
+    }
+
     /** Maps a selection layer ID to its dedicated registered {@link MenuType}. */
     public static MenuType<YggMenu> menuTypeForLayer(ResourceLocation layerId) {
         if (ORIGIN_LAYER_ID.equals(layerId)) return ORIGIN_SELECT;

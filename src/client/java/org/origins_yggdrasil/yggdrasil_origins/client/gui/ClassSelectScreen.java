@@ -670,6 +670,12 @@ public class ClassSelectScreen extends YggContainerScreen {
                 awaitingLayerSync = false;
                 switchTo(info);
             });
+        } else if (mode == Mode.PICKER && !waiting && closingAt == 0L) {
+            // the options of this step depend on the earlier ones: if they changed under an open
+            // picker (a snapshot that landed after the screen was built), show the new list
+            ClientClasses.layer(layer.id())
+                .filter(info -> !info.classes().isEmpty() && !sameOptions(info, layer))
+                .ifPresent(this::switchTo);
         } else if (awaitingMyOriginSync && isReadOnly()) {
             ClientClasses.LayerInfo mine = buildMineLayer();
             if (mine != null) {
@@ -684,6 +690,14 @@ public class ClassSelectScreen extends YggContainerScreen {
                 && !wardrobeActive()) {
             beginClose();
         }
+    }
+
+    private static boolean sameOptions(ClientClasses.LayerInfo a, ClientClasses.LayerInfo b) {
+        if (a.classes().size() != b.classes().size()) return false;
+        for (int i = 0; i < a.classes().size(); i++) {
+            if (!a.classes().get(i).id().equals(b.classes().get(i).id())) return false;
+        }
+        return true;
     }
 
     private void beginClose() {

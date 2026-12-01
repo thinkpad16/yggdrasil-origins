@@ -74,6 +74,18 @@ public final class YggMenu extends AbstractContainerMenu {
         return ItemStack.EMPTY;
     }
 
+    /**
+     * On the server, a picker that closes ends the selection it belonged to: unless the server is
+     * opening the next step, nothing picked in it is kept (Esc keeps the origin the player had).
+     */
+    @Override
+    public void removed(Player player) {
+        super.removed(player);
+        if (player instanceof net.minecraft.server.level.ServerPlayer serverPlayer) {
+            org.origins_yggdrasil.yggdrasil_origins.clazz.ClassManager.onMenuClosed(serverPlayer, menuId);
+        }
+    }
+
     @Override
     public boolean stillValid(Player player) {
         return player != null && player.isAlive();

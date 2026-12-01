@@ -213,6 +213,25 @@ Work since 1.0.0. Minecraft 1.21.1, Fabric.
 
 ### Fixes
 
+- **The origin changes only at the end of the picker, and Esc changes nothing.** Every click in
+  the picker used to be written onto the player at once: picking an origin and pressing Esc on the
+  path step kept the new origin, and the Orb of Origins was spent the moment it was used. The
+  picker now collects origin and path in a selection of its own and writes them in one go when the
+  last step is confirmed; closing it anywhere before that (Esc, the X, death, another screen,
+  leaving the game) keeps exactly what the player had. Back and the breadcrumbs of the onboarding
+  wardrobe still return to the picker inside the same selection.
+- **The Orb of Origins is used up only when a change is confirmed.** Using it opens the picker;
+  the Orb is taken on the last confirmation, and only if the origin or path really changes.
+  Closing the picker, or confirming the same origin and path, keeps it. With no Orb left in the
+  inventory by then, nothing changes and the player is told why.
+- **The path step lists the paths of the origin just picked.** The client handled the new choices
+  after it had already built the next screen, so the first time through it showed the paths (and
+  the portrait parts) of the origin the player was leaving; stepping back and picking again "fixed"
+  it. Packets are now handled in the order they arrive, and an open picker refreshes its list when
+  the options under it change.
+- **A skin is drawn only on the origin it belongs to.** The in-world check that kept one origin's
+  skin off another origin's body covered only your own character; it now covers every player, by
+  the origin the server reports for them.
 - **`/ygg gui` is no longer a free Orb of Origins on servers.** Any player could run it, pick a
   different origin in the picker it opened, and keep it - a modified client did not even need the
   command. A finished choice now changes through the picker only inside a selection flow the

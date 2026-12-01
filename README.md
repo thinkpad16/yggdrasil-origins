@@ -73,7 +73,7 @@ All mixins target **vanilla Minecraft classes only**, never third-party mods.
 - **No in-world HUD:** nothing is drawn over the game screen. Which conditional powers are in force right now shows as a pulsing `ACTIVE` badge in My Origin (`I`).
 
 ### 5. Built-In Items
-- **Orb of Origins (`yggdrasil_origins:class_orb`):** Clears the player's origin/path choices and reopens the selection screen. Default recipe: 4 Gold Ingots + 1 Eye of Ender (override or disable via datapack or `enable_class_orb: false`).
+- **Orb of Origins (`yggdrasil_origins:class_orb`):** Opens the selection screen to choose origin and path again. Nothing changes until the last step is confirmed: the new choice is written then and the Orb is used up only if something actually changed. Esc at any step keeps the old origin and the Orb. Default recipe: 4 Gold Ingots + 1 Eye of Ender (override or disable via datapack or `enable_class_orb: false`).
 - **Ward Gem (`yggdrasil_origins:ward_gem`)** & **Warding Draught (`yggdrasil_origins:warding_draught`):** Carry the gem or drink the draught (8 min `yggdrasil_origins:warded` effect) to suppress racial environmental curses (sunburn, rust, Nether drying, etc.). Intentionally uncraftable by default so servers control distribution.
 
 ### 6. Dedicated Server Production Readiness & Public Java API
@@ -224,7 +224,7 @@ Created automatically on first launch with inline documentation. Every server-au
 | Key | Default | Description |
 |---|---|---|
 | `remove_vanilla_origins` | `true` | Silence the default Origins mod layer if Origins is installed (requires restart). |
-| `enable_class_orb` | `true` | Allow right-clicking `yggdrasil_origins:class_orb` to reset origin & reopen picker. |
+| `enable_class_orb` | `true` | Allow right-clicking `yggdrasil_origins:class_orb` to choose origin & path again (the Orb is used up only when a change is confirmed). |
 | `free_origin_change` | `"singleplayer"` | Where players may change an origin/path they already chose through `/ygg gui` without an Orb of Origins: `"singleplayer"` = private solo worlds only, `"always"` = everywhere, `"off"` = Orb or admin only. A missing choice can always be made, and admins can always change theirs. |
 | `enable_ward_items` | `true` | Allow drinking `yggdrasil_origins:warding_draught` for temporary curse suppression. |
 | `grace_seconds` | `30` | Temporary `warded` grace duration (`0`..`600` seconds) after choosing an origin or respawning (`0` = off). |
