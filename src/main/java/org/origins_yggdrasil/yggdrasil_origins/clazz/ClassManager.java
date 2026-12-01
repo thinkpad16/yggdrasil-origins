@@ -182,6 +182,13 @@ public final class ClassManager {
         YggdrasilOrigins.LOGGER.debug("{}: selection closed before the end - nothing changed",
             player.getGameProfile().getName());
         syncNow(player);
+        // say what the player is left with: a choice still to make, or everything as it was
+        String key = pending(player).isPresent()
+            ? "gui.yggdrasil_origins.picker.later"
+            : dropped.orb ? "message.yggdrasil_origins.change_cancelled.orb"
+            : "message.yggdrasil_origins.change_cancelled";
+        player.displayClientMessage(net.minecraft.network.chat.Component.translatable(key)
+            .withStyle(net.minecraft.ChatFormatting.GRAY), false);
     }
 
     /**
@@ -254,10 +261,26 @@ public final class ClassManager {
         }
     }
 
+    /**
+     * Runs a packet's work right now, in packet order.
+     * <p>
+     * Fabric already calls play payload handlers on the server thread, from inside the task that
+     * handles the packet; {@code server.execute} there does not run the work but queues it behind
+     * every packet already received - so a Choose sent just before Esc was handled after the
+     * picker had already been closed.
+     */
+    private static void onServerThread(net.minecraft.server.MinecraftServer server, Runnable work) {
+        if (server.isSameThread()) {
+            work.run();
+        } else {
+            server.execute(work);
+        }
+    }
+
     public static void registerServer() {
 
         ServerPlayNetworking.registerGlobalReceiver(YggPackets.Choose.TYPE, (payload, context) ->
-            context.server().execute(() -> {
+            onServerThread(context.server(), () -> {
                 ServerPlayer player = context.player();
                 ResourceLocation layerId = ResourceLocation.tryParse(payload.layer());
                 ResourceLocation classId = ResourceLocation.tryParse(payload.clazz());
@@ -267,7 +290,7 @@ public final class ClassManager {
             }));
 
         ServerPlayNetworking.registerGlobalReceiver(YggPackets.Back.TYPE, (payload, context) ->
-            context.server().execute(() -> {
+            onServerThread(context.server(), () -> {
                 ServerPlayer player = context.player();
                 String raw = payload.layer();
                 if (raw == null || raw.isBlank()) return;
@@ -297,7 +320,7 @@ public final class ClassManager {
             }));
 
         ServerPlayNetworking.registerGlobalReceiver(YggPackets.Style.TYPE, (payload, context) ->
-            context.server().execute(() -> {
+            onServerThread(context.server(), () -> {
                 ServerPlayer player = context.player();
                 // looks are not in a player's hands: a style packet is simply not read
                 if (!org.origins_yggdrasil.yggdrasil_origins.visual.VisualStyle.EDITABLE
@@ -316,7 +339,7 @@ public final class ClassManager {
             }));
 
         ServerPlayNetworking.registerGlobalReceiver(YggPackets.RequestMenu.TYPE, (payload, context) ->
-            context.server().execute(() -> {
+            onServerThread(context.server(), () -> {
                 ServerPlayer player = context.player();
                 String kind = payload.kind();
                 if (kind == null || kind.isBlank()) return;
@@ -834,7 +857,13 @@ public final class ClassManager {
         ONBOARDING_LOOK.remove(player.getUUID());
         LAST_PACKET.remove(player.getUUID());
         syncNow(player);
-        openLayerMenu(player, ClassRegistry.INSTANCE.layers().get(0));
+        // no picker could be shown (dead, gone, a client without the mod): no selection either
+        if (!openLayerMenu(player, ClassRegistry.INSTANCE.layers().get(0))) cancelDraftQuietly(player);
+    }
+
+    /** Drops a selection whose picker never opened, without telling the player anything. */
+    private static void cancelDraftQuietly(ServerPlayer player) {
+        if (DRAFTS.remove(player.getUUID()) != null) syncNow(player);
     }
 
     /** Removes all of our powers and grants the ones belonging to the current choice. */
@@ -1029,8 +1058,8 @@ public final class ClassManager {
      * Opens a registered {@link YggMenus} container menu for the given selection layer via
      * {@link ServerPlayer#openMenu}, ensuring standard server &amp; client menu hooks observe it.
      */
-    private static void openLayerMenu(ServerPlayer player, ClassRegistry.Layer layer) {
-        if (layer == null || !canOpenMenu(player) || !canTalk(player, YggPackets.Open.TYPE)) return;
+    private static boolean openLayerMenu(ServerPlayer player, ClassRegistry.Layer layer) {
+        if (layer == null || !canOpenMenu(player) || !canTalk(player, YggPackets.Open.TYPE)) return false;
         ResourceLocation layerId = layer.id();
         // Custom 3rd+ datapack layers share yggdrasil_origins:layer_select; send the exact layer ID
         // immediately before ClientboundOpenScreenPacket so the client resolves it on frame 0.
@@ -1038,6 +1067,7 @@ public final class ClassManager {
             ServerPlayNetworking.send(player, new YggPackets.Open(layerId.toString()));
         }
         switchMenu(player, YggMenus.layerProvider(layerId, null));
+        return true;
     }
 
     /** Opens the read-only My Origin / Encyclopedia screen ({@code yggdrasil_origins:my_origin}). */
@@ -1068,11 +1098,16 @@ public final class ClassManager {
         if (!YggdrasilOrigins.config().enableSelectionPrompt) return;
         pending(player).ifPresent(layer -> {
             if (!canOpenMenu(player) || !canTalk(player, YggPackets.Open.TYPE)) return;
+            // a picker already open on a selection (a reload, a second prompt) is left alone, so
+            // what the player has picked so far is not thrown away under them
+            if (hasDraft(player) && player.containerMenu instanceof
+                    org.origins_yggdrasil.yggdrasil_origins.menu.YggMenu open
+                    && YggMenus.isLayerMenu(open.menuId())) return;
             YggdrasilOrigins.LOGGER.debug("{}: layer {} has no choice - opening the screen",
                 player.getGameProfile().getName(), layer.id());
             beginDraft(player, false);
             syncNow(player);
-            openLayerMenu(player, layer);
+            if (!openLayerMenu(player, layer)) cancelDraftQuietly(player);
         });
     }
 
@@ -1102,8 +1137,6 @@ public final class ClassManager {
         ClassRegistry.Layer layer = pending(player)
             .orElseGet(() -> ClassRegistry.INSTANCE.layers().isEmpty() ? null
                 : ClassRegistry.INSTANCE.layers().get(0));
-        if (layer != null) {
-            openLayerMenu(player, layer);
-        }
+        if (layer == null || !openLayerMenu(player, layer)) cancelDraftQuietly(player);
     }
 }

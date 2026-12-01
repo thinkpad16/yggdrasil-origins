@@ -1967,10 +1967,8 @@ public class ClassSelectScreen extends YggContainerScreen {
     public void onClose() {
         ClientVisuals.preview(null);
         ClientVisuals.previewStyle(null);
-        if (mode == Mode.PICKER && layer.required() && minecraft != null && minecraft.player != null) {
-            minecraft.player.displayClientMessage(
-                Component.translatable("gui.yggdrasil_origins.picker.later"), false);
-        }
+        // what closing the picker left the player with is said by the server, which knows
+        // whether a choice is still missing or the old origin (and the Orb) were simply kept
         closeContainerScreen();
     }
 }

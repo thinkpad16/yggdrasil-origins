@@ -346,6 +346,8 @@
   "message.yggdrasil_origins.nameplates_on": "Іконки походжень перед ніками гравців показано",
   "message.yggdrasil_origins.class_orb.missing": "Для цієї зміни потрібна Сфера походження в інвентарі. Нічого не змінено.",
   "message.yggdrasil_origins.class_orb.disabled": "Сферу походження вимкнено в налаштуваннях сервера.",
+  "message.yggdrasil_origins.change_cancelled": "Нічого не змінено: походження залишилося як було.",
+  "message.yggdrasil_origins.change_cancelled.orb": "Нічого не змінено: походження залишилося як було, а Сфера походження — досі при тобі.",
   "message.yggdrasil_origins.change_locked": "Цей вибір уже зроблено. Щоб його змінити, скористайся Сферою походження.",
   "message.yggdrasil_origins.look_saved": "✔ Образ збережено",
   "message.yggdrasil_origins.no_class": "Походження ще не обрано",

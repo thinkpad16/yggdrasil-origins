@@ -229,6 +229,11 @@ Work since 1.0.0. Minecraft 1.21.1, Fabric.
   the portrait parts) of the origin the player was leaving; stepping back and picking again "fixed"
   it. Packets are now handled in the order they arrive, and an open picker refreshes its list when
   the options under it change.
+- **The server handles picker clicks in the order they were sent.** The same queueing existed on
+  the server: a confirmation sent just before Esc was handled after the picker had closed. A
+  closed picker now also tells the player what they were left with (nothing changed and the Orb
+  kept, or a choice still to make), a selection whose picker could not open is dropped at once,
+  and a datapack reload no longer throws away a selection that is still in progress.
 - **A skin is drawn only on the origin it belongs to.** The in-world check that kept one origin's
   skin off another origin's body covered only your own character; it now covers every player, by
   the origin the server reports for them.

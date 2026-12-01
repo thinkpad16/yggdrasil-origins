@@ -346,6 +346,8 @@
   "message.yggdrasil_origins.nameplates_on": "Origin icons before player nicknames shown",
   "message.yggdrasil_origins.class_orb.missing": "You need an Orb of Origins in your inventory to make this change. Nothing was changed.",
   "message.yggdrasil_origins.class_orb.disabled": "The Orb of Origins is disabled by server configuration.",
+  "message.yggdrasil_origins.change_cancelled": "Nothing changed: your origin stays as it was.",
+  "message.yggdrasil_origins.change_cancelled.orb": "Nothing changed: your origin stays as it was, and the Orb of Origins is still yours.",
   "message.yggdrasil_origins.change_locked": "This choice is already made. Use an Orb of Origins to change it.",
   "message.yggdrasil_origins.look_saved": "✔ Look saved",
   "message.yggdrasil_origins.no_class": "No origin chosen yet",
