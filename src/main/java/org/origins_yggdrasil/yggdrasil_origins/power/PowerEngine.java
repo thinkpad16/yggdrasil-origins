@@ -1093,7 +1093,7 @@ public final class PowerEngine {
                 if (!player.getAttributes().hasAttribute(attribute)) continue;
                 AttributeInstance instance = player.getAttribute(attribute);
                 if (instance == null) continue;
-                List<ResourceLocation> stale = instance.getModifiers().stream()
+                List<ResourceLocation> stale = AttributeGuard.modifiers(player, instance).stream()
                     .map(AttributeModifier::id)
                     .filter(id -> id.getNamespace().equals(YggdrasilOrigins.MOD_ID))
                     .toList();
@@ -1136,6 +1136,7 @@ public final class PowerEngine {
         LAST_COMBAT.clear();
         broken.clear();
         complained.clear();
+        AttributeGuard.forgetReports();
         ticks = 0L;
         resetPerformance();
         Scans.forgetAll();
@@ -1171,8 +1172,15 @@ public final class PowerEngine {
         if (current != null && current.isInfiniteDuration()) player.removeEffect(eff.effect());
     }
 
+    /**
+     * Health back under max health. Max health is read through {@link AttributeGuard}: if another
+     * mod damaged its modifier maps (by changing them off the server thread) the read used to throw
+     * here and stop the server tick; now the attribute is rebuilt, or the check waits a tick.
+     */
     private void clampHealth(ServerPlayer player) {
-        if (player.getHealth() > player.getMaxHealth()) player.setHealth(player.getMaxHealth());
+        float max = AttributeGuard.maxHealth(player);
+        if (Float.isNaN(max)) return;
+        if (player.getHealth() > max) player.setHealth(max);
     }
 
     // ------------------------------------------------------------------ hit reactions
@@ -1609,7 +1617,12 @@ public final class PowerEngine {
         }
         long started = System.nanoTime();
         for (ServerPlayer player : server.getPlayerList().getPlayers()) {
-            tickPlayer(player);
+            try {
+                tickPlayer(player);
+            } catch (Exception | LinkageError failed) {
+                // whatever goes wrong with one player's powers, the server keeps its tick
+                complain("the power tick of " + player.getGameProfile().getName(), failed);
+            }
         }
         HudSync.flush(server);
         long spent = System.nanoTime() - started;
@@ -1622,6 +1635,9 @@ public final class PowerEngine {
     public void tickPlayer(ServerPlayer player) {
         Cache cache = caches.get(player.getUUID());
         if (cache == null) return;
+        // a max health damaged by another mod is rebuilt before any power reads it (a power that
+        // threw on it would be switched off for everyone); when nothing changed this is a cached read
+        AttributeGuard.maxHealth(player);
 
         // each player runs on their own phase: with one shared clock every player's
         // once-a-second work (scans included) landed on the same tick

@@ -5,6 +5,8 @@
   "compatibilityLevel": "JAVA_21",
   "mixins": [
     "AdvancementRewardMixin",
+    "AttributeInstanceMixin",
+    "AttributeMapMixin",
     "EffectClearMixin",
     "EffectImmunityMixin",
     "EffectMixin",
@@ -17,6 +19,7 @@
     "LivingEntityDamageMixin",
     "PlayerDimensionsMixin",
     "PlayerMiscMixin",
+    "ServerPlayerAttributesMixin",
     "SwimSpeedMixin",
     "VisibilityMixin",
     "VisualHolderMixin",

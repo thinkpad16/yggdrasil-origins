@@ -1065,4 +1065,52 @@ class YggdrasilCoreTest {
                 "the hunger and underwater checks must be understood");
         }
     }
+
+    /**
+     * A max health whose modifier map was damaged by another mod (an empty entry left by a change
+     * from another thread) throws on every read and used to stop the server tick. The guard rebuilds
+     * it from the whole modifiers: values, permanence and the ids stay; only the empty entries go.
+     */
+    @Test
+    @SuppressWarnings("unchecked")
+    void damagedMaxHealthIsRebuiltInsteadOfStoppingTheTick() throws Exception {
+        var instance = new net.minecraft.world.entity.ai.attributes.AttributeInstance(
+            net.minecraft.world.entity.ai.attributes.Attributes.MAX_HEALTH, changed -> { });
+        var add = net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADD_VALUE;
+        var times = net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL;
+        ResourceLocation ours = ResourceLocation.fromNamespaceAndPath("yggdrasil_origins", "elf_health");
+        ResourceLocation theirs = ResourceLocation.fromNamespaceAndPath("other_mod", "bonus");
+        ResourceLocation late = ResourceLocation.fromNamespaceAndPath("other_mod", "late");
+        instance.addTransientModifier(new net.minecraft.world.entity.ai.attributes.AttributeModifier(ours, 4.0D, add));
+        instance.addPermanentModifier(new net.minecraft.world.entity.ai.attributes.AttributeModifier(theirs, 0.5D, times));
+        assertEquals(36.0D, instance.getValue(), 1.0E-9);
+
+        var byOperation = (java.util.Map<net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation,
+            java.util.Map<ResourceLocation, net.minecraft.world.entity.ai.attributes.AttributeModifier>>) field(instance, "modifiersByOperation");
+        var byId = (java.util.Map<ResourceLocation, net.minecraft.world.entity.ai.attributes.AttributeModifier>) field(instance, "modifierById");
+        var permanent = (java.util.Map<ResourceLocation, net.minecraft.world.entity.ai.attributes.AttributeModifier>) field(instance, "permanentModifiers");
+
+        // what a race leaves behind: an id with no modifier; the next change makes the value stale
+        byOperation.get(add).put(ResourceLocation.fromNamespaceAndPath("other_mod", "torn"), null);
+        instance.addTransientModifier(new net.minecraft.world.entity.ai.attributes.AttributeModifier(late, 2.0D, add));
+        assertThrows(NullPointerException.class, instance::getValue, "the damaged map throws, as in the crash");
+
+        var rebuilt = org.origins_yggdrasil.yggdrasil_origins.power.AttributeGuard.rebuild(instance, byId, byOperation, permanent);
+        assertEquals(List.of(ours, theirs, late), rebuilt.kept());
+        assertEquals(1, rebuilt.dropped());
+        assertEquals((20.0D + 4.0D + 2.0D) * 1.5D, instance.getValue(), 1.0E-9, "the value is right again");
+        assertTrue(permanent.containsKey(theirs), "a permanent modifier stays permanent");
+        assertFalse(permanent.containsKey(ours), "a transient one stays transient");
+        assertEquals(3, instance.getModifiers().size());
+
+        // a rebuilt attribute keeps working normally
+        instance.removeModifier(late);
+        assertEquals((20.0D + 4.0D) * 1.5D, instance.getValue(), 1.0E-9);
+    }
+
+    private static Object field(Object owner, String name) throws ReflectiveOperationException {
+        java.lang.reflect.Field field = owner.getClass().getDeclaredField(name);
+        field.setAccessible(true);
+        return field.get(owner);
+    }
 }

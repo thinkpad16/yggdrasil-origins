@@ -272,6 +272,17 @@ Work since 1.0.0. Minecraft 1.21.1, Fabric.
 
 ### Fixes
 
+- **A damaged max health no longer stops the server.** When a mod changed a player's attribute
+  modifiers from a thread other than the server's, Minecraft's modifier map could keep an empty
+  entry, and the end-of-tick health check (`clampHealth`) crashed the server on it with a
+  `NullPointerException`. Max health is now read through a guard: a damaged attribute is rebuilt
+  from its whole modifiers (permanent ones stay permanent), the log says once whose attribute it
+  was and what it held, and the server keeps running. Powers read max health only after that
+  check, and one player's power tick can no longer stop the server tick whatever throws in it.
+- **The mod that changes attributes off-thread is named in the log.** A change to a player's
+  attribute from any thread but the server's is logged as a warning with a stack trace, once per
+  place in the code: the crash report alone never said which mod it was.
+
 - **The origin changes only at the very end.** The wardrobe is the last step of a selection: the
   new origin and path are written (and the Orb taken) only on "Start Playing" there. Esc on any
   step, the wardrobe included, keeps the old origin and the Orb; the wardrobe's first Esc warns
