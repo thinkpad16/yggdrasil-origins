@@ -1113,4 +1113,59 @@ class YggdrasilCoreTest {
         field.setAccessible(true);
         return field.get(owner);
     }
+
+    /**
+     * A colour picked for a custom skin belongs to its slot: it survives JSON (network, external
+     * storage) and the player attachment, stays when the slot's skin changes, and only real colours
+     * for real slots are read back.
+     */
+    @Test
+    void customSkinColoursAreKeptPerSlot() {
+        VisualStyle worn = new VisualStyle(java.util.Map.of(), "tiefling_01_classic_curved")
+            .withSkinTint(CosmeticSlot.HEAD, 0x3366CC)
+            .withSkinTint(CosmeticSlot.BACK, 0xAA2211);
+        assertEquals(0x3366CC, worn.skinTint(CosmeticSlot.HEAD));
+        assertEquals(VisualStyle.NO_TINT, worn.skinTint(CosmeticSlot.TORSO), "an unpainted slot keeps the skin's colours");
+
+        assertEquals(worn, VisualStyle.fromJson(worn.toJson()), "JSON round trip");
+        assertEquals(worn, VisualStyle.fromStorage(worn.toStorage()), "attachment round trip");
+
+        VisualStyle swapped = worn.withSlot(CosmeticSlot.HEAD, "tiefling_02_other");
+        assertEquals(0x3366CC, swapped.skinTint(CosmeticSlot.HEAD), "the colour belongs to the slot");
+        assertEquals(VisualStyle.NO_TINT, worn.withSkinTint(CosmeticSlot.HEAD, VisualStyle.NO_TINT)
+            .skinTint(CosmeticSlot.HEAD), "no colour gives the skin its own colours back");
+
+        VisualStyle standardHead = worn.withSlot(CosmeticSlot.HEAD, "").skinTintsOnSkins();
+        assertEquals(VisualStyle.NO_TINT, standardHead.skinTint(CosmeticSlot.HEAD), "a standard slot has no skin colour");
+        assertEquals(0xAA2211, standardHead.skinTint(CosmeticSlot.BACK));
+
+        com.google.gson.JsonObject damaged = worn.toJson();
+        damaged.addProperty("_tint_torso", "not a colour");
+        damaged.addProperty("_tint_left_arm", -5);
+        damaged.addProperty("_tint_wing", 0x123456);
+        VisualStyle read = VisualStyle.fromJson(damaged);
+        assertEquals(VisualStyle.NO_TINT, read.skinTint(CosmeticSlot.TORSO));
+        assertEquals(VisualStyle.NO_TINT, read.skinTint(CosmeticSlot.LEFT_ARM));
+        assertEquals(worn.skinTints(), read.skinTints(), "nothing but the real colours is read");
+    }
+
+    /** A recoloured pixel keeps its brightness and takes the colour: the pattern and shading stay. */
+    @Test
+    void skinRecolourKeepsShadingAndTakesTheColour() {
+        int tint = 0x3366CC;
+        int grey = 0x808080;
+        float mean = org.origins_yggdrasil.yggdrasil_origins.visual.SkinRecolour.luma(0x80, 0x80, 0x80);
+        assertEquals(tint, org.origins_yggdrasil.yggdrasil_origins.visual.SkinRecolour.pixel(grey, tint, mean),
+            "a pixel of average brightness becomes exactly the colour");
+        int darker = org.origins_yggdrasil.yggdrasil_origins.visual.SkinRecolour.pixel(0x404040, tint, mean);
+        assertEquals(0x1A3366, darker, "half as bright, half the colour");
+        assertEquals(0, org.origins_yggdrasil.yggdrasil_origins.visual.SkinRecolour.pixel(0x000000, tint, mean),
+            "black stays black");
+        int lighter = org.origins_yggdrasil.yggdrasil_origins.visual.SkinRecolour.pixel(0xFFFFFF, tint, mean);
+        assertTrue(((lighter >> 16) & 0xFF) > 0x33 && (lighter & 0xFF) > 0xCC, "highlights fade towards white");
+        // a saturated texture is recoloured, not muddied: its gold turns into the colour's own hue
+        int gold = org.origins_yggdrasil.yggdrasil_origins.visual.SkinRecolour.pixel(0xD4A017, tint,
+            org.origins_yggdrasil.yggdrasil_origins.visual.SkinRecolour.luma(0xD4, 0xA0, 0x17));
+        assertEquals(tint, gold);
+    }
 }

@@ -10,7 +10,8 @@ import java.util.Map;
  * Player visual loadout: granular Dota-style per-slot unlockable Blockbench skins
  * ({@code headSkin}, {@code torsoSkin}, {@code backSkin}, {@code rightArmSkin}, {@code leftArmSkin},
  * where empty string {@code ""} = standard built-in origin part for that slot) plus colour tints
- * for recolourable standard parts.
+ * for recolourable standard parts, and a colour for the custom skin worn in each slot
+ * ({@link #skinTint}: the skin is recoloured by brightness, so its pattern and shading stay).
  * <p>
  * Geometry/size/position/tilt/shape-variant editing is disabled by design — only colour tints and
  * unlocked skin slots are mutable, so changing colours never distorts shapes (e.g. elf earrings)
@@ -18,7 +19,8 @@ import java.util.Map;
  */
 public record VisualStyle(Map<VisualPart, Trim> trims,
                           String headSkin, String torsoSkin, String backSkin,
-                          String rightArmSkin, String leftArmSkin) {
+                          String rightArmSkin, String leftArmSkin,
+                          Map<CosmeticSlot, Integer> skinTints) {
 
     public static final VisualStyle EMPTY = new VisualStyle(Map.of(), "", "", "", "", "");
 
@@ -33,6 +35,8 @@ public record VisualStyle(Map<VisualPart, Trim> trims,
     /** Legacy 3-slot keys read transparently for backwards-compatible save migration. */
     private static final String LEGACY_BODY_KEY = "_body";
     private static final String LEGACY_ARM_KEY  = "_arm";
+    /** Storage / JSON key prefix of a slot's custom-skin colour: {@code _tint_head} and so on. */
+    private static final String SKIN_TINT_PREFIX = "_tint_";
 
     /**
      * Whether players may customise their look (equip unlocked skins/slots and pick colours).
@@ -49,6 +53,12 @@ public record VisualStyle(Map<VisualPart, Trim> trims,
         this(trims, fullSetSkin, fullSetSkin, fullSetSkin, fullSetSkin, fullSetSkin);
     }
 
+    /** A look without custom-skin colours. */
+    public VisualStyle(Map<VisualPart, Trim> trims, String headSkin, String torsoSkin, String backSkin,
+                       String rightArmSkin, String leftArmSkin) {
+        this(trims, headSkin, torsoSkin, backSkin, rightArmSkin, leftArmSkin, Map.of());
+    }
+
     public VisualStyle {
         trims = trims == null ? Map.of() : Map.copyOf(trims);
         headSkin = cleanId(headSkin);
@@ -56,6 +66,17 @@ public record VisualStyle(Map<VisualPart, Trim> trims,
         backSkin = cleanId(backSkin);
         rightArmSkin = cleanId(rightArmSkin);
         leftArmSkin = cleanId(leftArmSkin);
+        skinTints = cleanTints(skinTints);
+    }
+
+    /** Only real colours (0xRRGGBB) for known slots; "no colour" is simply absent. */
+    private static Map<CosmeticSlot, Integer> cleanTints(Map<CosmeticSlot, Integer> raw) {
+        if (raw == null || raw.isEmpty()) return Map.of();
+        Map<CosmeticSlot, Integer> out = new java.util.EnumMap<>(CosmeticSlot.class);
+        raw.forEach((slot, tint) -> {
+            if (slot != null && tint != null && tint >= 0 && tint <= 0xFFFFFF) out.put(slot, tint);
+        });
+        return out.isEmpty() ? Map.of() : java.util.Collections.unmodifiableMap(out);
     }
 
     private static String cleanId(String id) {
@@ -91,6 +112,32 @@ public record VisualStyle(Map<VisualPart, Trim> trims,
 
     public Trim of(VisualPart part) {
         return trims.getOrDefault(part, Trim.DEFAULT);
+    }
+
+    /** The colour chosen for the custom skin in {@code slot}, or {@link #NO_TINT} for its own colours. */
+    public int skinTint(CosmeticSlot slot) {
+        return slot == null ? NO_TINT : skinTints.getOrDefault(slot, NO_TINT);
+    }
+
+    /** Colours the custom skin in one slot ({@link #NO_TINT} gives it back its own colours). */
+    public VisualStyle withSkinTint(CosmeticSlot slot, int tint) {
+        if (slot == null || skinTint(slot) == tint) return this;
+        Map<CosmeticSlot, Integer> copy = new java.util.EnumMap<>(CosmeticSlot.class);
+        copy.putAll(skinTints);
+        if (tint == NO_TINT) copy.remove(slot);
+        else copy.put(slot, tint);
+        return new VisualStyle(trims, headSkin, torsoSkin, backSkin, rightArmSkin, leftArmSkin, copy);
+    }
+
+    /** The same look with skin colours kept only where a custom skin is worn: a standard slot has none. */
+    public VisualStyle skinTintsOnSkins() {
+        if (skinTints.isEmpty()) return this;
+        Map<CosmeticSlot, Integer> kept = new java.util.EnumMap<>(CosmeticSlot.class);
+        skinTints.forEach((slot, tint) -> {
+            if (!slotSkin(slot).isEmpty()) kept.put(slot, tint);
+        });
+        if (kept.size() == skinTints.size()) return this;
+        return new VisualStyle(trims, headSkin, torsoSkin, backSkin, rightArmSkin, leftArmSkin, kept);
     }
 
     /** Full-set ID when all five slots share the same non-empty skin, otherwise {@code ""}. */
@@ -135,7 +182,7 @@ public record VisualStyle(Map<VisualPart, Trim> trims,
         String clean = cleanId(fullSet);
         if (clean.equals(headSkin) && clean.equals(torsoSkin) && clean.equals(backSkin)
             && clean.equals(rightArmSkin) && clean.equals(leftArmSkin)) return this;
-        return new VisualStyle(trims, clean, clean, clean, clean, clean);
+        return new VisualStyle(trims, clean, clean, clean, clean, clean, skinTints);
     }
 
     /** Equips a skin into a single granular slot without disturbing the other slots. */
@@ -143,11 +190,11 @@ public record VisualStyle(Map<VisualPart, Trim> trims,
         if (slot == null) return this;
         String clean = cleanId(skinId);
         return switch (slot) {
-            case HEAD      -> clean.equals(headSkin)     ? this : new VisualStyle(trims, clean, torsoSkin, backSkin, rightArmSkin, leftArmSkin);
-            case TORSO     -> clean.equals(torsoSkin)    ? this : new VisualStyle(trims, headSkin, clean, backSkin, rightArmSkin, leftArmSkin);
-            case BACK      -> clean.equals(backSkin)     ? this : new VisualStyle(trims, headSkin, torsoSkin, clean, rightArmSkin, leftArmSkin);
-            case RIGHT_ARM -> clean.equals(rightArmSkin) ? this : new VisualStyle(trims, headSkin, torsoSkin, backSkin, clean, leftArmSkin);
-            case LEFT_ARM  -> clean.equals(leftArmSkin)  ? this : new VisualStyle(trims, headSkin, torsoSkin, backSkin, rightArmSkin, clean);
+            case HEAD      -> clean.equals(headSkin)     ? this : new VisualStyle(trims, clean, torsoSkin, backSkin, rightArmSkin, leftArmSkin, skinTints);
+            case TORSO     -> clean.equals(torsoSkin)    ? this : new VisualStyle(trims, headSkin, clean, backSkin, rightArmSkin, leftArmSkin, skinTints);
+            case BACK      -> clean.equals(backSkin)     ? this : new VisualStyle(trims, headSkin, torsoSkin, clean, rightArmSkin, leftArmSkin, skinTints);
+            case RIGHT_ARM -> clean.equals(rightArmSkin) ? this : new VisualStyle(trims, headSkin, torsoSkin, backSkin, clean, leftArmSkin, skinTints);
+            case LEFT_ARM  -> clean.equals(leftArmSkin)  ? this : new VisualStyle(trims, headSkin, torsoSkin, backSkin, rightArmSkin, clean, skinTints);
         };
     }
 
@@ -156,7 +203,7 @@ public record VisualStyle(Map<VisualPart, Trim> trims,
         Trim clean = (trim == null || part == null) ? Trim.DEFAULT : trim.clamped(part);
         if (clean.isDefault()) copy.remove(part);
         else copy.put(part, clean);
-        return new VisualStyle(Map.copyOf(copy), headSkin, torsoSkin, backSkin, rightArmSkin, leftArmSkin);
+        return new VisualStyle(Map.copyOf(copy), headSkin, torsoSkin, backSkin, rightArmSkin, leftArmSkin, skinTints);
     }
 
     /** Compact on purpose: this rides along with every look update. */
@@ -173,6 +220,7 @@ public record VisualStyle(Map<VisualPart, Trim> trims,
             if (!leftArmSkin.isEmpty()) json.addProperty(LEFT_ARM_KEY, leftArmSkin);
         }
         trims.forEach((part, trim) -> json.addProperty(part.key(), encode(trim)));
+        skinTints.forEach((slot, tint) -> json.addProperty(SKIN_TINT_PREFIX + slot.key(), tint));
         return json;
     }
 
@@ -194,6 +242,7 @@ public record VisualStyle(Map<VisualPart, Trim> trims,
         boolean hasRightArm = false;
         boolean hasLeftArm = false;
         Map<VisualPart, Trim> read = new LinkedHashMap<>();
+        Map<CosmeticSlot, Integer> tints = new java.util.EnumMap<>(CosmeticSlot.class);
         for (var entry : json.entrySet()) {
             String key = entry.getKey();
             if (!entry.getValue().isJsonPrimitive()) continue;
@@ -206,6 +255,7 @@ public record VisualStyle(Map<VisualPart, Trim> trims,
             if (LEFT_ARM_KEY.equals(key)) { if (EDITABLE) { leftArm = cleanId(val); hasLeftArm = true; } continue; }
             if (LEGACY_BODY_KEY.equals(key)) { if (EDITABLE) legacyBody = cleanId(val); continue; }
             if (LEGACY_ARM_KEY.equals(key)) { if (EDITABLE) legacyArm = cleanId(val); continue; }
+            if (key.startsWith(SKIN_TINT_PREFIX)) { readSkinTint(key, val, tints); continue; }
             VisualPart part = VisualPart.of(key);
             if (part == null) continue;
             Trim trim = decode(val).clamped(part);
@@ -225,7 +275,19 @@ public record VisualStyle(Map<VisualPart, Trim> trims,
         }
         return (read.isEmpty() && head.isEmpty() && torso.isEmpty() && back.isEmpty()
             && rightArm.isEmpty() && leftArm.isEmpty())
-            ? EMPTY : new VisualStyle(Map.copyOf(read), head, torso, back, rightArm, leftArm);
+            ? EMPTY : new VisualStyle(Map.copyOf(read), head, torso, back, rightArm, leftArm, tints);
+    }
+
+    /** {@code _tint_head -> 3368652}: a slot's skin colour, skipped when the slot or number is not readable. */
+    private static void readSkinTint(String key, String value, Map<CosmeticSlot, Integer> into) {
+        CosmeticSlot slot = CosmeticSlot.parse(key.substring(SKIN_TINT_PREFIX.length()));
+        if (slot == null || value == null) return;
+        try {
+            int tint = Integer.parseInt(value.trim());
+            if (tint >= 0 && tint <= 0xFFFFFF) into.put(slot, tint);
+        } catch (NumberFormatException ignored) {
+            // a damaged colour is simply not there
+        }
     }
 
     public static String encode(Trim trim) {
@@ -258,6 +320,7 @@ public record VisualStyle(Map<VisualPart, Trim> trims,
             if (!leftArmSkin.isEmpty()) out.put(LEFT_ARM_KEY, leftArmSkin);
         }
         trims.forEach((part, trim) -> out.put(part.key(), encode(trim)));
+        skinTints.forEach((slot, tint) -> out.put(SKIN_TINT_PREFIX + slot.key(), String.valueOf(tint)));
         return out;
     }
 
@@ -280,6 +343,7 @@ public record VisualStyle(Map<VisualPart, Trim> trims,
         boolean hasRightArm = false;
         boolean hasLeftArm = false;
         Map<VisualPart, Trim> read = new LinkedHashMap<>();
+        Map<CosmeticSlot, Integer> tints = new java.util.EnumMap<>(CosmeticSlot.class);
         for (var entry : stored.entrySet()) {
             String key = entry.getKey();
             String value = entry.getValue();
@@ -292,6 +356,7 @@ public record VisualStyle(Map<VisualPart, Trim> trims,
             if (LEFT_ARM_KEY.equals(key)) { if (EDITABLE) { leftArm = cleanId(value); hasLeftArm = true; } continue; }
             if (LEGACY_BODY_KEY.equals(key)) { if (EDITABLE) legacyBody = cleanId(value); continue; }
             if (LEGACY_ARM_KEY.equals(key)) { if (EDITABLE) legacyArm = cleanId(value); continue; }
+            if (key.startsWith(SKIN_TINT_PREFIX)) { readSkinTint(key, value, tints); continue; }
             VisualPart part = VisualPart.of(key);
             if (part == null) continue;
             Trim trim = decode(value).clamped(part);
@@ -311,6 +376,6 @@ public record VisualStyle(Map<VisualPart, Trim> trims,
         }
         return (read.isEmpty() && head.isEmpty() && torso.isEmpty() && back.isEmpty()
             && rightArm.isEmpty() && leftArm.isEmpty())
-            ? EMPTY : new VisualStyle(Map.copyOf(read), head, torso, back, rightArm, leftArm);
+            ? EMPTY : new VisualStyle(Map.copyOf(read), head, torso, back, rightArm, leftArm, tints);
     }
 }

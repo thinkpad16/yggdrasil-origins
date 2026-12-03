@@ -262,7 +262,9 @@ public final class StyleManager {
             && rightArm.isEmpty() && leftArm.isEmpty()) {
             return VisualStyle.EMPTY;
         }
-        return new VisualStyle(cleanTrims, head, torso, back, rightArm, leftArm);
+        // a skin's colour stays with a slot that still wears a custom skin; a standard slot has none
+        return new VisualStyle(cleanTrims, head, torso, back, rightArm, leftArm, style.skinTints())
+            .skinTintsOnSkins();
     }
 
     private static String findWholeSetCandidate(String head, String torso, String back,

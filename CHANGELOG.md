@@ -163,6 +163,13 @@ Work since 1.0.0. Minecraft 1.21.1, Fabric.
 
 ### Wardrobe, Cosmetics & Physics
 
+- **Custom skins can be recoloured.** The Colours tab used to paint only the standard origin
+  parts: a slot wearing a custom skin only offered "switch to Standard". Now every worn skin
+  has its own tab (Head, Body, Back, Arms) next to the visible standard parts. The skin is
+  recoloured by brightness, its glowing details too, so the pattern and shading stay and only
+  the hue changes; `×` gives it back its own colours. "Colour all", Random and Reset include
+  the skins. The colour belongs to the slot, is checked by the server, saved with the look
+  (world and external storage) and seen by every player. Whole-Only sets stay as made.
 - **Wardrobe Scroll and loot tables.** `yggdrasil_origins:skin_scroll` unlocks whatever its grant
   says, written exactly like `/ygg skin give <players> ...` (a set, one piece, the next or a random
   piece, a random set of the player's origin, every set of an origin or rarity, all). The scroll,

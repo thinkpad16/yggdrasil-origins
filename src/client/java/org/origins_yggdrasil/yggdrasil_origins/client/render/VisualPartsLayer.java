@@ -249,27 +249,27 @@ public class VisualPartsLayer extends RenderLayer<AbstractClientPlayer, PlayerMo
         if (body) pose.popPose();
         if (headCustom != null) {
             CustomVisualModels.renderOnPlayer(headCustom, CosmeticSlot.HEAD, getParentModel(),
-                pose, buffers, light, overlay, glowTint, pulse, player, age, limbSwing,
+                pose, buffers, light, overlay, glowTint, style.skinTint(CosmeticSlot.HEAD), pulse, player, age, limbSwing,
                 limbSwingAmount, partialTick, details, helmet, chest, elytra);
         }
         if (torsoCustom != null) {
             CustomVisualModels.renderOnPlayer(torsoCustom, CosmeticSlot.TORSO, getParentModel(),
-                pose, buffers, light, overlay, glowTint, pulse, player, age, limbSwing,
+                pose, buffers, light, overlay, glowTint, style.skinTint(CosmeticSlot.TORSO), pulse, player, age, limbSwing,
                 limbSwingAmount, partialTick, details, helmet, chest, elytra);
         }
         if (backCustom != null) {
             CustomVisualModels.renderOnPlayer(backCustom, CosmeticSlot.BACK, getParentModel(),
-                pose, buffers, light, overlay, glowTint, pulse, player, age, limbSwing,
+                pose, buffers, light, overlay, glowTint, style.skinTint(CosmeticSlot.BACK), pulse, player, age, limbSwing,
                 limbSwingAmount, partialTick, details, helmet, chest, elytra);
         }
         if (rightArmCustom != null) {
             CustomVisualModels.renderOnPlayer(rightArmCustom, CosmeticSlot.RIGHT_ARM, getParentModel(),
-                pose, buffers, light, overlay, glowTint, pulse, player, age, limbSwing,
+                pose, buffers, light, overlay, glowTint, style.skinTint(CosmeticSlot.RIGHT_ARM), pulse, player, age, limbSwing,
                 limbSwingAmount, partialTick, details, helmet, chest, elytra);
         }
         if (leftArmCustom != null) {
             CustomVisualModels.renderOnPlayer(leftArmCustom, CosmeticSlot.LEFT_ARM, getParentModel(),
-                pose, buffers, light, overlay, glowTint, pulse, player, age, limbSwing,
+                pose, buffers, light, overlay, glowTint, style.skinTint(CosmeticSlot.LEFT_ARM), pulse, player, age, limbSwing,
                 limbSwingAmount, partialTick, details, helmet, chest, elytra);
         }
         if (!customParts.isEmpty()) {

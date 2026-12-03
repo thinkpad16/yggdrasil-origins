@@ -72,7 +72,7 @@ public final class FirstPersonParts {
             arm.translateAndRotate(pose);
             CustomVisualModels.applyArmFit(pose, left, VisualPartsLayer.slimArms(player), false);
             CustomVisualModels.renderArmFirstPerson(armSkin, pose, buffers, light, overlay,
-                profile.tint(), player, left, chest);
+                profile.tint(), style.skinTint(armSlot), player, left, chest);
             pose.popPose();
             return;
         }

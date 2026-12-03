@@ -22,6 +22,7 @@ import org.origins_yggdrasil.yggdrasil_origins.YggdrasilOrigins;
 import org.origins_yggdrasil.yggdrasil_origins.client.ClientVisuals;
 import org.origins_yggdrasil.yggdrasil_origins.visual.CosmeticSlot;
 import org.origins_yggdrasil.yggdrasil_origins.visual.VisualPart;
+import org.origins_yggdrasil.yggdrasil_origins.visual.VisualStyle;
 
 import java.io.InputStreamReader;
 import java.nio.charset.StandardCharsets;
@@ -74,6 +75,7 @@ public final class CustomVisualModels implements SimpleSynchronousResourceReload
 
     @Override
     public void onResourceManagerReload(ResourceManager manager) {
+        RecolouredSkins.clear();
         Map<String, CustomPart> loaded = new LinkedHashMap<>();
         for (Map.Entry<ResourceLocation, Resource> entry
                 : manager.listResources("visual_parts", id -> id.getPath().endsWith(".json")).entrySet()) {
@@ -494,19 +496,20 @@ public final class CustomVisualModels implements SimpleSynchronousResourceReload
                                       float partialTick, boolean details, boolean helmet,
                                       boolean chest, boolean elytra) {
         renderOnPlayer(part, null, model, pose, buffers, light, overlay,
-            originTint, pulse, player, age, limbSwing, limbSwingAmount,
+            originTint, VisualStyle.NO_TINT, pulse, player, age, limbSwing, limbSwingAmount,
             partialTick, details, helmet, chest, elytra);
     }
 
     /**
      * Renders top-level groups of a custom part, optionally filtered to a single granular
      * {@link CosmeticSlot} ({@code HEAD}, {@code TORSO}, {@code BACK}, {@code RIGHT_ARM}, or
-     * {@code LEFT_ARM}) for Dota-style per-slot skin mixing.
+     * {@code LEFT_ARM}) for Dota-style per-slot skin mixing, in the colour the player picked
+     * for that slot ({@code skinTint}, {@link VisualStyle#NO_TINT} for the skin's own colours).
      */
     public static void renderOnPlayer(CustomPart part, CosmeticSlot onlySlot,
                                       PlayerModel<AbstractClientPlayer> model,
                                       PoseStack pose, MultiBufferSource buffers, int light, int overlay,
-                                      int originTint, float pulse, AbstractClientPlayer player,
+                                      int originTint, int skinTint, float pulse, AbstractClientPlayer player,
                                       float age, float limbSwing, float limbSwingAmount,
                                       float partialTick, boolean details, boolean helmet,
                                       boolean chest, boolean elytra) {
@@ -521,14 +524,14 @@ public final class CustomVisualModels implements SimpleSynchronousResourceReload
                     pose.pushPose();
                     model.head.translateAndRotate(pose);
                     renderTopGroup(part, group, i, count, pose, buffers, light, overlay,
-                        originTint, pulse, player, age, limbSwing, limbSwingAmount, partialTick);
+                        originTint, skinTint, pulse, player, age, limbSwing, limbSwingAmount, partialTick);
                     pose.popPose();
                 }
                 case BODY -> {
                     pose.pushPose();
                     model.body.translateAndRotate(pose);
                     renderTopGroup(part, group, i, count, pose, buffers, light, overlay,
-                        originTint, pulse, player, age, limbSwing, limbSwingAmount, partialTick);
+                        originTint, skinTint, pulse, player, age, limbSwing, limbSwingAmount, partialTick);
                     pose.popPose();
                 }
                 case ARM -> {
@@ -542,7 +545,7 @@ public final class CustomVisualModels implements SimpleSynchronousResourceReload
                         model.rightArm.translateAndRotate(pose);
                         applyArmFit(pose, false, slim, chest);
                         renderTopGroup(part, group, i, count, pose, buffers, light, overlay,
-                            originTint, pulse, player, age, limbSwing, limbSwingAmount, partialTick);
+                            originTint, skinTint, pulse, player, age, limbSwing, limbSwingAmount, partialTick);
                         pose.popPose();
                     }
                     if (drawLeft) {
@@ -550,7 +553,7 @@ public final class CustomVisualModels implements SimpleSynchronousResourceReload
                         model.leftArm.translateAndRotate(pose);
                         applyArmFit(pose, true, slim, chest);
                         renderTopGroup(part, group, i, count, pose, buffers, light, overlay,
-                            originTint, pulse, player, age, limbSwing, limbSwingAmount, partialTick);
+                            originTint, skinTint, pulse, player, age, limbSwing, limbSwingAmount, partialTick);
                         pose.popPose();
                     }
                 }
@@ -578,6 +581,14 @@ public final class CustomVisualModels implements SimpleSynchronousResourceReload
     public static void renderArmFirstPerson(CustomPart part, PoseStack pose, MultiBufferSource buffers,
                                             int light, int overlay, int originTint,
                                             AbstractClientPlayer player, boolean left, boolean chest) {
+        renderArmFirstPerson(part, pose, buffers, light, overlay, originTint, VisualStyle.NO_TINT,
+            player, left, chest);
+    }
+
+    /** {@link #renderArmFirstPerson} in the colour the player picked for that arm's skin. */
+    public static void renderArmFirstPerson(CustomPart part, PoseStack pose, MultiBufferSource buffers,
+                                            int light, int overlay, int originTint, int skinTint,
+                                            AbstractClientPlayer player, boolean left, boolean chest) {
         String wantedSide = left ? "left" : "right";
         float age = (net.minecraft.Util.getMillis() % 3_600_000L) / 50.0F;
         float pulse = 0.78F + 0.22F * (0.5F + 0.5F * Mth.sin(age * 0.08F));
@@ -588,21 +599,21 @@ public final class CustomVisualModels implements SimpleSynchronousResourceReload
             if (!group.visible(false, chest, false)) continue;
             if (!group.side().isEmpty() && !wantedSide.equals(group.side())) continue;
             renderTopGroup(part, group, i, count, pose, buffers, light, overlay,
-                originTint, pulse, player, age, 0.0F, 0.0F, 0.0F);
+                originTint, skinTint, pulse, player, age, 0.0F, 0.0F, 0.0F);
         }
     }
 
     private static void renderTopGroup(CustomPart part, BakedGroup group, int index, int count,
                                        PoseStack pose, MultiBufferSource buffers, int light, int overlay,
-                                       int originTint, float pulse, AbstractClientPlayer player,
+                                       int originTint, int skinTint, float pulse, AbstractClientPlayer player,
                                        float age, float limbSwing, float limbSwingAmount, float partialTick) {
-        renderGroupNode(part, group, pose, buffers, light, overlay, originTint, pulse,
+        renderGroupNode(part, group, pose, buffers, light, overlay, originTint, skinTint, pulse,
             player, age, limbSwing, limbSwingAmount, partialTick, index, count, 0);
     }
 
     private static void renderGroupNode(CustomPart part, BakedGroup group, PoseStack pose,
                                         MultiBufferSource buffers, int light, int overlay,
-                                        int originTint, float pulse, AbstractClientPlayer player,
+                                        int originTint, int skinTint, float pulse, AbstractClientPlayer player,
                                         float age, float limbSwing, float limbSwingAmount,
                                         float partialTick, int index, int count, int depth) {
         pose.pushPose();
@@ -614,8 +625,12 @@ public final class CustomVisualModels implements SimpleSynchronousResourceReload
         if (group.rx() != 0.0F) pose.mulPose(Axis.XP.rotation(group.rx()));
 
         if (!group.cubes().isEmpty()) {
-            ResourceLocation tex = group.skinColored() ? player.getSkin().texture() : part.texture();
-            int tint = group.skinColored() ? 0xFFFFFF : blendTint(originTint, part.tintStrength());
+            // a colour the player picked repaints the skin's own texture (pattern and shading stay);
+            // parts drawn with the player's skin keep it
+            boolean painted = skinTint != VisualStyle.NO_TINT && !group.skinColored();
+            ResourceLocation tex = group.skinColored() ? player.getSkin().texture()
+                : (painted ? RecolouredSkins.texture(part.texture(), skinTint) : part.texture());
+            int tint = group.skinColored() || painted ? 0xFFFFFF : blendTint(originTint, part.tintStrength());
             int drawLight = group.fullBright() ? LightTexture.FULL_BRIGHT : light;
             int drawColor = 0xFF000000 | (group.fullBright() ? scaleRgb(tint, pulse) : tint);
 
@@ -623,7 +638,9 @@ public final class CustomVisualModels implements SimpleSynchronousResourceReload
             drawCubes(group.cubes(), pose, base, drawLight, overlay, drawColor, 0.0F);
 
             if (!group.skinColored() && !group.fullBright() && part.glow() && part.glowTexture() != null) {
-                VertexConsumer lit = buffers.getBuffer(RenderType.entityCutoutNoCull(part.glowTexture()));
+                // the glowing details take the colour too, or a painted skin would still shine in its old one
+                VertexConsumer lit = buffers.getBuffer(RenderType.entityCutoutNoCull(painted
+                    ? RecolouredSkins.texture(part.glowTexture(), skinTint) : part.glowTexture()));
                 int glowColor = 0xFF000000 | scaleRgb(0xFFFFFF, Math.min(1.0F, 0.85F + 0.15F * pulse));
                 // Push emissive overlay slightly along each face normal to prevent depth Z-fighting
                 drawCubes(group.cubes(), pose, lit, LightTexture.FULL_BRIGHT, OverlayTexture.NO_OVERLAY, glowColor, 0.0025F);
@@ -633,7 +650,7 @@ public final class CustomVisualModels implements SimpleSynchronousResourceReload
         int chCount = group.children().size();
         for (int ci = 0; ci < chCount; ci++) {
             renderGroupNode(part, group.children().get(ci), pose, buffers, light, overlay, originTint,
-                pulse, player, age, limbSwing, limbSwingAmount, partialTick, ci, chCount, depth + 1);
+                skinTint, pulse, player, age, limbSwing, limbSwingAmount, partialTick, ci, chCount, depth + 1);
         }
         pose.popPose();
     }

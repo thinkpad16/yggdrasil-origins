@@ -204,6 +204,8 @@ public final class CustomiseScreen extends YggContainerScreen {
 
     private Category activeCategory = Category.FULL_SETS;
     private VisualPart selectedPart;
+    /** The custom skin the Colours tab paints, or null when it paints {@link #selectedPart}; the arms are one tab, RIGHT_ARM. */
+    private CosmeticSlot selectedSkinSlot;
     private boolean filterOwned = true;
     private boolean filterLocked = true;
     private boolean filterLegendaryOnly = false;
@@ -483,15 +485,107 @@ public final class CustomiseScreen extends YggContainerScreen {
         return false;
     }
 
+    /** Keeps the Colours selection on a tab that exists: a worn custom skin first, else a visible part. */
     private void ensureValidSelectedPart() {
-        List<VisualPart> scoped = recolourableParts();
-        if (!scoped.isEmpty()) {
-            if (selectedPart == null || !scoped.contains(selectedPart)) {
-                selectedPart = scoped.get(0);
-            }
-        } else {
-            selectedPart = null;
+        VisualStyle shown = effectivePreviewStyle();
+        List<CosmeticSlot> skins = skinColourSlots(shown);
+        List<VisualPart> visible = uncoveredParts(shown);
+        if (selectedSkinSlot != null ? skins.contains(selectedSkinSlot)
+                : selectedPart != null && visible.contains(selectedPart)) {
+            return;
         }
+        selectedSkinSlot = skins.isEmpty() ? null : skins.get(0);
+        selectedPart = selectedSkinSlot == null && !visible.isEmpty() ? visible.get(0) : null;
+    }
+
+    /** Standard parts the Colours tab can paint: recolourable and not hidden under a custom skin. */
+    private List<VisualPart> uncoveredParts(VisualStyle st) {
+        List<VisualPart> out = new ArrayList<>();
+        for (VisualPart part : recolourableParts()) {
+            if (!isPartOverriddenByCustom(st, part)) out.add(part);
+        }
+        return out;
+    }
+
+    /**
+     * Slots whose custom skin the Colours tab can paint, in body order: head, body, back, and the
+     * arms as one tab ({@code RIGHT_ARM}). None while a Whole-Only set is worn: it is shown as made.
+     */
+    private static List<CosmeticSlot> skinColourSlots(VisualStyle st) {
+        List<CosmeticSlot> out = new ArrayList<>();
+        if (st == null || isWholeSetLocked(st)) return out;
+        for (CosmeticSlot slot : List.of(CosmeticSlot.HEAD, CosmeticSlot.TORSO, CosmeticSlot.BACK)) {
+            if (!effectiveSlotSkin(st, slot).isEmpty()) out.add(slot);
+        }
+        if (!effectiveSlotSkin(st, CosmeticSlot.RIGHT_ARM).isEmpty()
+                || !effectiveSlotSkin(st, CosmeticSlot.LEFT_ARM).isEmpty()) {
+            out.add(CosmeticSlot.RIGHT_ARM);
+        }
+        return out;
+    }
+
+    /** The slots one skin colour tab paints: both arms for the arms tab. */
+    private static List<CosmeticSlot> paintedSlots(CosmeticSlot tab) {
+        return tab.isArm() ? List.of(CosmeticSlot.RIGHT_ARM, CosmeticSlot.LEFT_ARM) : List.of(tab);
+    }
+
+    /** A skin tab's colour: that of the first of its slots that wears a skin and has one. */
+    private static int skinTintOf(VisualStyle st, CosmeticSlot tab) {
+        for (CosmeticSlot slot : paintedSlots(tab)) {
+            if (effectiveSlotSkin(st, slot).isEmpty()) continue;
+            int tint = st.skinTint(slot);
+            if (tint != VisualStyle.NO_TINT) return tint;
+        }
+        return VisualStyle.NO_TINT;
+    }
+
+    /** {@code base} with the skin(s) of one tab painted {@code tint}, in the slots {@code shown} wears skins in. */
+    private static VisualStyle paintSkin(VisualStyle base, VisualStyle shown, CosmeticSlot tab, int tint) {
+        VisualStyle out = base;
+        for (CosmeticSlot slot : paintedSlots(tab)) {
+            if (!effectiveSlotSkin(shown, slot).isEmpty()) out = out.withSkinTint(slot, tint);
+        }
+        return out;
+    }
+
+    /** Whether any worn custom skin wears a colour of the player's. */
+    private static boolean anySkinTinted(VisualStyle st) {
+        for (CosmeticSlot tab : skinColourSlots(st)) {
+            if (skinTintOf(st, tab) != VisualStyle.NO_TINT) return true;
+        }
+        return false;
+    }
+
+    private static final String SKIN_TAB_PREFIX = "skin:";
+
+    /** A Colours tab: a standard part, or the custom skin worn in a slot. */
+    private record ColourTab(VisualPart part, CosmeticSlot slot) {
+        String key() {
+            return part != null ? part.key() : SKIN_TAB_PREFIX + slot.key();
+        }
+    }
+
+    /** The Colours tabs: worn custom skins first, then the standard parts still in sight. */
+    private List<ColourTab> colourTabs(VisualStyle shown) {
+        List<ColourTab> out = new ArrayList<>();
+        for (CosmeticSlot slot : skinColourSlots(shown)) out.add(new ColourTab(null, slot));
+        for (VisualPart part : uncoveredParts(shown)) out.add(new ColourTab(part, null));
+        return out;
+    }
+
+    private boolean isSelected(ColourTab tab) {
+        return tab.slot() != null ? tab.slot() == selectedSkinSlot
+            : selectedSkinSlot == null && tab.part() == selectedPart;
+    }
+
+    private static Component colourTabName(ColourTab tab) {
+        if (tab.part() != null) return partName(tab.part());
+        return Component.translatable("gui.yggdrasil_origins.customise.colour_zone."
+            + (tab.slot().isArm() ? "arms" : tab.slot().key()));
+    }
+
+    private static int colourTabTint(VisualStyle st, ColourTab tab) {
+        return tab.part() != null ? st.of(tab.part()).tint() : skinTintOf(st, tab.slot());
     }
 
     private boolean isPreviewingLocked() {
@@ -843,7 +937,8 @@ public final class CustomiseScreen extends YggContainerScreen {
             revertBtn.active = !lockedPreview.isEmpty() || !style.equals(savedStyle) || !style.isEmpty();
         }
         if (randomBtn != null) {
-            randomBtn.active = !recolourableParts().isEmpty() || ownedCountFor(Category.FULL_SETS) > 1;
+            randomBtn.active = !recolourableParts().isEmpty() || !skinColourSlots(effectivePreviewStyle()).isEmpty()
+                || ownedCountFor(Category.FULL_SETS) > 1;
             randomBtn.setTooltip(Tooltip.create(
                 Component.translatable("gui.yggdrasil_origins.customise.random_hint")));
         }
@@ -1001,7 +1096,7 @@ public final class CustomiseScreen extends YggContainerScreen {
             relayout = true;
             return;
         }
-        // COLOURS: reset tints on all recolourable parts
+        // COLOURS: reset tints on all recolourable parts and worn skins
         if (isWholeSetLocked(effectivePreviewStyle())) {
             UiSounds.locked();
             return;
@@ -1011,6 +1106,12 @@ public final class CustomiseScreen extends YggContainerScreen {
         for (VisualPart part : recolourableParts()) {
             if (cleared.of(part).tint() != VisualStyle.NO_TINT) {
                 cleared = cleared.with(part, VisualStyle.Trim.DEFAULT);
+                changed = true;
+            }
+        }
+        for (CosmeticSlot slot : CosmeticSlot.values()) {
+            if (cleared.skinTint(slot) != VisualStyle.NO_TINT) {
+                cleared = cleared.withSkinTint(slot, VisualStyle.NO_TINT);
                 changed = true;
             }
         }
@@ -1098,18 +1199,28 @@ public final class CustomiseScreen extends YggContainerScreen {
         relayout = true;
     }
 
-    private VisualStyle.Trim trim() {
-        return selectedPart == null ? VisualStyle.Trim.DEFAULT : style.of(selectedPart);
+    /** The colour the selected Colours tab wears now. */
+    private int selectedTint() {
+        if (selectedSkinSlot != null) return skinTintOf(effectivePreviewStyle(), selectedSkinSlot);
+        return selectedPart == null ? VisualStyle.NO_TINT : style.of(selectedPart).tint();
     }
 
     /**
-     * Changes ONLY colour tint on the selected visible built-in part — never alters part shapes,
-     * sizes, or equipped custom Blockbench skin slots.
+     * Changes ONLY the colour of the selected tab: a visible built-in part, or the custom skin worn
+     * in a slot - never part shapes, sizes, or which skins are equipped.
      */
     private void paintSelectedPart(int tint) {
-        if (selectedPart == null || !selectedPart.recolourable()) return;
         VisualStyle shown = effectivePreviewStyle();
-        if (isWholeSetLocked(shown) || isPartOverriddenByCustom(shown, selectedPart)) return;
+        if (isWholeSetLocked(shown)) return;
+        if (selectedSkinSlot != null) {
+            if (!skinColourSlots(shown).contains(selectedSkinSlot)) return;
+            compareSaved = false;
+            apply(paintSkin(style, shown, selectedSkinSlot, tint));
+            UiSounds.swatch();
+            return;
+        }
+        if (selectedPart == null || !selectedPart.recolourable()) return;
+        if (isPartOverriddenByCustom(shown, selectedPart)) return;
         compareSaved = false;
         apply(style.with(selectedPart, VisualStyle.Trim.DEFAULT.withTint(tint).clamped(selectedPart)));
         UiSounds.swatch();
@@ -1166,14 +1277,18 @@ public final class CustomiseScreen extends YggContainerScreen {
         relayout = true;
     }
 
+    /** Paints every tab - visible parts and worn skins - the selected tab's colour. */
     private void colourAll() {
         VisualStyle shown = effectivePreviewStyle();
-        int tint = trim().tint();
+        int tint = selectedTint();
         VisualStyle painted = style;
         boolean anyUpdated = false;
-        for (VisualPart part : recolourableParts()) {
-            if (isPartOverriddenByCustom(shown, part)) continue;
+        for (VisualPart part : uncoveredParts(shown)) {
             painted = painted.with(part, VisualStyle.Trim.DEFAULT.withTint(tint).clamped(part));
+            anyUpdated = true;
+        }
+        for (CosmeticSlot tab : skinColourSlots(shown)) {
+            painted = paintSkin(painted, shown, tab, tint);
             anyUpdated = true;
         }
         if (!anyUpdated) {
@@ -1224,6 +1339,13 @@ public final class CustomiseScreen extends YggContainerScreen {
                 ? ownPalette.get(rng.nextInt(ownPalette.size()))
                 : PALETTE[1 + rng.nextInt(PALETTE.length - 1)];
             rolled = rolled.with(part, VisualStyle.Trim.DEFAULT.withTint(tint).clamped(part));
+            anyRolled = true;
+        }
+        for (CosmeticSlot tab : skinColourSlots(shown)) {
+            int tint = !ownPalette.isEmpty() && rng.nextInt(3) > 0
+                ? ownPalette.get(rng.nextInt(ownPalette.size()))
+                : PALETTE[1 + rng.nextInt(PALETTE.length - 1)];
+            rolled = paintSkin(rolled, shown, tab, tint);
             anyRolled = true;
         }
         if (!anyRolled) {
@@ -1399,8 +1521,9 @@ public final class CustomiseScreen extends YggContainerScreen {
             graphics.renderTooltip(font,
                 Component.translatable("gui.yggdrasil_origins.customise.sort_tip"), mouseX, mouseY);
         } else if (hoveredDefaultSwatch) {
-            graphics.renderTooltip(font,
-                Component.translatable("gui.yggdrasil_origins.customise.swatch_default_tip"), mouseX, mouseY);
+            graphics.renderTooltip(font, Component.translatable(selectedSkinSlot != null
+                ? "gui.yggdrasil_origins.customise.swatch_skin_default_tip"
+                : "gui.yggdrasil_origins.customise.swatch_default_tip"), mouseX, mouseY);
         } else if (hoveredSkinCard != null) {
             renderSkinCardTooltip(graphics, hoveredSkinCard, mouseX, mouseY);
         } else if (hoveredQuickCat != null) {
@@ -1446,7 +1569,8 @@ public final class CustomiseScreen extends YggContainerScreen {
                     .withStyle(r.chatColor()));
             }
         } else {
-            boolean tinted = recolourableParts().stream().anyMatch(p -> style.of(p).tint() != VisualStyle.NO_TINT);
+            boolean tinted = recolourableParts().stream().anyMatch(p -> style.of(p).tint() != VisualStyle.NO_TINT)
+                || anySkinTinted(shown);
             lines.add(Component.translatable(tinted
                     ? "gui.yggdrasil_origins.customise.colours_custom"
                     : "gui.yggdrasil_origins.customise.skin_standard")
@@ -1891,7 +2015,8 @@ public final class CustomiseScreen extends YggContainerScreen {
         return switch (cat) {
             case FULL_SETS -> shown.hasSkin();
             case HEAD, TORSO, BACK, RIGHT_ARM, LEFT_ARM -> !effectiveSlotSkin(shown, cat.slot).isEmpty();
-            case COLOURS -> recolourableParts().stream().anyMatch(p -> style.of(p).tint() != VisualStyle.NO_TINT);
+            case COLOURS -> recolourableParts().stream().anyMatch(p -> style.of(p).tint() != VisualStyle.NO_TINT)
+                || anySkinTinted(shown);
         };
     }
 
@@ -2185,32 +2310,33 @@ public final class CustomiseScreen extends YggContainerScreen {
             return;
         }
 
-        // Colours top bar: recolourable part tabs with live swatch dot + utility button
+        // Colours top bar: a tab per worn custom skin and per visible standard part, each with a
+        // live swatch dot, plus "colour all"
         int y = bodyTop + 6;
+        ensureValidSelectedPart();
         VisualStyle shown = effectivePreviewStyle();
-        List<VisualPart> scoped = recolourableParts();
-        if (!scoped.isEmpty()) {
-            for (int i = 0; i < scoped.size(); i++) {
-                VisualPart part = scoped.get(i);
-                String lbl = partName(part).getString();
+        List<ColourTab> tabs = colourTabs(shown);
+        if (!tabs.isEmpty()) {
+            for (int i = 0; i < tabs.size(); i++) {
+                ColourTab tab = tabs.get(i);
+                String lbl = colourTabName(tab).getString();
                 int pw = Math.min(102, font.width(lbl) + 20);
                 if (x + pw > gridX + gridW - 86) break;
-                boolean sel = part == selectedPart;
-                boolean overridden = isPartOverriddenByCustom(shown, part);
-                HitRect hit = new HitRect(x, y - 1, pw, 16, i, part.key());
+                boolean sel = isSelected(tab);
+                HitRect hit = new HitRect(x, y - 1, pw, 16, i, tab.key());
                 partTabHits.add(hit);
                 boolean over = hit.contains(mouseX, mouseY);
                 rounded(graphics, x, y - 1, x + pw, y + 15,
                     withAlpha(sel ? RGB_ACCENT : (over ? RGB_CARD_HI : RGB_CARD), (sel ? 0.20f : 0.88f) * in));
                 frame(graphics, x, y - 1, x + pw, y + 15,
                     withAlpha(sel ? RGB_ACCENT : (over ? RGB_ACCENT2 : RGB_EDGE), in));
-                // Live 6x6 swatch chip (or amber dot when covered by a custom skin)
-                int pTint = style.of(part).tint();
-                int dotRgb = overridden ? RGB_LOCK : (pTint == VisualStyle.NO_TINT ? RGB_DIM : pTint);
+                // Live 6x6 swatch chip: the chosen colour; a skin in its own colours shows white
+                int pTint = colourTabTint(shown, tab);
+                int dotRgb = pTint != VisualStyle.NO_TINT ? pTint : (tab.slot() != null ? RGB_TEXT : RGB_DIM);
                 graphics.fill(x + 4, y + 4, x + 10, y + 10, withAlpha(dotRgb, in));
                 graphics.renderOutline(x + 4, y + 4, 6, 6, withAlpha(0x0A0C14, 0.7f * in));
                 graphics.drawString(font, trimToWidth(lbl, pw - 16), x + 13, y + 3,
-                    withAlpha(sel ? RGB_ACCENT : (overridden ? RGB_DIM : RGB_TEXT), in), false);
+                    withAlpha(sel ? RGB_ACCENT : RGB_TEXT, in), false);
                 x += pw + 4;
             }
         } else {
@@ -2219,16 +2345,7 @@ public final class CustomiseScreen extends YggContainerScreen {
         }
 
         if (isWholeSetLocked(shown)) return;
-        boolean selectedSlotCustom = selectedPart != null
-            && isPartOverriddenByCustom(shown, selectedPart);
-        if (selectedSlotCustom) {
-            String lbl = Component.translatable("gui.yggdrasil_origins.customise.switch_to_standard").getString();
-            int bw = font.width(lbl) + 12;
-            int bx = gridX + gridW - 8 - bw;
-            if (bx > x + 4) {
-                drawInlineAction(graphics, bx, y - 1, bw, 16, lbl, 11, RGB_ACCENT, in, mouseX, mouseY);
-            }
-        } else if (scoped.size() > 1 && hasAnyUncoveredRecolourable(shown)) {
+        if (tabs.size() > 1) {
             String lbl = Component.translatable("gui.yggdrasil_origins.customise.colour_all").getString();
             int bw = font.width(lbl) + 12;
             int bx = gridX + gridW - 8 - bw;
@@ -2682,14 +2799,28 @@ public final class CustomiseScreen extends YggContainerScreen {
             y += ch + 9;
         }
 
+        ensureValidSelectedPart();
         VisualPart part = selectedPart;
-        if (part == null || !part.recolourable()) {
+        if (selectedSkinSlot != null) {
+            // which skin is painted, and how: its pattern and shading stay, the hue changes
+            String worn = effectiveSlotSkin(shown, selectedSkinSlot);
+            if (worn.isEmpty() && selectedSkinSlot.isArm()) worn = effectiveSlotSkin(shown, CosmeticSlot.LEFT_ARM);
+            String skinId = worn;
+            Component name = SkinCatalog.byId(skinId)
+                .<Component>map(entry -> Component.translatable(entry.translationKey()))
+                .orElse(Component.literal(skinId));
+            List<FormattedCharSequence> lines = font.split(
+                Component.translatable("gui.yggdrasil_origins.customise.skin_colour_hint", name), w);
+            for (int i = 0; i < lines.size() && i < 2; i++) {
+                graphics.drawString(font, lines.get(i), x, y, withAlpha(RGB_DIM, in), false);
+                y += 10;
+            }
+            y += 4;
+        } else if (part == null || !part.recolourable()) {
             Component msg = Component.translatable("gui.yggdrasil_origins.colour.nothing");
             graphics.drawString(font, msg, x, y + 6, withAlpha(RGB_DIM, in), false);
             return;
-        }
-
-        if (isPartOverriddenByCustom(shown, part)) {
+        } else if (isPartOverriddenByCustom(shown, part)) {
             Component notice = Component.translatable("gui.yggdrasil_origins.customise.skin_active_notice");
             List<FormattedCharSequence> lines = font.split(notice, w - 14);
             int cardH = Math.max(46, lines.size() * 10 + 32);
@@ -2728,7 +2859,7 @@ public final class CustomiseScreen extends YggContainerScreen {
 
     private void drawSwatch(GuiGraphics graphics, int x, int y, int colour, float in, int mouseX, int mouseY) {
         int s = swatchSize - 2;
-        boolean chosen = trim().tint() == colour;
+        boolean chosen = selectedTint() == colour;
         boolean over = mouseX >= x && mouseX <= x + s && mouseY >= y && mouseY <= y + s;
         if (colour == VisualStyle.NO_TINT) {
             if (over) hoveredDefaultSwatch = true;
@@ -2975,8 +3106,20 @@ public final class CustomiseScreen extends YggContainerScreen {
             }
             for (HitRect hit : partTabHits) {
                 if (hit.contains(mouseX, mouseY)) {
-                    VisualPart clicked = VisualPart.of(hit.payload());
-                    if (clicked != null && clicked != selectedPart) {
+                    String key = hit.payload();
+                    if (key.startsWith(SKIN_TAB_PREFIX)) {
+                        CosmeticSlot slot = CosmeticSlot.parse(key.substring(SKIN_TAB_PREFIX.length()));
+                        if (slot != null && slot != selectedSkinSlot) {
+                            selectedSkinSlot = slot;
+                            glideCameraTo(defaultYawForSlot(slot));
+                            UiSounds.tab();
+                            relayout = true;
+                        }
+                        return true;
+                    }
+                    VisualPart clicked = VisualPart.of(key);
+                    if (clicked != null && (clicked != selectedPart || selectedSkinSlot != null)) {
+                        selectedSkinSlot = null;
                         selectedPart = clicked;
                         glideCameraTo(defaultYawForSlot(clicked.cosmeticSlot()));
                         UiSounds.tab();
@@ -3001,9 +3144,10 @@ public final class CustomiseScreen extends YggContainerScreen {
                     }
                 }
             }
-            if (activeCategory == Category.COLOURS && selectedPart != null
+            if (activeCategory == Category.COLOURS
+                    && (selectedSkinSlot != null
+                        || selectedPart != null && !isPartOverriddenByCustom(effectivePreviewStyle(), selectedPart))
                     && !isWholeSetLocked(effectivePreviewStyle())
-                    && !isPartOverriddenByCustom(effectivePreviewStyle(), selectedPart)
                     && clickedSwatch(mouseX, mouseY)) {
                 return true;
             }
@@ -3068,7 +3212,7 @@ public final class CustomiseScreen extends YggContainerScreen {
     }
 
     private boolean clickedSwatch(double mouseX, double mouseY) {
-        if (selectedPart == null || !selectedPart.recolourable()) return false;
+        if (selectedSkinSlot == null && (selectedPart == null || !selectedPart.recolourable())) return false;
         int x = contentLeft + 2;
         int y = swatchGridY;
         int s = swatchSize - 2;
