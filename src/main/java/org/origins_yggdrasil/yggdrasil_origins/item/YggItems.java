@@ -51,8 +51,13 @@ public final class YggItems {
 
     /** A Wardrobe Scroll that gives {@code grant}. */
     public static ItemStack skinScroll(String grant) {
+        return skinScroll(SkinGrantData.of(grant));
+    }
+
+    /** A Wardrobe Scroll that gives what {@code data} names, filters and all. */
+    public static ItemStack skinScroll(SkinGrantData data) {
         ItemStack stack = new ItemStack(SKIN_SCROLL);
-        stack.set(SKIN_GRANT, SkinGrantData.of(grant));
+        stack.set(SKIN_GRANT, data);
         return stack;
     }
 

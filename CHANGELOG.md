@@ -206,6 +206,12 @@ Work since 1.0.0. Minecraft 1.21.1, Fabric.
   The suggestions list every set with its origin, rarity and pieces, and after the set only the
   pieces it has; a name that fits several sets lists them. In the old form
   (`/ygg skin scroll @p elf 11 back`) a suggested set number, id or piece now shows what it means.
+- **Random scrolls for one origin and one rarity.**
+  `/ygg skin scroll <players> random <origin|any|current> [<rarity>|any] [set|piece] [count]`
+  makes a scroll with a random set (or piece) of that origin and rarity, for example
+  `random elf epic`. The suggestions say how many sets each origin and rarity has; a choice with
+  nothing in it is refused instead of giving a scroll that never works. A random scroll or a
+  collection names whose and which rarity: "Wardrobe Scroll: Random Skin (Elf, Epic)".
 - **Unsaved changes are no longer lost to one Esc.** With a changed look, the first Esc (or ✕)
   shows a short note instead of closing; a second press within four seconds discards the changes,
   Enter saves them. Trying on locked skins never asks - there is nothing to save.

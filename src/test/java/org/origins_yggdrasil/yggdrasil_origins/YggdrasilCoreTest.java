@@ -829,6 +829,71 @@ class YggdrasilCoreTest {
     }
 
     @Test
+    void randomScrollOfOneOriginAndOneRarity() {
+        java.util.function.Function<String, String> originOf = org.origins_yggdrasil.yggdrasil_origins.visual.SkinGrant::originOf;
+        assertEquals("elf", originOf.apply("elf random_set"));
+        assertEquals("elf", originOf.apply("elf random_piece"));
+        assertEquals("elf", originOf.apply("origin elf"));
+        assertEquals("current", originOf.apply("current random_piece"));
+        for (String none : List.of("random_set", "rarity epic random_set", "legendary", "all", "elf 3", "current 2 head",
+                SkinCatalog.all().get(0).id())) {
+            assertNull(originOf.apply(none), none);
+        }
+
+        // what "/ygg skin scroll @p random elf epic set" writes: the elf sets, epic ones only
+        var epic = grantData("{grant:'elf random_set',rarity:'epic'}").getOrThrow();
+        assertTrue(epic.isRandom());
+        var preview = org.origins_yggdrasil.yggdrasil_origins.visual.SkinGrantService
+            .preview("elf random_set", epic.filter(), null, null);
+        List<SkinCatalog.Entry> expected = SkinCatalog.forOrigin("elf").stream()
+            .filter(e -> e.rarity() == SkinCatalog.Rarity.EPIC).toList();
+        assertFalse(expected.isEmpty());
+        assertEquals(expected, preview.skins());
+        var pieces = org.origins_yggdrasil.yggdrasil_origins.visual.SkinGrantService
+            .preview("elf random_piece", epic.filter(), null, null);
+        assertEquals(expected.stream().filter(e -> !e.isWholeSetOnly()).mapToInt(SkinCatalog.Entry::slotCount).sum(),
+            pieces.choices());
+    }
+
+    @Test
+    void scrollCommandReadsTheRandomAndTheSetForms() {
+        var dispatcher = new com.mojang.brigadier.CommandDispatcher<net.minecraft.commands.CommandSourceStack>();
+        dispatcher.register(net.minecraft.commands.Commands.literal("ygg")
+            .then(org.origins_yggdrasil.yggdrasil_origins.visual.SkinCommands.branch()));
+        var source = new net.minecraft.commands.CommandSourceStack(net.minecraft.commands.CommandSource.NULL,
+            net.minecraft.world.phys.Vec3.ZERO, net.minecraft.world.phys.Vec2.ZERO, null, 4, "test",
+            net.minecraft.network.chat.Component.literal("test"), null, null);
+        String id = SkinCatalog.all().get(0).id();
+        for (String command : List.of(
+                "ygg skin scroll @p random elf epic piece 3", "ygg skin scroll @p random elf",
+                "ygg skin scroll @p random any legendary", "ygg skin scroll @p random current rare set",
+                "ygg skin scroll @p set \"Moon Silver\" head 2", "ygg skin scroll @p set " + id,
+                "ygg skin scroll @p random_set", "ygg skin scroll @p 2 elf 3 head",
+                "ygg skin token @a random dwarf rare piece")) {
+            var parse = dispatcher.parse(command, source);
+            assertTrue(parse.getExceptions().isEmpty(), command + ": " + parse.getExceptions());
+            assertFalse(parse.getReader().canRead(), command + ": stopped at " + parse.getReader().getCursor());
+            assertNotNull(parse.getContext().build(command).getCommand(), command + " runs");
+        }
+        // "random_set" is still a grant, not the "random" form
+        var grant = dispatcher.parse("ygg skin scroll @p random_set", source);
+        assertTrue(grant.getContext().build("ygg skin scroll @p random_set").getNodes().stream()
+            .anyMatch(node -> "grant".equals(node.getNode().getName())));
+
+        java.util.function.Function<String, List<String>> suggest = typed -> dispatcher
+            .getCompletionSuggestions(dispatcher.parse(typed, source)).join().getList().stream()
+            .map(com.mojang.brigadier.suggestion.Suggestion::getText).toList();
+        List<String> origins = suggest.apply("ygg skin scroll @p random ");
+        assertTrue(origins.containsAll(List.of("any", "current", "elf", "dwarf")), origins::toString);
+        List<String> rarities = suggest.apply("ygg skin scroll @p random elf ");
+        assertTrue(rarities.containsAll(List.of("any", "common", "uncommon", "rare", "epic", "legendary")),
+            rarities::toString);
+        assertEquals(List.of("piece", "set"), suggest.apply("ygg skin scroll @p random elf epic "));
+        assertTrue(suggest.apply("ygg skin scroll @p set " + id.substring(0, 6)).contains(id));
+        assertTrue(suggest.apply("ygg skin scroll @p set " + id + " ").contains("full"));
+    }
+
+    @Test
     void skinSetsAreFoundByIdOrByTheirName() {
         var names = org.origins_yggdrasil.yggdrasil_origins.visual.SkinSetNames.class;
         assertNotNull(names);

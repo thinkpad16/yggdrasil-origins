@@ -16,6 +16,7 @@ import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
 import org.origins_yggdrasil.yggdrasil_origins.visual.CosmeticSlot;
 import org.origins_yggdrasil.yggdrasil_origins.visual.SkinCatalog;
+import org.origins_yggdrasil.yggdrasil_origins.visual.SkinCommands;
 import org.origins_yggdrasil.yggdrasil_origins.visual.SkinGrant;
 import org.origins_yggdrasil.yggdrasil_origins.visual.SkinGrantData;
 import org.origins_yggdrasil.yggdrasil_origins.visual.SkinGrantService;
@@ -108,8 +109,33 @@ public class SkinScrollItem extends Item {
         MutableComponent name = kind == null
             ? super.getName(stack).copy()
             : Component.translatable(getDescriptionId() + "." + kind.key());
+        // a random grant or a collection says whose and of what rarity: "Random Skin (Elf, Epic)"
+        Component about = data == null || kind == null ? null : about(data);
+        if (about != null) name = Component.translatable(getDescriptionId() + ".about", name, about);
         SkinCatalog.Rarity rarity = data == null ? null : data.rarity();
         return rarity == null ? name : name.withStyle(rarity.chatColor());
+    }
+
+    /** "Elf, Epic", "your origin", "Legendary": whose sets and which rarity, or null for none. */
+    private static Component about(SkinGrantData data) {
+        String origin = data.grant().map(SkinGrant::originOf).orElse(null);
+        if (origin == null && data.filter().origins().size() == 1) {
+            origin = SkinCatalog.originPathOf(data.filter().origins().get(0));
+        }
+        SkinCatalog.Rarity rarity = data.filter().rarity()
+            .orElseGet(() -> data.grant().map(SkinGrant::rarityOf).orElse(null));
+        if (origin == null && rarity == null) return null;
+        MutableComponent out = Component.empty();
+        if (origin != null) {
+            out.append("current".equals(origin)
+                ? Component.translatable("item.yggdrasil_origins.skin_scroll.your_origin")
+                : SkinCommands.originName(origin));
+        }
+        if (rarity != null) {
+            if (origin != null) out.append(", ");
+            out.append(Component.translatable(rarity.translationKey()));
+        }
+        return out;
     }
 
     /** Random or not, then what it gives in detail: see {@link SkinScrollTooltip}. */

@@ -550,6 +550,30 @@ public final class SkinCommands {
         return Commands.literal(literal)
             .requires(source -> source.hasPermission(org.origins_yggdrasil.yggdrasil_origins.YggdrasilOrigins.config().adminPermissionLevel))
             .then(Commands.argument("players", EntityArgument.players())
+                // a random set or piece of one origin (any, or the reader's own) and one rarity (or any):
+                // /ygg skin scroll @p random elf epic piece 3
+                .then(Commands.literal("random")
+                    .then(Commands.argument("origin", StringArgumentType.word())
+                        .suggests((ctx, builder) -> suggestRandomOrigins(builder))
+                        .executes(ctx -> giveRandomScrolls(ctx.getSource(), EntityArgument.getPlayers(ctx, "players"),
+                            StringArgumentType.getString(ctx, "origin"), "any", "set", 1))
+                        .then(Commands.argument("rarity", StringArgumentType.word())
+                            .suggests((ctx, builder) -> suggestRandomRarities(StringArgumentType.getString(ctx, "origin"), builder))
+                            .executes(ctx -> giveRandomScrolls(ctx.getSource(), EntityArgument.getPlayers(ctx, "players"),
+                                StringArgumentType.getString(ctx, "origin"), StringArgumentType.getString(ctx, "rarity"),
+                                "set", 1))
+                            .then(Commands.argument("kind", StringArgumentType.word())
+                                .suggests((ctx, builder) -> suggestRandomKinds(builder))
+                                .executes(ctx -> giveRandomScrolls(ctx.getSource(),
+                                    EntityArgument.getPlayers(ctx, "players"), StringArgumentType.getString(ctx, "origin"),
+                                    StringArgumentType.getString(ctx, "rarity"), StringArgumentType.getString(ctx, "kind"), 1))
+                                .then(Commands.argument("count", IntegerArgumentType.integer(1, 64 * 36))
+                                    .executes(ctx -> giveRandomScrolls(ctx.getSource(),
+                                        EntityArgument.getPlayers(ctx, "players"),
+                                        StringArgumentType.getString(ctx, "origin"),
+                                        StringArgumentType.getString(ctx, "rarity"),
+                                        StringArgumentType.getString(ctx, "kind"),
+                                        IntegerArgumentType.getInteger(ctx, "count"))))))))
                 // by the set's name or id: /ygg skin scroll @p set "Moon Silver" head 3
                 .then(Commands.literal("set")
                     .then(Commands.argument("set", StringArgumentType.string())
@@ -653,6 +677,129 @@ public final class SkinCommands {
         return giveScrolls(source, targets, count, grant);
     }
 
+    /** {@code any}, {@code current} and every origin, each with its name and how many sets it has. */
+    private static java.util.concurrent.CompletableFuture<com.mojang.brigadier.suggestion.Suggestions>
+            suggestRandomOrigins(SuggestionsBuilder builder) {
+        String typed = builder.getRemaining().toLowerCase(Locale.ROOT);
+        if ("any".startsWith(typed)) {
+            builder.suggest("any", Component.translatable("command.yggdrasil_origins.skin.scroll.random.any_origin",
+                SkinCatalog.all().size()));
+        }
+        if ("current".startsWith(typed)) {
+            builder.suggest("current", Component.translatable("command.yggdrasil_origins.skin.scroll.random.current"));
+        }
+        for (String origin : SkinCatalog.origins()) {
+            if (!origin.startsWith(typed) && !SharedSuggestionProvider.matchesSubStr(typed, origin)) continue;
+            builder.suggest(origin, Component.translatable("command.yggdrasil_origins.skin.scroll.random.origin",
+                originName(origin), SkinCatalog.forOrigin(origin).size()));
+        }
+        return builder.buildFuture();
+    }
+
+    /** {@code any} and the rarities, each with how many sets of the chosen origin have it. */
+    private static java.util.concurrent.CompletableFuture<com.mojang.brigadier.suggestion.Suggestions>
+            suggestRandomRarities(String originWord, SuggestionsBuilder builder) {
+        String typed = builder.getRemaining().toLowerCase(Locale.ROOT);
+        List<SkinCatalog.Entry> pool = randomPool(originWord);
+        if ("any".startsWith(typed)) {
+            builder.suggest("any", pool == null
+                ? Component.translatable("command.yggdrasil_origins.skin.scroll.random.any_rarity_current")
+                : Component.translatable("command.yggdrasil_origins.skin.scroll.random.any_rarity", pool.size()));
+        }
+        for (SkinCatalog.Rarity rarity : SkinCatalog.Rarity.values()) {
+            if (!rarity.key().startsWith(typed)) continue;
+            Component name = Component.translatable(rarity.translationKey()).withStyle(rarity.chatColor());
+            if (pool == null) {
+                builder.suggest(rarity.key(), name);
+                continue;
+            }
+            int sets = (int) pool.stream().filter(e -> e.rarity() == rarity).count();
+            builder.suggest(rarity.key(), Component.translatable(
+                "command.yggdrasil_origins.skin.scroll.random.rarity", name, sets));
+        }
+        return builder.buildFuture();
+    }
+
+    private static java.util.concurrent.CompletableFuture<com.mojang.brigadier.suggestion.Suggestions>
+            suggestRandomKinds(SuggestionsBuilder builder) {
+        String typed = builder.getRemaining().toLowerCase(Locale.ROOT);
+        if ("set".startsWith(typed)) {
+            builder.suggest("set", Component.translatable("command.yggdrasil_origins.skin.scroll.random.kind.set"));
+        }
+        if ("piece".startsWith(typed)) {
+            builder.suggest("piece", Component.translatable("command.yggdrasil_origins.skin.scroll.random.kind.piece"));
+        }
+        return builder.buildFuture();
+    }
+
+    /** The sets a random scroll draws from: one origin's, every set ({@code any}), or null for {@code current}. */
+    private static List<SkinCatalog.Entry> randomPool(String originWord) {
+        String word = originWord.trim().toLowerCase(Locale.ROOT);
+        if ("current".equals(word)) return null;
+        if ("any".equals(word) || "all".equals(word)) return SkinCatalog.all();
+        return SkinCatalog.forOrigin(SkinCatalog.originPathOf(word));
+    }
+
+    /**
+     * Scrolls with a random set or piece of one origin ({@code any}: every origin, {@code current}: the
+     * reader's own) and one rarity ({@code any}: every rarity). Refused when nothing fits, so a scroll
+     * that could never give anything is not made.
+     */
+    private static int giveRandomScrolls(CommandSourceStack source, Collection<ServerPlayer> targets,
+                                         String originWord, String rarityWord, String kindWord, int count) {
+        String kind = kindWord.trim().toLowerCase(Locale.ROOT);
+        boolean piece;
+        switch (kind) {
+            case "set", "full", "whole" -> piece = false;
+            case "piece", "part" -> piece = true;
+            default -> {
+                source.sendFailure(Component.translatable("command.yggdrasil_origins.skin.scroll.random.bad_kind", kindWord));
+                return 0;
+            }
+        }
+        String rarityKey = rarityWord.trim().toLowerCase(Locale.ROOT);
+        SkinCatalog.Rarity rarity = null;
+        if (!"any".equals(rarityKey) && !"all".equals(rarityKey)) {
+            rarity = SkinGrant.rarity(rarityKey);
+            if (rarity == null) {
+                source.sendFailure(Component.translatable("command.yggdrasil_origins.skin.scroll.random.bad_rarity",
+                    rarityWord));
+                return 0;
+            }
+        }
+        String random = piece ? SkinGrant.RANDOM_PIECE : SkinGrant.RANDOM_SET;
+        String word = originWord.trim().toLowerCase(Locale.ROOT);
+        String grant;
+        if ("any".equals(word) || "all".equals(word)) {
+            grant = rarity == null ? random : "rarity " + rarity.key() + " " + random;
+            rarity = null; // the grant says it already
+        } else if ("current".equals(word)) {
+            grant = "current " + random;
+        } else {
+            String origin = SkinCatalog.originPathOf(word);
+            if (SkinCatalog.forOrigin(origin).isEmpty()) {
+                source.sendFailure(Component.translatable("command.yggdrasil_origins.skin.scroll.random.bad_origin",
+                    originWord));
+                return 0;
+            }
+            grant = origin + " " + random;
+        }
+        SkinGrantData.Filter filter = rarity == null ? SkinGrantData.Filter.NONE
+            : new SkinGrantData.Filter(Optional.of(rarity), Optional.empty(), Optional.empty(),
+                List.of(), List.of(), List.of(), Optional.empty());
+        SkinGrantData data = new SkinGrantData(Optional.of(grant), List.of(), filter, true,
+            Optional.empty(), Optional.empty(), Optional.empty());
+        // nothing to draw from: say so instead of handing out a scroll that never works
+        SkinGrantService.Preview preview = SkinGrantService.preview(grant, filter, null, null);
+        if (preview != null && preview.choices() == 0) {
+            source.sendFailure(Component.translatable("command.yggdrasil_origins.skin.scroll.random.none",
+                SkinGrant.describe(grant), rarity == null ? Component.literal("—")
+                    : Component.translatable(rarity.translationKey()).withStyle(rarity.chatColor())));
+            return 0;
+        }
+        return giveScrollData(source, targets, count, data);
+    }
+
     /** "Moon Silver — Elf, Rare: Head, Back": the tooltip of a set in command suggestions. */
     private static Component setTip(SkinCatalog.Entry entry) {
         return Component.translatable("command.yggdrasil_origins.skin.scroll.set_tip",
@@ -746,10 +893,16 @@ public final class SkinCommands {
             source.sendFailure(Component.translatable("command.yggdrasil_origins.skin.scroll.bad", problem));
             return 0;
         }
+        return giveScrollData(source, targets, count, SkinGrantData.of(grant));
+    }
+
+    /** Puts {@code count} scrolls giving {@code data} into each player's inventory (or at their feet). */
+    private static int giveScrollData(CommandSourceStack source, Collection<ServerPlayer> targets, int count,
+                                      SkinGrantData data) {
         for (ServerPlayer player : targets) {
             int left = count;
             while (left > 0) {
-                ItemStack scroll = YggItems.skinScroll(grant);
+                ItemStack scroll = YggItems.skinScroll(data);
                 int batch = Math.min(left, scroll.getMaxStackSize());
                 scroll.setCount(batch);
                 left -= batch;
@@ -766,11 +919,12 @@ public final class SkinCommands {
                 SoundEvents.ITEM_PICKUP, SoundSource.PLAYERS, 0.2F,
                 ((player.getRandom().nextFloat() - player.getRandom().nextFloat()) * 0.7F + 1.0F) * 2.0F);
             player.containerMenu.broadcastChanges();
-            SkinStorage.logEvent("SCROLL_GIVE", source.getTextName() + " gave " + count + " scroll(s) \""
-                + grant + "\" to " + player.getGameProfile().getName(), false);
+            SkinStorage.logEvent("SCROLL_GIVE", source.getTextName() + " gave " + count + " scroll(s) "
+                + data.summary() + " to " + player.getGameProfile().getName(), false);
         }
-        Component what = YggItems.skinScroll(grant).getHoverName().copy()
-            .append(Component.literal(" (")).append(SkinGrant.describe(grant)).append(Component.literal(")"));
+        MutableComponent what = YggItems.skinScroll(data).getHoverName().copy();
+        data.grant().ifPresent(grant -> what.append(Component.literal(" ("))
+            .append(SkinGrant.describe(grant)).append(Component.literal(")")));
         if (targets.size() == 1) {
             String name = targets.iterator().next().getGameProfile().getName();
             source.sendSuccess(() -> Component.translatable("command.yggdrasil_origins.skin.scroll.given",

@@ -166,6 +166,10 @@ All admin subcommands respect `admin_permission_level` from `config/yggdrasil_or
 /ygg skin scroll <players> set <set> [full|next|random|<slot>] [count]
     e.g. /ygg skin scroll @p set "Starleaf Sovereign" back 3
          /ygg skin scroll @p set elf_11_starleaf_sovereign
+# A random set or piece of one origin (any / current = the reader's own) and one rarity (or any)
+/ygg skin scroll <players> random <origin|any|current> [<rarity>|any] [set|piece] [count]
+    e.g. /ygg skin scroll @p random elf epic          (a random epic elf set)
+         /ygg skin scroll @a random current legendary piece 2
 # Any grant, written like the arguments of "give"; suggested set numbers show the set's name
 /ygg skin scroll <players> [count] <grant>  e.g. /ygg skin scroll @p 1 current random_piece
 

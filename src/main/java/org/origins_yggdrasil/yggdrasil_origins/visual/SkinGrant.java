@@ -257,6 +257,29 @@ public final class SkinGrant {
     }
 
     /**
+     * The origin a random grant or a collection is about, for the scroll's name: {@code elf} for
+     * {@code elf random_set} or {@code origin elf}, {@code current} for {@code current random_piece};
+     * null for grants across every origin and for single skins.
+     */
+    public static String originOf(String raw) {
+        if (raw == null || shapeProblem(raw) != null) return null;
+        List<String> t = tokens(raw);
+        String head = t.get(0);
+        switch (head) {
+            case "origin":
+                return SkinCatalog.originPathOf(t.get(1));
+            case "current":
+                return t.size() > 1 && isRandom(t.get(1)) ? "current" : null;
+            case "all", "legendary", "rarity", RANDOM_PIECE, RANDOM_SET:
+                return null;
+            default:
+                break;
+        }
+        if (SkinCatalog.byId(head).isPresent()) return null;
+        return t.size() == 2 && isRandom(t.get(1)) ? SkinCatalog.originPathOf(head) : null;
+    }
+
+    /**
      * What a single-skin grant gives of its skin: {@code full}, {@code next}, {@code random} or a
      * slot key ({@code head}). {@code set} reads as {@code full}, {@code piece} as {@code next}.
      */
