@@ -83,6 +83,7 @@ public final class ClassManager {
         PayloadTypeRegistry.playS2C().register(YggPackets.Visuals.TYPE, YggPackets.Visuals.CODEC);
         PayloadTypeRegistry.playC2S().register(YggPackets.Choose.TYPE, YggPackets.Choose.CODEC);
         PayloadTypeRegistry.playC2S().register(YggPackets.Back.TYPE, YggPackets.Back.CODEC);
+        PayloadTypeRegistry.playC2S().register(YggPackets.Activate.TYPE, YggPackets.Activate.CODEC);
         PayloadTypeRegistry.playC2S().register(YggPackets.Style.TYPE, YggPackets.Style.CODEC);
         PayloadTypeRegistry.playC2S().register(YggPackets.RequestMenu.TYPE, YggPackets.RequestMenu.CODEC);
         PayloadTypeRegistry.playS2C().register(YggPackets.Customise.TYPE, YggPackets.Customise.CODEC);
@@ -116,8 +117,9 @@ public final class ClassManager {
      * A selection in progress: what the player has picked so far in the open picker.
      * <p>
      * Nothing a player clicks in the picker touches their real origin. Origin, path and any further
-     * layer are collected here and written in one go when the last choice is confirmed
-     * ({@link #commitDraft}); closing the picker anywhere before that (Esc, the X, death, another
+     * layer are collected here and written in one go at the very end ({@link #commitDraft}): on
+     * "Enter the world" in the wardrobe step, or on the last choice when the wardrobe is off.
+     * Closing anything before that (Esc on any step including the wardrobe, the X, death, another
      * screen, leaving the game) throws the draft away and the player keeps exactly what they had.
      * A draft started by the Orb of Origins also carries the price: the Orb is taken only when the
      * change is actually written.
@@ -126,6 +128,8 @@ public final class ClassManager {
         final Map<String, String> choices;
         final boolean orb;
         long touchedAt;
+        /** Every layer is picked and the player is on the last step, the wardrobe. */
+        boolean atWardrobe;
 
         Draft(Map<String, String> choices, boolean orb) {
             this.choices = new LinkedHashMap<>(choices);
@@ -137,12 +141,6 @@ public final class ClassManager {
     private static final Map<java.util.UUID, Draft> DRAFTS = new java.util.concurrent.ConcurrentHashMap<>();
     /** A draft nobody touched for this long is stale (the picker is long gone): long enough to read every card. */
     private static final long DRAFT_TTL_MS = 30L * 60L * 1000L;
-    /**
-     * Players looking at the onboarding wardrobe right after a choice was written: its Back button and
-     * breadcrumbs may return to the picker without another Orb, since it is still the same selection.
-     */
-    private static final java.util.Set<java.util.UUID> ONBOARDING_LOOK =
-        java.util.concurrent.ConcurrentHashMap.newKeySet();
     /** Set while the server itself replaces one of our menus with the next one, so that is not read as Esc. */
     private static final java.util.Set<java.util.UUID> SWITCHING_MENU =
         java.util.concurrent.ConcurrentHashMap.newKeySet();
@@ -176,10 +174,17 @@ public final class ClassManager {
         return chosen(player);
     }
 
-    /** Whether the server has one of our origin / path pickers open for this player. */
+    /**
+     * Whether the server has a step of a selection open for this player: one of our origin / path
+     * pickers, or the wardrobe that ends a selection.
+     */
     private static boolean pickerOpen(ServerPlayer player) {
-        return player.containerMenu instanceof org.origins_yggdrasil.yggdrasil_origins.menu.YggMenu menu
-            && YggMenus.isLayerMenu(menu.menuId());
+        if (!(player.containerMenu instanceof org.origins_yggdrasil.yggdrasil_origins.menu.YggMenu menu)) {
+            return false;
+        }
+        if (YggMenus.isLayerMenu(menu.menuId())) return true;
+        Draft draft = DRAFTS.get(player.getUUID());
+        return draft != null && draft.atWardrobe && YggMenus.CUSTOMISE_ID.equals(menu.menuId());
     }
 
     /**
@@ -203,7 +208,6 @@ public final class ClassManager {
     /** Throws the selection away; the client is sent the real choices again. */
     public static void cancelDraft(ServerPlayer player) {
         Draft dropped = DRAFTS.remove(player.getUUID());
-        ONBOARDING_LOOK.remove(player.getUUID());
         if (dropped == null) return;
         YggdrasilOrigins.LOGGER.debug("{}: selection closed before the end - nothing changed",
             player.getGameProfile().getName());
@@ -225,30 +229,40 @@ public final class ClassManager {
      * showing it is closed.
      */
     private static void abortDraft(ServerPlayer player) {
-        ONBOARDING_LOOK.remove(player.getUUID());
+        boolean open = pickerOpen(player);
         if (DRAFTS.remove(player.getUUID()) == null) return;
-        if (pickerOpen(player) && !player.hasDisconnected()) player.closeContainer();
+        if (open && !player.hasDisconnected()) player.closeContainer();
     }
 
     /**
      * Called by {@link org.origins_yggdrasil.yggdrasil_origins.menu.YggMenu#removed} on the server.
-     * A picker that closes for any reason other than the server opening the next step was left
-     * before the end, so the selection is dropped; leaving the onboarding wardrobe ends the flow.
+     * A step that closes for any reason other than the server opening the next one was left before
+     * the end, so the selection is dropped: Esc in the picker or in the wardrobe step changes nothing.
+     * A selection finished with "Enter the world" is already written by then.
      */
     public static void onMenuClosed(ServerPlayer player, ResourceLocation menuId) {
         if (SWITCHING_MENU.contains(player.getUUID())) return;
         if (YggMenus.isLayerMenu(menuId)) {
             cancelDraft(player);
         } else if (YggMenus.CUSTOMISE_ID.equals(menuId)) {
-            ONBOARDING_LOOK.remove(player.getUUID());
+            Draft draft = DRAFTS.get(player.getUUID());
+            if (draft != null && draft.atWardrobe) cancelDraft(player);
         }
     }
 
-    /** Opens one of our menus in place of the current one without the swap counting as closing it. */
+    /**
+     * Opens one of our menus in place of the current one without the swap counting as closing it.
+     * <p>
+     * The old menu is closed on the server only: {@link ServerPlayer#openMenu} would first tell the
+     * client to close its screen, and a client that drops to the world for a moment grabs the mouse
+     * and puts the cursor back in the middle of the window when the next screen opens. The client
+     * replaces its screen on the open packet by itself, so the cursor stays where it was.
+     */
     private static void switchMenu(ServerPlayer player, net.minecraft.world.MenuProvider provider) {
         java.util.UUID uuid = player.getUUID();
         SWITCHING_MENU.add(uuid);
         try {
+            if (player.containerMenu != player.inventoryMenu) player.doCloseContainer();
             player.openMenu(provider);
         } finally {
             SWITCHING_MENU.remove(uuid);
@@ -278,9 +292,13 @@ public final class ClassManager {
         closePicker(player);
     }
 
-    /** Closes a picker the server will not continue (refused, vetoed or unpaid). */
+    /** Closes a picker or selection wardrobe the server will not continue (refused, vetoed or unpaid). */
     private static void closePicker(ServerPlayer player) {
-        if (pickerOpen(player) && !player.hasDisconnected()) player.closeContainer();
+        if (player.hasDisconnected()) return;
+        if (player.containerMenu instanceof org.origins_yggdrasil.yggdrasil_origins.menu.YggMenu menu
+                && (YggMenus.isLayerMenu(menu.menuId()) || YggMenus.CUSTOMISE_ID.equals(menu.menuId()))) {
+            player.closeContainer();
+        }
     }
 
     /**
@@ -291,6 +309,27 @@ public final class ClassManager {
      * every packet already received - so a Choose sent just before Esc was handled after the
      * picker had already been closed.
      */
+    /** The active-ability key: fire what is ready, otherwise say why nothing happened. */
+    private static void activate(ServerPlayer player) {
+        if (player == null || player.containerMenu != player.inventoryMenu) return;
+        var result = org.origins_yggdrasil.yggdrasil_origins.power.PowerEngine.INSTANCE.activate(player);
+        net.minecraft.network.chat.Component name = result.power() == null ? null
+            : net.minecraft.network.chat.Component.translatable(
+                "power." + result.power().getNamespace() + "." + result.power().getPath() + ".name");
+        net.minecraft.network.chat.Component message = switch (result.outcome()) {
+            case FIRED -> null;
+            case COOLING_DOWN -> net.minecraft.network.chat.Component.translatable(
+                "message.yggdrasil_origins.active.cooldown", name,
+                String.format(java.util.Locale.ROOT, "%.1f", Math.max(0L, result.ticksLeft()) / 20.0));
+            case BLOCKED -> net.minecraft.network.chat.Component.translatable(
+                "message.yggdrasil_origins.active.blocked", name);
+            case NONE -> net.minecraft.network.chat.Component.translatable("message.yggdrasil_origins.active.none");
+        };
+        if (message != null) {
+            player.displayClientMessage(message.copy().withStyle(net.minecraft.ChatFormatting.GRAY), true);
+        }
+    }
+
     private static void onServerThread(net.minecraft.server.MinecraftServer server, Runnable work) {
         if (server.isSameThread()) {
             work.run();
@@ -311,22 +350,20 @@ public final class ClassManager {
                 chooseFromGui(player, layerId, classId);
             }));
 
+        ServerPlayNetworking.registerGlobalReceiver(YggPackets.Activate.TYPE, (payload, context) ->
+            onServerThread(context.server(), () -> activate(context.player())));
+
         ServerPlayNetworking.registerGlobalReceiver(YggPackets.Back.TYPE, (payload, context) ->
             onServerThread(context.server(), () -> {
                 ServerPlayer player = context.player();
                 String raw = payload.layer();
                 if (raw == null || raw.isBlank()) return;
                 if (tooOften(player, "back:" + raw, 120L)) return;
-                // stepping around works inside a selection; from the onboarding wardrobe it
-                // reopens the one that was just written, without asking for another Orb
+                // stepping around works only inside a selection (the wardrobe step included):
+                // a finished one is not reopened for free
                 Optional<Draft> open = draft(player);
-                if (open.isEmpty()) {
-                    boolean fromWardrobe = CUSTOMISE_BACK_TOKEN.equals(raw) || raw.startsWith(OPEN_LAYER_PREFIX);
-                    if (!fromWardrobe || !ONBOARDING_LOOK.remove(player.getUUID())) return;
-                    beginDraft(player, false);
-                } else {
-                    open.get().touchedAt = System.currentTimeMillis();
-                }
+                if (open.isEmpty() || !pickerOpen(player)) return;
+                open.get().touchedAt = System.currentTimeMillis();
                 if (CUSTOMISE_BACK_TOKEN.equals(raw)) {
                     backFromCustomise(player);
                     return;
@@ -344,6 +381,12 @@ public final class ClassManager {
         ServerPlayNetworking.registerGlobalReceiver(YggPackets.Style.TYPE, (payload, context) ->
             onServerThread(context.server(), () -> {
                 ServerPlayer player = context.player();
+                // "Enter the world" in the wardrobe step: this is the end of the selection, so the
+                // origin is written (and the Orb taken) now, and the look below goes onto it
+                Optional<Draft> open = draft(player);
+                if (open.isPresent() && open.get().atWardrobe && pickerOpen(player)) {
+                    if (!commitDraft(player, open.get())) return;
+                }
                 // looks are not in a player's hands: a style packet is simply not read
                 if (!org.origins_yggdrasil.yggdrasil_origins.visual.VisualStyle.EDITABLE
                     || !YggdrasilOrigins.config().enableWardrobe) return;
@@ -642,15 +685,45 @@ public final class ClassManager {
             openLayerMenu(player, missing.get());
             return;
         }
-        commitDraft(player, draft);
+        // the last step is the wardrobe: the selection is written there, on "Enter the world"
+        if (openSelectionWardrobe(player, draft)) return;
+        boolean written = commitDraft(player, draft);
+        // without a wardrobe the picker sees nothing left to choose and fades out by itself; one
+        // that waits for a wardrobe that could not be opened is closed from here
+        if (written && org.origins_yggdrasil.yggdrasil_origins.visual.VisualStyle.EDITABLE
+                && YggdrasilOrigins.config().enableWardrobe) {
+            closePicker(player);
+        }
     }
 
     /**
-     * The last choice was confirmed: everything picked is written at once, the Orb (when the
-     * selection came from one) is taken, and the player goes on to the onboarding wardrobe.
+     * Opens the wardrobe as the last step of a selection, dressed for the origin being picked.
+     *
+     * @return false when there is no wardrobe step (switched off, or no screen could be opened)
      */
-    private static void commitDraft(ServerPlayer player, Draft draft) {
-        if (!DRAFTS.remove(player.getUUID(), draft)) return;
+    private static boolean openSelectionWardrobe(ServerPlayer player, Draft draft) {
+        if (!org.origins_yggdrasil.yggdrasil_origins.visual.VisualStyle.EDITABLE
+                || !YggdrasilOrigins.config().enableWardrobe) return false;
+        if (!canOpenMenu(player) || !canTalk(player, YggPackets.Customise.TYPE)) return false;
+        draft.atWardrobe = true;
+        // still in the picker here, so the snapshot carries the selection, not the old origin
+        syncNow(player);
+        org.origins_yggdrasil.yggdrasil_origins.visual.Visuals.sendSelf(player);
+        var start = org.origins_yggdrasil.yggdrasil_origins.visual.StyleManager
+            .styleForOrigin(player, org.origins_yggdrasil.yggdrasil_origins.visual.StyleManager.originPathOf(draft.choices));
+        ServerPlayNetworking.send(player, new YggPackets.Customise(false, start.toJson().toString()));
+        switchMenu(player, YggMenus.customiseProvider(true));
+        return true;
+    }
+
+    /**
+     * The selection is finished: everything picked is written at once and the Orb (when the
+     * selection came from one) is taken.
+     *
+     * @return true when the choices are now on the player (written, or nothing to change)
+     */
+    private static boolean commitDraft(ServerPlayer player, Draft draft) {
+        if (!DRAFTS.remove(player.getUUID(), draft)) return false;
         String name = player.getGameProfile().getName();
         Map<String, String> before = chosen(player);
         Map<String, String> after = new LinkedHashMap<>(draft.choices);
@@ -667,7 +740,7 @@ public final class ClassManager {
                     name, picked, layer.id());
                 syncNow(player);
                 closePicker(player);
-                return;
+                return false;
             }
         }
 
@@ -689,7 +762,7 @@ public final class ClassManager {
                     YggdrasilOrigins.LOGGER.info("{}: change of {} to {} vetoed by an addon", name, layerId, next);
                     syncNow(player);
                     closePicker(player);
-                    return;
+                    return false;
                 }
             }
             if (draft.orb && !takeOrb(player)) {
@@ -699,7 +772,7 @@ public final class ClassManager {
                     .withStyle(net.minecraft.ChatFormatting.RED), false);
                 syncNow(player);
                 closePicker(player);
-                return;
+                return false;
             }
 
             boolean switchedOrigin = !java.util.Objects.equals(before.get(ORIGIN_LAYER), after.get(ORIGIN_LAYER));
@@ -725,14 +798,7 @@ public final class ClassManager {
             // the same origin and path again: nothing to write and nothing to pay
             syncNow(player);
         }
-
-        // All required layers settled: hand off to Step 3 onboarding Customisation (with Back button);
-        // without the wardrobe the picker sees nothing left to choose and closes by itself.
-        if (org.origins_yggdrasil.yggdrasil_origins.visual.VisualStyle.EDITABLE
-                && YggdrasilOrigins.config().enableWardrobe) {
-            ONBOARDING_LOOK.add(player.getUUID());
-            promptCustomise(player, false);
-        }
+        return true;
     }
 
     private static ResourceLocation parse(String raw) {
@@ -779,13 +845,15 @@ public final class ClassManager {
         reopenLayer(player, target.id());
     }
 
-    /** Re-opens a specific layer in the picker without clearing the player's saved choices. */
+    /** Re-opens a specific layer of the selection in progress, keeping what was picked so far. */
     private static void reopenLayer(ServerPlayer player, ResourceLocation layerId) {
         Optional<ClassRegistry.Layer> layer = ClassRegistry.INSTANCE.layer(layerId);
         if (layer.isEmpty()) return;
         if (ClassRegistry.INSTANCE.available(layer.get(), shownChoices(player)).isEmpty()) return;
+        // the snapshot is sent while the current step is still open, so it carries the selection
         syncNow(player);
         openLayerMenu(player, layer.get());
+        draft(player).ifPresent(open -> open.atWardrobe = false);
     }
 
     /**
@@ -879,7 +947,6 @@ public final class ClassManager {
     public static void beginOrbChange(ServerPlayer player) {
         if (ClassRegistry.INSTANCE.layers().isEmpty()) return;
         beginDraft(player, true);
-        ONBOARDING_LOOK.remove(player.getUUID());
         LAST_PACKET.remove(player.getUUID());
         syncNow(player);
         // no picker could be shown (dead, gone, a client without the mod): no selection either
@@ -948,7 +1015,6 @@ public final class ClassManager {
         LAST_PACKET.remove(uuid);
         WARNED.remove(uuid);
         DRAFTS.remove(uuid);
-        ONBOARDING_LOOK.remove(uuid);
         SWITCHING_MENU.remove(uuid);
     }
 
@@ -958,7 +1024,6 @@ public final class ClassManager {
         LAST_PACKET.clear();
         WARNED.clear();
         DRAFTS.clear();
-        ONBOARDING_LOOK.clear();
         SWITCHING_MENU.clear();
     }
 
@@ -1111,10 +1176,12 @@ public final class ClassManager {
         if (!org.origins_yggdrasil.yggdrasil_origins.visual.VisualStyle.EDITABLE
             || !YggdrasilOrigins.config().enableWardrobe) return;
         if (!canOpenMenu(player) || !canTalk(player, YggPackets.Customise.TYPE)) return;
+        // the wardrobe on its own is not a step of a selection: one still open ends here unchanged
+        if (hasDraft(player)) dropSelection(player);
         syncNow(player);
         org.origins_yggdrasil.yggdrasil_origins.visual.Visuals.sendSelf(player);
         // Send onboarding/standalone hint right before ClientboundOpenScreenPacket (also backed by ContainerData).
-        ServerPlayNetworking.send(player, new YggPackets.Customise(forced));
+        ServerPlayNetworking.send(player, new YggPackets.Customise(forced, ""));
         switchMenu(player, YggMenus.customiseProvider(!forced));
     }
 
@@ -1125,9 +1192,7 @@ public final class ClassManager {
             if (!canOpenMenu(player) || !canTalk(player, YggPackets.Open.TYPE)) return;
             // a picker already open on a selection (a reload, a second prompt) is left alone, so
             // what the player has picked so far is not thrown away under them
-            if (hasDraft(player) && player.containerMenu instanceof
-                    org.origins_yggdrasil.yggdrasil_origins.menu.YggMenu open
-                    && YggMenus.isLayerMenu(open.menuId())) return;
+            if (hasDraft(player) && pickerOpen(player)) return;
             YggdrasilOrigins.LOGGER.debug("{}: layer {} has no choice - opening the screen",
                 player.getGameProfile().getName(), layer.id());
             beginDraft(player, false);
@@ -1153,7 +1218,6 @@ public final class ClassManager {
     /** Opens the picker and hands the player the choice: for admins, the Orb, addons and {@link #openForSelf}. */
     public static void openFor(ServerPlayer player) {
         beginDraft(player, false);
-        ONBOARDING_LOOK.remove(player.getUUID());
         // the screen is built from the snapshot the client holds; forgetting the last hash
         // makes sure it has a fresh one, otherwise the command can open nothing at all
         LAST_SYNC.remove(player.getUUID());

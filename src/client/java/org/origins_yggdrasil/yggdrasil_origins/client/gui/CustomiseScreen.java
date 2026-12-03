@@ -301,9 +301,33 @@ public final class CustomiseScreen extends YggContainerScreen {
 
     /** Factory registered with {@code MenuScreens} for {@code yggdrasil_origins:customise}. */
     public static CustomiseScreen fromMenu(YggMenu menu, Inventory inv, Component title, boolean onboarding) {
-        boolean resolved = menu.syncedOnboarding().orElse(onboarding);
-        return new CustomiseScreen(menu, inv, title, resolved);
+        return fromMenu(menu, inv, title, onboarding, "");
     }
+
+    /**
+     * @param startStyle the look to start from when this wardrobe is the last step of a selection
+     *                   (JSON from the server), or empty for the look the player wears
+     */
+    public static CustomiseScreen fromMenu(YggMenu menu, Inventory inv, Component title, boolean onboarding,
+                                           String startStyle) {
+        boolean resolved = menu.syncedOnboarding().orElse(onboarding);
+        CustomiseScreen screen = new CustomiseScreen(menu, inv, title, resolved);
+        if (resolved && startStyle != null && !startStyle.isEmpty()) {
+            try {
+                var json = com.google.gson.JsonParser.parseString(startStyle);
+                screen.selectionStart = VisualStyle.fromJson(json.isJsonObject() ? json.getAsJsonObject() : null);
+            } catch (RuntimeException broken) {
+                screen.selectionStart = VisualStyle.EMPTY;
+            }
+        }
+        return screen;
+    }
+
+    /**
+     * Set when this wardrobe is the last step of a selection: the origin shown is the one being
+     * picked (not the player's yet), the look starts from this, and leaving discards the selection.
+     */
+    private VisualStyle selectionStart;
 
     @Override
     protected void containerTick() {
@@ -361,7 +385,8 @@ public final class CustomiseScreen extends YggContainerScreen {
         looks = originProfile.looks();
 
         if (resetStyleFromServer && minecraft != null && minecraft.player != null) {
-            VisualStyle worn = ClientVisuals.storedStyleOf(minecraft.player.getUUID());
+            VisualStyle worn = selectionStart != null
+                ? selectionStart : ClientVisuals.storedStyleOf(minecraft.player.getUUID());
             VisualStyle clean = sanitizeClientStyle(worn == null ? VisualStyle.EMPTY : worn);
             savedStyle = clean;
             style = clean;
@@ -421,7 +446,8 @@ public final class CustomiseScreen extends YggContainerScreen {
     }
 
     private VisualProfile resolveOriginProfile() {
-        if (minecraft != null && minecraft.player != null) {
+        // in a selection the server still sends the old origin's looks: build the picked one here
+        if (selectionStart == null && minecraft != null && minecraft.player != null) {
             VisualProfile synced = ClientVisuals.raw(minecraft.player.getUUID());
             if (!synced.isDefault() || synced.tint() != 0xFFFFFF) {
                 return synced;
@@ -1257,9 +1283,11 @@ public final class CustomiseScreen extends YggContainerScreen {
 
     @Override
     public void onClose() {
-        // try-ons of locked skins are free to drop; a changed look is not, so the first press only warns
+        // try-ons of locked skins are free to drop; a changed look is not, so the first press only warns.
+        // As the last step of a selection, leaving throws the whole selection away: always warn first.
         long now = Util.getMillis();
-        if (!style.equals(savedStyle) && (discardArmedAt == 0L || now - discardArmedAt > DISCARD_WINDOW_MS)) {
+        boolean worthWarning = selectionStart != null || !style.equals(savedStyle);
+        if (worthWarning && (discardArmedAt == 0L || now - discardArmedAt > DISCARD_WINDOW_MS)) {
             discardArmedAt = now;
             UiSounds.locked();
             return;
@@ -1277,7 +1305,9 @@ public final class CustomiseScreen extends YggContainerScreen {
         if (since > DISCARD_WINDOW_MS) return;
         float a = Mth.clamp(Math.min(since / 120f, (DISCARD_WINDOW_MS - since) / 350f), 0f, 1f);
         if (a < 0.05f) return;
-        Component text = Component.translatable("gui.yggdrasil_origins.customise.unsaved_warning");
+        Component text = Component.translatable(selectionStart != null
+            ? "gui.yggdrasil_origins.customise.selection_warning"
+            : "gui.yggdrasil_origins.customise.unsaved_warning");
         int boxW = Math.min(width - 20, Math.max(stageW, 230));
         List<FormattedCharSequence> lines = font.split(text, boxW - 16);
         int boxH = 10 + lines.size() * 10;

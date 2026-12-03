@@ -80,15 +80,24 @@ public final class PreviewStudio {
         }
         stand.setSilent(true);
         var self = mc.player;
+        // the stand lives where the player is (for the light), but it must never look as if it
+        // moved: animation mods (Smooth Player Animations and the like) read the distance from
+        // the last position, the velocity and the fall distance, and a stand dragged along with a
+        // player who flies or falls leaned, flailed and jittered in the menu
         stand.setPos(self.getX(), self.getY(), self.getZ());
         stand.setYRot(180.0F);
-        stand.yRotO = 180.0F;
         stand.yHeadRot = 180.0F;
         stand.yHeadRotO = 180.0F;
         stand.yBodyRot = 180.0F;
         stand.yBodyRotO = 180.0F;
         stand.setXRot(0.0F);
-        stand.xRotO = 0.0F;
+        stand.setOldPosAndRot();
+        stand.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO);
+        stand.fallDistance = 0.0F;
+        stand.setOnGround(true);
+        stand.walkDist = 0.0F;
+        stand.walkDistO = 0.0F;
+        stand.tickCount = 0;
         return stand;
     }
 

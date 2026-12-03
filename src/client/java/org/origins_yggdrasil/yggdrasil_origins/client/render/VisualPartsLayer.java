@@ -77,6 +77,17 @@ public class VisualPartsLayer extends RenderLayer<AbstractClientPlayer, PlayerMo
     public void render(PoseStack pose, MultiBufferSource buffers, int light, AbstractClientPlayer player,
                        float limbSwing, float limbSwingAmount, float partialTick, float age,
                        float headYaw, float headPitch) {
+        org.origins_yggdrasil.yggdrasil_origins.client.compat.AnimationModCompat.begin(player, ClientVisuals.previewing());
+        try {
+            draw(pose, buffers, light, player, limbSwing, limbSwingAmount, partialTick, age, headYaw, headPitch);
+        } finally {
+            org.origins_yggdrasil.yggdrasil_origins.client.compat.AnimationModCompat.end();
+        }
+    }
+
+    private void draw(PoseStack pose, MultiBufferSource buffers, int light, AbstractClientPlayer player,
+                      float limbSwing, float limbSwingAmount, float partialTick, float age,
+                      float headYaw, float headPitch) {
 
         if (player.isSpectator()) return;
         boolean previewing = ClientVisuals.previewing();
@@ -325,11 +336,7 @@ public class VisualPartsLayer extends RenderLayer<AbstractClientPlayer, PlayerMo
 
     private static boolean visible(VisualPart part, boolean details, boolean helmet, boolean chest) {
         if (part.detail() && !details) return false;
-        return switch (part.hiddenBy()) {
-            case HELMET -> !helmet;
-            case CHEST -> !chest;
-            case NONE -> true;
-        };
+        return PartsOverArmor.shown(part.anchor(), part.hiddenBy(), part.overArmor(), helmet, chest);
     }
 
     /**
@@ -443,7 +450,6 @@ public class VisualPartsLayer extends RenderLayer<AbstractClientPlayer, PlayerMo
                 {1.00F, 0, 0, 0}, {1.00F, 0, 0, 0}, {1.00F, 0, 0, 0}}));
 
     /**
-     * Variants that change the proportions rather    /**
      * Variants that change the proportions rather than the size: a crest can be a low ridge
      * or a tall fin out of the same boxes. Stretching along one axis only is what makes two
      * variants read as different shapes instead of the same shape twice.

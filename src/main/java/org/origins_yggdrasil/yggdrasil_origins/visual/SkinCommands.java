@@ -1,8 +1,10 @@
 package org.origins_yggdrasil.yggdrasil_origins.visual;
 
+import com.mojang.brigadier.arguments.IntegerArgumentType;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import com.mojang.brigadier.builder.LiteralArgumentBuilder;
 import com.mojang.brigadier.suggestion.SuggestionProvider;
+import com.mojang.brigadier.suggestion.SuggestionsBuilder;
 import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
@@ -16,7 +18,10 @@ import net.minecraft.network.chat.Style;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.entity.item.ItemEntity;
+import net.minecraft.world.item.ItemStack;
 import org.origins_yggdrasil.yggdrasil_origins.clazz.ClassManager;
+import org.origins_yggdrasil.yggdrasil_origins.item.YggItems;
 
 import java.util.ArrayDeque;
 import java.util.ArrayList;
@@ -254,6 +259,9 @@ public final class SkinCommands {
                                         StringArgumentType.getString(ctx, "target"),
                                         StringArgumentType.getString(ctx, "arg2"),
                                         StringArgumentType.getString(ctx, "arg3")))))))))
+            .then(buildScrollBranch("scroll"))
+            // the same, under the name loot-table authors look for
+            .then(buildScrollBranch("token"))
             .then(buildGrantBranch("give", originIds, rarityIds, skinOrOriginIds,
                 currentSelectors, grantArg2, grantArg3, genericGrantPieces))
             .then(buildGrantBranch("unlock", originIds, rarityIds, skinOrOriginIds,
@@ -307,19 +315,34 @@ public final class SkinCommands {
             SuggestionProvider<CommandSourceStack> arg2Suggest,
             SuggestionProvider<CommandSourceStack> arg3Suggest,
             SuggestionProvider<CommandSourceStack> genericPieces) {
+        SuggestionProvider<CommandSourceStack> randomWords = (ctx, builder) ->
+            SharedSuggestionProvider.suggest(List.of(SkinGrant.RANDOM_PIECE, SkinGrant.RANDOM_SET), builder);
         return Commands.literal(literal)
             .requires(source -> source.hasPermission(org.origins_yggdrasil.yggdrasil_origins.YggdrasilOrigins.config().adminPermissionLevel))
             .then(Commands.argument("players", EntityArgument.players())
                 .then(Commands.literal("all")
                     .executes(ctx -> unlockAll(ctx.getSource(), EntityArgument.getPlayers(ctx, "players"))))
+                .then(Commands.literal(SkinGrant.RANDOM_PIECE)
+                    .executes(ctx -> applyGrant(ctx.getSource(), EntityArgument.getPlayers(ctx, "players"),
+                        SkinGrant.RANDOM_PIECE)))
+                .then(Commands.literal(SkinGrant.RANDOM_SET)
+                    .executes(ctx -> applyGrant(ctx.getSource(), EntityArgument.getPlayers(ctx, "players"),
+                        SkinGrant.RANDOM_SET)))
                 .then(Commands.literal("legendary")
                     .executes(ctx -> unlockByRarity(ctx.getSource(), EntityArgument.getPlayers(ctx, "players"),
-                        SkinCatalog.Rarity.LEGENDARY)))
+                        SkinCatalog.Rarity.LEGENDARY))
+                    .then(Commands.argument("random", StringArgumentType.word()).suggests(randomWords)
+                        .executes(ctx -> applyGrant(ctx.getSource(), EntityArgument.getPlayers(ctx, "players"),
+                            "legendary " + StringArgumentType.getString(ctx, "random")))))
                 .then(Commands.literal("rarity")
                     .then(Commands.argument("tier", StringArgumentType.word()).suggests(rarityIds)
                         .executes(ctx -> unlockByRarityName(ctx.getSource(),
                             EntityArgument.getPlayers(ctx, "players"),
-                            StringArgumentType.getString(ctx, "tier")))))
+                            StringArgumentType.getString(ctx, "tier")))
+                        .then(Commands.argument("random", StringArgumentType.word()).suggests(randomWords)
+                            .executes(ctx -> applyGrant(ctx.getSource(), EntityArgument.getPlayers(ctx, "players"),
+                                "rarity " + StringArgumentType.getString(ctx, "tier")
+                                    + " " + StringArgumentType.getString(ctx, "random"))))))
                 .then(Commands.literal("origin")
                     .then(Commands.argument("origin", StringArgumentType.word()).suggests(originIds)
                         .executes(ctx -> unlockOrigin(ctx.getSource(),
@@ -405,8 +428,12 @@ public final class SkinCommands {
     private static List<String> suggestSecondToken(String target, boolean includeNextAndRandom) {
         List<SkinCatalog.Entry> originEntries = SkinCatalog.forOrigin(target);
         if (!originEntries.isEmpty()) {
-            List<String> nums = new ArrayList<>(originEntries.size() + 1);
+            List<String> nums = new ArrayList<>(originEntries.size() + 3);
             nums.add("legendary");
+            if (includeNextAndRandom) {
+                nums.add(SkinGrant.RANDOM_PIECE);
+                nums.add(SkinGrant.RANDOM_SET);
+            }
             for (SkinCatalog.Entry e : originEntries) nums.add(Integer.toString(e.index()));
             return nums;
         }
@@ -417,7 +444,7 @@ public final class SkinCommands {
         return List.of();
     }
 
-    private static List<String> suggestPieceModes(SkinCatalog.Entry entry, boolean includeNextAndRandom) {
+    static List<String> suggestPieceModes(SkinCatalog.Entry entry, boolean includeNextAndRandom) {
         if (entry == null) {
             return includeNextAndRandom
                 ? List.of("full", "next", "random", "head", "torso", "back", "right_arm", "left_arm")
@@ -473,6 +500,10 @@ public final class SkinCommands {
 
     private static int unlockFlex(CommandSourceStack source, Collection<ServerPlayer> targets,
                                   String target, String arg2, String arg3) {
+        if (arg2 != null && arg3 == null && !SkinCatalog.forOrigin(target).isEmpty()
+                && (SkinGrant.RANDOM_PIECE.equalsIgnoreCase(arg2) || SkinGrant.RANDOM_SET.equalsIgnoreCase(arg2))) {
+            return applyGrant(source, targets, target + " " + arg2);
+        }
         Optional<ResolvedTarget> resolved = resolveFlex(target, arg2, arg3);
         if (resolved.isEmpty()) {
             String desc = target + (arg2 != null ? " " + arg2 : "") + (arg3 != null ? " " + arg3 : "");
@@ -480,6 +511,107 @@ public final class SkinCommands {
             return 0;
         }
         return grantEntryWithMode(source, targets, resolved.get().entry(), resolved.get().pieceMode());
+    }
+
+    /** Gives each player what a {@link SkinGrant} names, the way a Wardrobe Scroll would. */
+    private static int applyGrant(CommandSourceStack source, Collection<ServerPlayer> targets, String rawGrant) {
+        String grant = SkinGrant.normalize(rawGrant);
+        Component problem = SkinGrant.check(grant);
+        if (problem != null) {
+            source.sendFailure(Component.translatable("command.yggdrasil_origins.skin.grant.bad", problem));
+            return 0;
+        }
+        int unlocked = 0;
+        SkinGrantData data = SkinGrantData.of(grant);
+        for (ServerPlayer player : targets) {
+            SkinGrant.Result result = SkinGrantService.use(player, data, "command");
+            if (result.problem() != null) {
+                source.sendFailure(Component.translatable("command.yggdrasil_origins.skin.grant.failed",
+                    player.getGameProfile().getName(), result.problem()));
+                continue;
+            }
+            unlocked += result.unlocked();
+        }
+        int total = unlocked;
+        source.sendSuccess(() -> Component.translatable("command.yggdrasil_origins.skin.grant.done",
+            SkinGrant.describe(grant), total, targets.size()), true);
+        return total;
+    }
+
+    // ---------------------------------------------------------------- Wardrobe Scrolls
+
+    /**
+     * {@code /ygg skin scroll <players> [count] <grant...>}: hands out Wardrobe Scrolls. The grant is
+     * typed word by word with the same suggestions as {@code give}, e.g. {@code elf 3 head} (one piece),
+     * {@code elf 3} (the whole skin), {@code random_set} (a random skin).
+     */
+    private static LiteralArgumentBuilder<CommandSourceStack> buildScrollBranch(String literal) {
+        SuggestionProvider<CommandSourceStack> grantWords = (ctx, builder) -> suggestGrantWords(builder);
+        return Commands.literal(literal)
+            .requires(source -> source.hasPermission(org.origins_yggdrasil.yggdrasil_origins.YggdrasilOrigins.config().adminPermissionLevel))
+            .then(Commands.argument("players", EntityArgument.players())
+                // the count goes first: a grant is several words, so it cannot be followed by one
+                .then(Commands.argument("count", IntegerArgumentType.integer(1, 64 * 36))
+                    .then(Commands.argument("grant", StringArgumentType.greedyString()).suggests(grantWords)
+                        .executes(ctx -> giveScrolls(ctx.getSource(), EntityArgument.getPlayers(ctx, "players"),
+                            IntegerArgumentType.getInteger(ctx, "count"),
+                            StringArgumentType.getString(ctx, "grant")))))
+                .then(Commands.argument("grant", StringArgumentType.greedyString()).suggests(grantWords)
+                    .executes(ctx -> giveScrolls(ctx.getSource(), EntityArgument.getPlayers(ctx, "players"), 1,
+                        StringArgumentType.getString(ctx, "grant")))));
+    }
+
+    /** Suggests the next word of a grant typed into one greedy argument. */
+    private static java.util.concurrent.CompletableFuture<com.mojang.brigadier.suggestion.Suggestions>
+            suggestGrantWords(SuggestionsBuilder builder) {
+        String typed = builder.getRemaining();
+        int lastSpace = typed.lastIndexOf(' ');
+        SuggestionsBuilder word = builder.createOffset(builder.getStart() + lastSpace + 1);
+        return SharedSuggestionProvider.suggest(SkinGrant.nextWords(typed.substring(0, lastSpace + 1)), word);
+    }
+
+    private static int giveScrolls(CommandSourceStack source, Collection<ServerPlayer> targets, int count,
+                                   String rawGrant) {
+        String grant = SkinGrant.normalize(rawGrant);
+        Component problem = SkinGrant.check(grant);
+        if (problem != null) {
+            source.sendFailure(Component.translatable("command.yggdrasil_origins.skin.scroll.bad", problem));
+            return 0;
+        }
+        for (ServerPlayer player : targets) {
+            int left = count;
+            while (left > 0) {
+                ItemStack scroll = YggItems.skinScroll(grant);
+                int batch = Math.min(left, scroll.getMaxStackSize());
+                scroll.setCount(batch);
+                left -= batch;
+                boolean added = player.getInventory().add(scroll);
+                if (!added || !scroll.isEmpty()) {
+                    ItemEntity dropped = player.drop(scroll, false);
+                    if (dropped != null) {
+                        dropped.setNoPickUpDelay();
+                        dropped.setTarget(player.getUUID());
+                    }
+                }
+            }
+            player.level().playSound(null, player.getX(), player.getY(), player.getZ(),
+                SoundEvents.ITEM_PICKUP, SoundSource.PLAYERS, 0.2F,
+                ((player.getRandom().nextFloat() - player.getRandom().nextFloat()) * 0.7F + 1.0F) * 2.0F);
+            player.containerMenu.broadcastChanges();
+            SkinStorage.logEvent("SCROLL_GIVE", source.getTextName() + " gave " + count + " scroll(s) \""
+                + grant + "\" to " + player.getGameProfile().getName(), false);
+        }
+        Component what = YggItems.skinScroll(grant).getHoverName().copy()
+            .append(Component.literal(" (")).append(SkinGrant.describe(grant)).append(Component.literal(")"));
+        if (targets.size() == 1) {
+            String name = targets.iterator().next().getGameProfile().getName();
+            source.sendSuccess(() -> Component.translatable("command.yggdrasil_origins.skin.scroll.given",
+                count, what, name), true);
+        } else {
+            source.sendSuccess(() -> Component.translatable("command.yggdrasil_origins.skin.scroll.given_multi",
+                count, what, targets.size()), true);
+        }
+        return targets.size();
     }
 
     private static int unlockForCurrentOrigin(CommandSourceStack source, Collection<ServerPlayer> targets,
@@ -1702,7 +1834,7 @@ public final class SkinCommands {
         sendUnlockMessage(player, body, res.completedFullSet() && entry.isLegendary());
     }
 
-    private static MutableComponent originName(String originPath) {
+    static MutableComponent originName(String originPath) {
         String clean = SkinCatalog.originPathOf(originPath);
         return org.origins_yggdrasil.yggdrasil_origins.clazz.ClassRegistry.INSTANCE.resolveOriginId(clean)
             .map(id -> Component.translatable("origin." + id.getNamespace() + "." + id.getPath() + ".name"))
@@ -1734,7 +1866,7 @@ public final class SkinCommands {
         sendUnlockMessage(player, text, false);
     }
 
-    private static void sendUnlockMessage(ServerPlayer player, MutableComponent text, boolean legendary) {
+    static void sendUnlockMessage(ServerPlayer player, MutableComponent text, boolean legendary) {
         MutableComponent full = Component.literal(legendary ? "★ " : "✦ ")
             .withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD)
             .append(text)

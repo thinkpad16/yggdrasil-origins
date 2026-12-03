@@ -8,6 +8,9 @@ import java.util.Locale;
  * <p>
  * {@code anchor} is what it attaches to, {@code detail} marks small things invisible from afar
  * (those are skipped at distance), {@code hiddenBy} is the armour piece that covers it.
+ * {@link #overArmor()} marks the parts that stick out of a helmet or a chestplate (horns, ears,
+ * fins, halos, glowing bits, spikes) and are drawn over armour unless the player's
+ * {@code partsOverArmor} setting says otherwise; hair and small details stay under it.
  */
 public enum VisualPart {
 
@@ -138,6 +141,18 @@ public enum VisualPart {
 
     public Hide hiddenBy() {
         return hiddenBy;
+    }
+
+    /** Parts that stick out of armour rather than lie under it. */
+    private static final java.util.EnumSet<VisualPart> OVER_ARMOR = java.util.EnumSet.of(
+        ELF_EARS, WOLF_EARS, TUSKS, HORNS, FINS, FRILL, ANTENNAE, HALO, CRESCENT, EMBERS,
+        WINGS, SHARDS, BONE_SPUR, WISPS, TAIL, DRAGON_TAIL, DEMON_TAIL, SERPENT_TAIL, ANTLERS,
+        MOTES, FLAME_CROWN, FROST_SHARDS, IRON_SPINE, VANES, AMBER_SPIKES, AMBER_SPURS, CREST,
+        CLAWS);
+
+    /** Whether this part sticks out of the armour covering it, so it may be drawn over it. */
+    public boolean overArmor() {
+        return OVER_ARMOR.contains(this);
     }
 
     /** Drawn with the player skin texture rather than our own. */

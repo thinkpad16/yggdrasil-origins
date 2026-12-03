@@ -18,7 +18,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class PlayerScaleMixin {
 
     @Inject(method = "scale(Lnet/minecraft/client/player/AbstractClientPlayer;"
-        + "Lcom/mojang/blaze3d/vertex/PoseStack;F)V", at = @At("TAIL"))
+        + "Lcom/mojang/blaze3d/vertex/PoseStack;F)V", at = @At("TAIL"), require = 0)
     private void yggdrasil$scaleByClass(AbstractClientPlayer player, PoseStack pose, float partialTick,
                                         CallbackInfo info) {
         if (!org.origins_yggdrasil.yggdrasil_origins.power.ClientFlags.bodyScaling) return;

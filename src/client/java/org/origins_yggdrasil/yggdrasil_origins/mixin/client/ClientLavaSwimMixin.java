@@ -16,7 +16,8 @@ public abstract class ClientLavaSwimMixin {
 
     @Redirect(
         method = "aiStep",
-        at = @At(value = "INVOKE", target = "Lnet/minecraft/client/player/LocalPlayer;isInWater()Z")
+        at = @At(value = "INVOKE", target = "Lnet/minecraft/client/player/LocalPlayer;isInWater()Z"),
+        require = 0
     )
     private boolean yggdrasil$isInWaterOrLava(LocalPlayer self) {
         return self.isInWater() || (ClientFlags.lavaSwim && self.isInLava());
@@ -24,7 +25,8 @@ public abstract class ClientLavaSwimMixin {
 
     @Redirect(
         method = "aiStep",
-        at = @At(value = "INVOKE", target = "Lnet/minecraft/client/player/LocalPlayer;isUnderWater()Z")
+        at = @At(value = "INVOKE", target = "Lnet/minecraft/client/player/LocalPlayer;isUnderWater()Z"),
+        require = 0
     )
     private boolean yggdrasil$isUnderWaterOrLava(LocalPlayer self) {
         if (self.isUnderWater()) return true;

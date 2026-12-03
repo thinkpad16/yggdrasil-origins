@@ -72,7 +72,16 @@ public final class PowerEngine {
                            Actions.Action action, boolean toAttacker) implements B { }
 
     /** Reaction to a hit dealt: an action on the target. */
-    private record OnHit(Predicate<LivingEntity> target, int cooldown, Actions.Action action) implements B { }
+    /** {@code chance} is rolled before the cooldown, so a miss does not use the cooldown up. */
+    private record OnHit(Predicate<LivingEntity> target, int cooldown, float chance, Actions.Action action) implements B { }
+    /**
+     * An action on the player when they hit something ({@code apoli:self_action_on_hit}), e.g. a
+     * breath set off by an attack. The cooldown lives with the active ones, so it shows on the HUD.
+     */
+    private record SelfOnHit(Predicate<DamageSource> damage, Predicate<LivingEntity> target,
+                             Predicate<ServerPlayer> cond, Actions.Action action) implements B { }
+    /** An ability the player sets off with the active-ability key ({@code apoli:active_self}). */
+    private record Active(Actions.Action action, Predicate<ServerPlayer> cond) implements B { }
 
     private record NoDeath(Predicate<DamageSource> damage, Predicate<ServerPlayer> self,
                            Actions.Action action) implements B { }
@@ -164,6 +173,8 @@ public final class PowerEngine {
         private double lavaSwimSpeed = 1.0D;
         private final List<Map.Entry<ResourceLocation, WhenHit>> whenHit = new ArrayList<>();
         private final List<Map.Entry<ResourceLocation, OnHit>> onHit = new ArrayList<>();
+        private final List<Map.Entry<ResourceLocation, SelfOnHit>> selfOnHit = new ArrayList<>();
+        private final List<Map.Entry<ResourceLocation, Active>> actives = new ArrayList<>();
         private final List<NoDeath> noDeath = new ArrayList<>();
         private final List<Map.Entry<ResourceLocation, OnBlockBreak>> onBreak = new ArrayList<>();
         private final List<ResourceLocation> hudPowers = new ArrayList<>();
@@ -414,7 +425,35 @@ public final class PowerEngine {
                 Actions.Action action = Actions.parse(json.get("entity_action"));
                 if (action == null) return null;
                 int cooldown = json.has("cooldown") ? json.get("cooldown").getAsInt() : 0;
-                return List.of(new OnHit(target, cooldown, action));
+                float chance = json.has("chance") ? json.get("chance").getAsFloat() : 1.0F;
+                return List.of(new OnHit(target, cooldown, chance, action));
+            }
+            case "self_action_on_hit": {
+                // fires on the attacker when their hit lands; the cooldown starts when it fires
+                Predicate<DamageSource> damage = DamageConditions.parse(json.get("damage_condition"));
+                if (damage == null) return null;
+                Predicate<LivingEntity> target = json.has("target_condition")
+                    ? Conditions.living(json.get("target_condition")) : null;
+                if (json.has("target_condition") && target == null) return null;
+                Actions.Action action = Actions.parse(json.get("entity_action"));
+                if (action == null) return null;
+                int cooldown = json.has("cooldown") ? Math.max(0, json.get("cooldown").getAsInt()) : 1;
+                List<B> out = new ArrayList<>();
+                out.add(new SelfOnHit(damage, target, cond, action));
+                if (cooldown > 0) out.add(new Cool(cooldown));
+                if (rendersHud(json)) out.add(new Hud());
+                return out;
+            }
+            case "active_self": {
+                // set off with the active-ability key; the cooldown starts when it fires
+                Actions.Action action = Actions.parse(json.get("entity_action"));
+                if (action == null) return null;
+                int cooldown = json.has("cooldown") ? Math.max(0, json.get("cooldown").getAsInt()) : 1;
+                List<B> out = new ArrayList<>();
+                out.add(new Active(action, cond));
+                if (cooldown > 0) out.add(new Cool(cooldown));
+                if (rendersHud(json)) out.add(new Hud());
+                return out;
             }
             case "prevent_death": {
                 Predicate<DamageSource> damage = DamageConditions.parse(json.get("damage_condition"));
@@ -535,7 +574,7 @@ public final class PowerEngine {
             }
             case "cooldown": {
                 int length = json.has("cooldown") ? json.get("cooldown").getAsInt() : 20;
-                return json.has("hud_render")
+                return rendersHud(json)
                     ? List.of(new Cool(length), new Hud())
                     : List.of(new Cool(length));
             }
@@ -553,6 +592,15 @@ public final class PowerEngine {
                 return custom == null ? null : List.of(new Custom(custom, cond));
             }
         }
+    }
+
+    /** Apoli's {@code hud_render}: present, and not {@code "should_render": false}. */
+    private static boolean rendersHud(JsonObject json) {
+        if (!json.has("hud_render")) return false;
+        JsonElement hud = json.get("hud_render");
+        if (hud.isJsonPrimitive()) return hud.getAsBoolean();
+        return !hud.isJsonObject() || !hud.getAsJsonObject().has("should_render")
+            || hud.getAsJsonObject().get("should_render").getAsBoolean();
     }
 
     private static List<VMod> vmods(JsonObject json, String single, String plural) {
@@ -875,6 +923,14 @@ public final class PowerEngine {
             cache.onHit.add(Map.entry(id, hit));
             return;
         }
+        if (behaviour instanceof SelfOnHit hit) {
+            cache.selfOnHit.add(Map.entry(id, hit));
+            return;
+        }
+        if (behaviour instanceof Active active) {
+            cache.actives.add(Map.entry(id, active));
+            return;
+        }
         if (behaviour instanceof NoDeath death) {
             cache.noDeath.add(death);
             return;
@@ -1176,12 +1232,30 @@ public final class PowerEngine {
     }
 
     /** The player dealt damage to a target. */
-    public void onDealt(ServerPlayer player, LivingEntity target) {
+    public void onDealt(ServerPlayer player, LivingEntity target, DamageSource source) {
+        List<Map.Entry<ResourceLocation, SelfOnHit>> selves = cache(player).selfOnHit;
+        for (int i = 0; i < selves.size(); i++) {
+            ResourceLocation id = selves.get(i).getKey();
+            SelfOnHit hit = selves.get(i).getValue();
+            if (broken.contains(id) || !PowerState.ready(player, id)) continue;
+            if (!hit.damage().test(source)) continue;
+            if (hit.target() != null && !hit.target().test(target)) continue;
+            if (hit.cond() != null && !hit.cond().test(player)) continue;
+            // the cooldown starts first: damage the action deals itself cannot set it off again
+            PowerState.triggerCooldown(player, id);
+            actionsRun++;
+            try {
+                hit.action().accept(player, player);
+            } catch (Exception | LinkageError failed) {
+                breakPower(id, failed);
+            }
+        }
         List<Map.Entry<ResourceLocation, OnHit>> list = cache(player).onHit;
         for (int i = 0; i < list.size(); i++) {
             ResourceLocation id = list.get(i).getKey();
             OnHit hit = list.get(i).getValue();
             if (!hit.target().test(target)) continue;
+            if (hit.chance() < 1.0F && player.getRandom().nextFloat() >= hit.chance()) continue;
             if (rateLimited(player, id, hit.cooldown())) continue;
             actionsRun++;
             try {
@@ -1190,6 +1264,56 @@ public final class PowerEngine {
                 breakPower(id, failed);
             }
         }
+    }
+
+    /** What pressing the active-ability key did. */
+    public enum Activation { FIRED, COOLING_DOWN, BLOCKED, NONE }
+
+    /** The outcome of a key press, with the power it is about and the ticks left on a cooldown. */
+    public record ActivationResult(Activation outcome, ResourceLocation power, long ticksLeft) { }
+
+    /**
+     * The active-ability key was pressed: every active power of the player that is ready and
+     * whose condition holds fires, and its cooldown starts. The server decides; the client only
+     * says that the key went down.
+     */
+    public ActivationResult activate(ServerPlayer player) {
+        if (!player.isAlive() || player.isSpectator()) return new ActivationResult(Activation.NONE, null, 0L);
+        List<Map.Entry<ResourceLocation, Active>> list = cache(player).actives;
+        ResourceLocation firedId = null;
+        ResourceLocation coolingId = null;
+        long coolingLeft = Long.MAX_VALUE;
+        ResourceLocation blockedId = null;
+        for (int i = 0; i < list.size(); i++) {
+            ResourceLocation id = list.get(i).getKey();
+            Active active = list.get(i).getValue();
+            if (broken.contains(id)) continue;
+            if (!PowerState.ready(player, id)) {
+                long left = PowerState.cooldownUntil(player, id) - player.level().getGameTime();
+                if (left < coolingLeft) {
+                    coolingLeft = left;
+                    coolingId = id;
+                }
+                continue;
+            }
+            if (active.cond() != null && !active.cond().test(player)) {
+                if (blockedId == null) blockedId = id;
+                continue;
+            }
+            actionsRun++;
+            try {
+                active.action().accept(player, player);
+            } catch (Exception | LinkageError failed) {
+                breakPower(id, failed);
+                continue;
+            }
+            PowerState.triggerCooldown(player, id);
+            if (firedId == null) firedId = id;
+        }
+        if (firedId != null) return new ActivationResult(Activation.FIRED, firedId, 0L);
+        if (blockedId != null) return new ActivationResult(Activation.BLOCKED, blockedId, 0L);
+        if (coolingId != null) return new ActivationResult(Activation.COOLING_DOWN, coolingId, coolingLeft);
+        return new ActivationResult(Activation.NONE, null, 0L);
     }
 
     /** true - death was cancelled (the player stays at 1 HP, a power action fired). */

@@ -2,26 +2,74 @@ package org.origins_yggdrasil.yggdrasil_origins.item;
 
 import net.fabricmc.fabric.api.itemgroup.v1.ItemGroupEvents;
 import net.minecraft.core.Registry;
+import net.minecraft.core.component.DataComponentType;
+import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.resources.ResourceLocation;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 import org.origins_yggdrasil.yggdrasil_origins.YggdrasilOrigins;
+import org.origins_yggdrasil.yggdrasil_origins.visual.SkinGrant;
+import org.origins_yggdrasil.yggdrasil_origins.visual.SkinGrantData;
 
-/** Mod items. Only one so far: the orb of origins, which clears the choice. */
+/** Mod items: the Orb of Origins, which reopens the choice, and the Wardrobe Scroll, which unlocks skins. */
 public final class YggItems {
 
-    public static final ResourceLocation CLASS_ORB_ID =
-        ResourceLocation.fromNamespaceAndPath(YggdrasilOrigins.MOD_ID, "class_orb");
+    public static final ResourceLocation CLASS_ORB_ID = id("class_orb");
+    public static final ResourceLocation SKIN_SCROLL_ID = id("skin_scroll");
+    /** Item component (and the old name of the loot function): which skins a scroll gives. */
+    public static final ResourceLocation SKIN_GRANT_ID = id("skin_grant");
+    /** The loot function that writes a scroll's grant, or gives it straight away. */
+    public static final ResourceLocation SET_SKIN_GRANT_ID = id("set_skin_grant");
 
     public static final Item CLASS_ORB = new ClassOrbItem(
         new Item.Properties().stacksTo(16).rarity(net.minecraft.world.item.Rarity.RARE));
 
+    /**
+     * What a Wardrobe Scroll gives (see {@link SkinGrantData}): a grant written like the arguments
+     * of {@code /ygg skin give}, or the long form with a pool, filters and a fallback:
+     * {@code /give @p yggdrasil_origins:skin_scroll[yggdrasil_origins:skin_grant="elf 3 next"]},
+     * {@code /give @p yggdrasil_origins:skin_scroll[yggdrasil_origins:skin_grant={grant:"random_set",min_rarity:"epic"}]}.
+     */
+    public static final DataComponentType<SkinGrantData> SKIN_GRANT = DataComponentType.<SkinGrantData>builder()
+        .persistent(SkinGrantData.CODEC)
+        .networkSynchronized(ByteBufCodecs.fromCodec(SkinGrantData.CODEC))
+        .build();
+
+    public static final Item SKIN_SCROLL = new SkinScrollItem(new Item.Properties()
+        .stacksTo(16)
+        .rarity(net.minecraft.world.item.Rarity.EPIC)
+        .component(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true));
+
     private YggItems() { }
 
+    private static ResourceLocation id(String path) {
+        return ResourceLocation.fromNamespaceAndPath(YggdrasilOrigins.MOD_ID, path);
+    }
+
+    /** A Wardrobe Scroll that gives {@code grant}. */
+    public static ItemStack skinScroll(String grant) {
+        ItemStack stack = new ItemStack(SKIN_SCROLL);
+        stack.set(SKIN_GRANT, SkinGrantData.of(grant));
+        return stack;
+    }
+
     public static void register() {
+        Registry.register(BuiltInRegistries.DATA_COMPONENT_TYPE, SKIN_GRANT_ID, SKIN_GRANT);
+        Registry.register(BuiltInRegistries.LOOT_FUNCTION_TYPE, SET_SKIN_GRANT_ID, SkinGrantFunction.TYPE);
+        // the name the function had before: loot tables written for it keep working
+        Registry.register(BuiltInRegistries.LOOT_FUNCTION_TYPE, SKIN_GRANT_ID, SkinGrantFunction.LEGACY_TYPE);
         Registry.register(BuiltInRegistries.ITEM, CLASS_ORB_ID, CLASS_ORB);
-        ItemGroupEvents.modifyEntriesEvent(CreativeModeTabs.INGREDIENTS)
-            .register(entries -> entries.accept(CLASS_ORB));
+        Registry.register(BuiltInRegistries.ITEM, SKIN_SCROLL_ID, SKIN_SCROLL);
+        ItemGroupEvents.modifyEntriesEvent(CreativeModeTabs.INGREDIENTS).register(entries -> {
+            entries.accept(CLASS_ORB);
+            entries.accept(skinScroll("current random_piece"));
+            entries.accept(skinScroll("current random_set"));
+            entries.accept(skinScroll(SkinGrant.RANDOM_PIECE));
+            entries.accept(skinScroll(SkinGrant.RANDOM_SET));
+            entries.accept(skinScroll("legendary random_set"));
+        });
     }
 }

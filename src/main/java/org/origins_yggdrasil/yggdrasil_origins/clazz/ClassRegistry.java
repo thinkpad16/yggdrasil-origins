@@ -109,13 +109,27 @@ public final class ClassRegistry implements IdentifiableResourceReloadListener, 
 
     /** Classes of a layer available given choices in other layers and the config. */
     public List<Def> available(Layer layer, Map<String, String> chosen) {
+        return listed(layer, chosen);
+    }
+
+    /**
+     * Every class of a layer the config allows, whatever is chosen in other layers: what the
+     * encyclopedia shows (all paths of every origin, not only the player's).
+     */
+    public List<Def> browsable(Layer layer) {
+        return listed(layer, null);
+    }
+
+    /** {@code chosen == null}: ignore what other layers require. */
+    private List<Def> listed(Layer layer, Map<String, String> chosen) {
         var cfg = YggdrasilOrigins.config();
         Set<String> disabled = Set.copyOf(cfg.disabledOrigins);
         List<Def> out = new ArrayList<>();
         for (Entry entry : layer.entries()) {
             if (cfg.disableBuiltInOrigins && YggdrasilOrigins.MOD_ID.equals(entry.id().getNamespace())) continue;
             if (disabled.contains(entry.id().toString())) continue;
-            if (entry.requires().isPresent() && !chosen.containsValue(entry.requires().get().toString())) continue;
+            if (chosen != null && entry.requires().isPresent()
+                && !chosen.containsValue(entry.requires().get().toString())) continue;
             def(entry.id()).ifPresent(out::add);
         }
         out.sort(Comparator.comparingInt(Def::order).thenComparing(def -> def.id().toString()));
@@ -415,33 +429,50 @@ public final class ClassRegistry implements IdentifiableResourceReloadListener, 
             JsonObject layerJson = new JsonObject();
             layerJson.addProperty("id", layer.id().toString());
             layerJson.addProperty("required", layer.required());
+            Map<ResourceLocation, ResourceLocation> requires = new java.util.HashMap<>();
+            for (Entry entry : layer.entries()) {
+                entry.requires().ifPresent(origin -> requires.put(entry.id(), origin));
+            }
             JsonArray classArray = new JsonArray();
+            Set<ResourceLocation> open = new java.util.HashSet<>();
             for (Def def : available(layer, chosen)) {
-                JsonObject defJson = new JsonObject();
-                defJson.addProperty("id", def.id().toString());
-                defJson.addProperty("icon", def.icon().toString());
-                defJson.addProperty("impact", def.impact());
-                JsonArray powerArray = new JsonArray();
-                def.powers().stream()
-                    .filter(power -> !hiddenPowers.contains(power))
-                    .forEach(power -> {
-                        JsonObject powerJson = new JsonObject();
-                        powerJson.addProperty("id", power.toString());
-                        powerJson.addProperty("sense", powerSense.getOrDefault(power, 0));
-                        String condTag = powerConditions.getOrDefault(power, "");
-                        if (!condTag.isEmpty()) powerJson.addProperty("cond", condTag);
-                        powerArray.add(powerJson);
-                    });
-                defJson.add("powers", powerArray);
-                // looks, so the picker can show a live portrait of the class
-                if (!def.visual().isDefault() || def.visual().tint() != 0xFFFFFF) {
-                    defJson.add("visual", def.visual().toJson());
-                }
-                classArray.add(defJson);
+                classArray.add(classJson(def, requires.get(def.id())));
+                open.add(def.id());
             }
             layerJson.add("origins", classArray);
+            // the rest of the layer (paths of other origins): only for the encyclopedia, never pickable
+            JsonArray others = new JsonArray();
+            for (Def def : browsable(layer)) {
+                if (!open.contains(def.id())) others.add(classJson(def, requires.get(def.id())));
+            }
+            if (!others.isEmpty()) layerJson.add("others", others);
             layerArray.add(layerJson);
         }
         return layerArray;
+    }
+
+    private JsonObject classJson(Def def, ResourceLocation requires) {
+        JsonObject defJson = new JsonObject();
+        defJson.addProperty("id", def.id().toString());
+        defJson.addProperty("icon", def.icon().toString());
+        defJson.addProperty("impact", def.impact());
+        if (requires != null) defJson.addProperty("requires", requires.toString());
+        JsonArray powerArray = new JsonArray();
+        def.powers().stream()
+            .filter(power -> !hiddenPowers.contains(power))
+            .forEach(power -> {
+                JsonObject powerJson = new JsonObject();
+                powerJson.addProperty("id", power.toString());
+                powerJson.addProperty("sense", powerSense.getOrDefault(power, 0));
+                String condTag = powerConditions.getOrDefault(power, "");
+                if (!condTag.isEmpty()) powerJson.addProperty("cond", condTag);
+                powerArray.add(powerJson);
+            });
+        defJson.add("powers", powerArray);
+        // looks, so the picker can show a live portrait of the class
+        if (!def.visual().isDefault() || def.visual().tint() != 0xFFFFFF) {
+            defJson.add("visual", def.visual().toJson());
+        }
+        return defJson;
     }
 }

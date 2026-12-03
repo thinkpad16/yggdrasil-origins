@@ -1,0 +1,11 @@
+{
+  "parent": "minecraft:item/generated",
+  "textures": { "layer0": "yggdrasil_origins:item/skin_scroll" },
+  "overrides": [
+    { "predicate": { "yggdrasil_origins:scroll_kind": 0.1 }, "model": "yggdrasil_origins:item/skin_scroll_piece" },
+    { "predicate": { "yggdrasil_origins:scroll_kind": 0.2 }, "model": "yggdrasil_origins:item/skin_scroll_random_piece" },
+    { "predicate": { "yggdrasil_origins:scroll_kind": 0.3 }, "model": "yggdrasil_origins:item/skin_scroll_set" },
+    { "predicate": { "yggdrasil_origins:scroll_kind": 0.4 }, "model": "yggdrasil_origins:item/skin_scroll_random_set" },
+    { "predicate": { "yggdrasil_origins:scroll_kind": 0.5 }, "model": "yggdrasil_origins:item/skin_scroll_collection" }
+  ]
+}

@@ -35,7 +35,8 @@ public final class PowerSense {
     /** Power types that help the player whatever their numbers say. */
     private static final Set<String> ALWAYS_GAIN = Set.of(
         "effect_immunity", "fire_immunity", "night_vision", "walk_on_fluid", "lava_born",
-        "ignore_water", "entity_glow", "invisibility", "status_effect", "prevent_death");
+        "ignore_water", "entity_glow", "invisibility", "status_effect", "prevent_death", "active_self",
+        "self_action_on_hit");
 
     /** Power types that cost the player whatever their numbers say. */
     private static final Set<String> ALWAYS_COST = Set.of(

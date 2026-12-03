@@ -30,9 +30,11 @@ Neither Origins nor Apoli is required: selection layers, persistent storage, the
 | `fabricloader` & `minecraft 1.21.1` | **Required** | Core runtime (Java 21) |
 | `fabric-api` | **Required** | Events, networking, resource reload listeners, data attachments |
 | RPG Series Stack (`spell_power`, `spell_engine`, `mrpg_lib`, `attributes_ld`, `combat_roll`, `ranged_weapon_api`, `critical_strike`) | **Optional (`suggests`)** | Extended RPG attributes (magic schools, procs, combat rolls, weapon classes, bows, crits). If absent, missing attribute modifiers are skipped cleanly and the mod still boots and runs all vanilla powers. |
+| Smooth Player Animations (`spa_packs`) | **Optional (soft compat)** | Menu preview stays still; race parts follow its bent model, arm parts hide while it bends the forearm (`hide_arm_parts_on_bent_model`). See [`docs/compat/smoothplayeranimations.md`](docs/compat/smoothplayeranimations.md). |
+| FTB Library / FTB Quests, JEI / REI / EMI | **Optional (soft compat)** | Our menus are plain screens, so sidebars and recipe overlays stay off them; FTB Library is also told through its own blacklist API. |
 | `origins` / `apoli` | **Not required** | If Origins is still installed, Yggdrasil Origins ships a built-in datapack (`yggdrasil_origins:disable_vanilla_origins`, enabled by default) to silence vanilla Origins layers so players are not prompted twice. |
 
-All mixins target **vanilla Minecraft classes only**, never third-party mods.
+All mixins target **vanilla Minecraft classes only**, never third-party mods. Cosmetic client mixins are optional (`require = 0`): a clash with another mod costs that one feature, never a crash. Other mods are only ever detected with `FabricLoader.isModLoaded` and reached by reflection.
 
 ---
 
@@ -73,7 +75,8 @@ All mixins target **vanilla Minecraft classes only**, never third-party mods.
 - **No in-world HUD:** nothing is drawn over the game screen. Which conditional powers are in force right now shows as a pulsing `ACTIVE` badge in My Origin (`I`).
 
 ### 5. Built-In Items
-- **Orb of Origins (`yggdrasil_origins:class_orb`):** Opens the selection screen to choose origin and path again. Nothing changes until the last step is confirmed: the new choice is written then and the Orb is used up only if something actually changed. Esc at any step keeps the old origin and the Orb. Default recipe: 4 Gold Ingots + 1 Eye of Ender (override or disable via datapack or `enable_class_orb: false`).
+- **Orb of Origins (`yggdrasil_origins:class_orb`):** Opens the selection screen to choose origin and path again. Nothing changes until "Start Playing" in the last step (the wardrobe; or the last choice when the wardrobe is off): the new choice is written then and the Orb is used up only if something actually changed. Esc at any step, the wardrobe included, keeps the old origin and the Orb. Default recipe: 4 Gold Ingots + 1 Eye of Ender (override or disable via datapack or `enable_class_orb: false`).
+- **Wardrobe Scroll (`yggdrasil_origins:skin_scroll`):** Unlocks skins on use; used up only when it unlocked something. What it gives is the `yggdrasil_origins:skin_grant` component, written like the arguments of `/ygg skin give <players> ...`: `/give @p yggdrasil_origins:skin_scroll[yggdrasil_origins:skin_grant="current random_piece"]`. Its name takes the colour of its rarity; the tooltip lists the pool, filters, fallback and owner. In loot tables use the `yggdrasil_origins:set_skin_grant` function, see [Skin Rewards in Loot Tables](#6-skin-rewards-in-loot-tables-yggdrasil_originsset_skin_grant).
 - **Ward Gem (`yggdrasil_origins:ward_gem`)** & **Warding Draught (`yggdrasil_origins:warding_draught`):** Carry the gem or drink the draught (8 min `yggdrasil_origins:warded` effect) to suppress racial environmental curses (sunburn, rust, Nether drying, etc.). Intentionally uncraftable by default so servers control distribution.
 
 ### 6. Dedicated Server Production Readiness & Public Java API
@@ -88,7 +91,9 @@ All mixins target **vanilla Minecraft classes only**, never third-party mods.
 |---|---|---|
 | **`I`** | Open **My Origin** hub & **Origins Encyclopedia**; press again to close (leaves vanilla's `L` Advancements and Origins' `O` alone) | `/yggclass` |
 | **`J`** | Open the **Wardrobe** directly; press again to close | `/yggcustomise` |
+| **`R`** | Use an **active ability** from a datapack (`apoli:active_self`). The Dragonborn breath fires on a melee hit instead | — |
 | *Unbound* (rebindable in Controls) | Toggle 3D origin visual parts on this client | `/yggvisuals [on\|off]` |
+| *None* | Which race parts this client draws over armour | `/yggarmorparts [all\|allowed\|none]` |
 | *None* | Toggle client ambient origin/skin particles | `/yggparticles [on\|off]` |
 | *None* | Toggle `[When: ...]` ability condition badges in Picker & My Origin | `/yggbadges [on\|off]` |
 | *None* | Toggle overhead origin crest icons before player nicknames | `/yggnameplates [on\|off]` |
@@ -156,6 +161,9 @@ All admin subcommands respect `admin_permission_level` from `config/yggdrasil_or
 /ygg skin mode <skin_id> <whole|parts>
 /ygg skin mode <origin> <1..11|legendary> <whole|parts>
 
+# Wardrobe Scrolls (alias: token) — Admin. <grant> is written like the arguments of "give"
+/ygg skin scroll <players> <count> <grant>  e.g. /ygg skin scroll @p 1 current random_piece
+
 # Equip — Admin
 /ygg skin equip <players> standard
 /ygg skin equip <players> <skin_id> [full|<slot>]
@@ -218,6 +226,8 @@ Created automatically on first launch with inline documentation. Every server-au
 | `show_nameplate_icons` | `true` | Personal client switch (`/yggnameplates`) for overhead origin icons before player nicknames. |
 | `enable_particles` | `true` | Personal client switch for ambient particles (`/yggparticles`). |
 | `show_condition_badges` | `true` | Show `[When: ...]` condition badges on conditional power cards in the Picker & My Origin screen. |
+| `parts_over_armor` | `"allowed"` | Personal client setting (`/yggarmorparts`): `all` draws every race part over armour, `allowed` only the parts that stick out (horns, ears, tails, wings, fins, halos), `none` hides each part under the armour covering it. |
+| `hide_arm_parts_on_bent_model` | `true` | With Smooth Player Animations: hide race parts on the arms while its bent model is drawn (its forearm bends where no part can follow). |
 
 ### Items, Onboarding & Compatibility
 
@@ -416,6 +426,7 @@ Remove a skin via datapack: `{"id": "elf_01_classic", "remove": true}`.
       "anchor": "head",
       "slot": "head",
       "hidden_by": "helmet",
+      "over_armor": true,
       "animation": "bob",
       "pivot": [0, 0, 0],
       "rotation": [0, 0, 0],
@@ -426,7 +437,73 @@ Remove a skin via datapack: `{"id": "elf_01_classic", "remove": true}`.
 ```
 Supported animations: `none`, `bob`, `breathe`, `sway`, `spin`, `spin_z`, `orbit`, `flame`, `ear_flick`, `wing_flap`, `tail_wag`, `tail_whip`, `tail_slither`, `cape_swing`, `stride_swing`.  
 Supported `slot` values: `head`, `torso`, `back`, `right_arm`, `left_arm`.  
-Supported `hidden_by` values: `none`, `helmet`, `chest`, `elytra`.
+Supported `hidden_by` values: `none`, `helmet`, `chest`, `elytra`.  
+`over_armor` (per group, inherited by child groups): `true` draws the group over the armour piece named by `hidden_by`, for parts that stick out of it (horns, ears, tails, wings); `false` keeps it under. Without it, the group name decides: `horn`, `antler`, `ear`, `tail`, `wing`, `fin`, `crest`, `halo`, `spine`, `claw` and similar stick out, while `hair`, `headband`, `sash`, `ring`, `veil`, `cape` do not. Each player's `parts_over_armor` setting has the last word.
+
+### 6. Skin Rewards in Loot Tables (`yggdrasil_origins:set_skin_grant`)
+The function turns the rolled item into a Wardrobe Scroll, or gives the skin directly. A `grant` is written like the arguments of `/ygg skin give <players> ...` (`dwarf_01_classic_bronze`, `elf 3 next`, `current random_piece`, `legendary random_set`, `rarity epic`, `all`). The old name `yggdrasil_origins:skin_grant` and its `"direct"` field still load.
+
+| Field | Default | Meaning |
+|---|---|---|
+| `grant` | — | One grant. Use either this or `pool`. |
+| `pool` | — | Weighted choice: `[{"grant": "random_set", "weight": 3}, "legendary random_piece"]` (a bare string weighs 1). Choices with nothing left to give are skipped. |
+| `rarity` / `min_rarity` / `max_rarity` | — | Only skins of that rarity, or in that range (`common` … `legendary`). |
+| `origins` / `exclude` | — | Only skins of these origins / never these origins or skin ids. |
+| `slots` | — | Only pieces for these slots (`head`, `torso`, `back`, `right_arm`, `left_arm`). |
+| `whole_only` | — | `true`: only sets sold whole; `false`: only sets sold by piece. |
+| `only_missing` | `true` | Pick only what the player does not own yet. |
+| `fallback` | — | Grant given when nothing new is left (for example `"random_piece"`). |
+| `resolve` | `"on_use"` | `on_use` picks when the scroll is read; `on_drop` picks when the loot is rolled, and the tooltip names the skin. |
+| `bind_to_player` | `false` | Only the player the loot was for may read the scroll. |
+| `name`, `lore` | — | Text components for the scroll's name and lore lines. |
+| `direct_grant` | `false` | Nothing drops: the looter gets the skin at once. A scroll still drops when nobody can take it. |
+| `all_nearby_players` | `0` | With `direct_grant`: everyone within this many blocks (up to 512) gets it. |
+| `conditions` | — | Vanilla loot conditions, as on any function. |
+
+```json
+{
+  "type": "minecraft:entity",
+  "pools": [{
+    "rolls": 1,
+    "conditions": [{ "condition": "minecraft:killed_by_player" },
+                   { "condition": "minecraft:random_chance", "chance": 0.25 }],
+    "entries": [{
+      "type": "minecraft:item",
+      "name": "yggdrasil_origins:skin_scroll",
+      "functions": [{
+        "function": "yggdrasil_origins:set_skin_grant",
+        "pool": [{ "grant": "current random_piece", "weight": 4 }, "current random_set"],
+        "min_rarity": "rare",
+        "fallback": "random_piece",
+        "resolve": "on_drop",
+        "bind_to_player": true,
+        "name": { "text": "Hoard Scroll", "color": "gold" },
+        "lore": [{ "text": "Found in the lair", "color": "gray", "italic": true }]
+      }]
+    }]
+  }]
+}
+```
+
+The same fields work on `/give`, in SNBT: `/give @p yggdrasil_origins:skin_scroll[yggdrasil_origins:skin_grant={pool:[{grant:"random_set",weight:3},"legendary random_piece"],min_rarity:"rare",fallback:"random_piece"}]`.
+
+Adding a reward to vanilla tables from Java (Fabric API), here for the Ender Dragon and the Wither. The dragon gives a legendary set to everyone within 128 blocks; the Wither drops a scroll for its killer:
+```java
+LootTableEvents.MODIFY.register((key, tableBuilder, source, registries) -> {
+    if (!source.isBuiltin()) return;
+    if (key.equals(EntityType.ENDER_DRAGON.getDefaultLootTable())) {
+        tableBuilder.withPool(LootPool.lootPool()
+            .add(LootItem.lootTableItem(YggItems.SKIN_SCROLL)
+                .apply(SkinGrantFunction.direct("legendary random_set", 128.0))));
+    } else if (key.equals(EntityType.WITHER.getDefaultLootTable())) {
+        tableBuilder.withPool(LootPool.lootPool()
+            .when(LootItemKilledByPlayerCondition.killedByPlayer())
+            .add(LootItem.lootTableItem(YggItems.SKIN_SCROLL)
+                .apply(SkinGrantFunction.scroll("rarity epic random_set"))));
+    }
+});
+```
+`SkinGrantFunction.scroll(SkinGrantData, resolveOnDrop, bindToPlayer)` takes the full set of options. Every drop and every use is logged to `yggdrasil_skins/skins.log`, and `/ygg doctor` lists grants in loot tables that name skins or origins the catalog does not know.
 
 ---
 
@@ -574,13 +651,16 @@ Also available: `registerLivingCondition`, `registerItemCondition`, `registerBlo
 | Attributes | `apoli:attribute`, `apoli:conditioned_attribute`, `apoli:multiple` |
 | Passives & Fluid Physics | `apoli:night_vision` (`strength`), `apoli:invisibility`, `apoli:effect_immunity`, `apoli:fire_immunity`, `apoli:walk_on_fluid`, `apoli:lava_born` (`swim`, `sight`, `lava_immune`, `speed`), `apoli:ignore_water`, `apoli:entity_glow`, `apoli:disable_regen`, `yggdrasil_origins:nature` (`notice`) |
 | Periodic & State | `apoli:action_over_time`, `apoli:burn`, `apoli:damage_over_time`, `apoli:cooldown`, `apoli:resource` |
-| Combat & Damage | `apoli:action_when_hit`, `apoli:attacker_action_when_hit`, `apoli:target_action_on_hit`, `apoli:prevent_death`, `apoli:invulnerability`, `apoli:modify_damage_taken`, `apoli:modify_damage_dealt`, `apoli:modify_projectile_damage` |
+| Active (ability key, `R`) | `apoli:active_self` (`entity_action`, `cooldown`, `condition`, `hud_render`): the key only asks, the server checks the condition and cooldown and runs the action. |
+| Combat & Damage | `apoli:action_when_hit`, `apoli:attacker_action_when_hit`, `apoli:target_action_on_hit`, `apoli:self_action_on_hit` (`entity_action` on the attacker, `damage_condition`, `target_condition`, `cooldown`, `hud_render`), `apoli:prevent_death`, `apoli:invulnerability`, `apoli:modify_damage_taken`, `apoli:modify_damage_dealt`, `apoli:modify_projectile_damage` |
 | Items, Food & World | `apoli:restrict_armor`, `apoli:prevent_item_use`, `apoli:modify_food`, `apoli:modify_status_effect_duration`, `apoli:modify_status_effect_amplifier`, `apoli:modify_exhaustion`, `apoli:modify_harvest`, `apoli:action_on_block_break` |
 
 ### Supported Actions & Conditions
-- **Entity Actions:** `sequence`, `random_chance`, `target_action`, `heal` (supports `fraction_of_damage`), `damage` (supports `fraction_of_max_health` & `fraction_of_owner_max_health`), `absorb` (`fraction_of_max_health`), `apply_effect`, `clear_effect`, `play_sound`, `gain_air`, `give`, `random_teleport`, `spawn_entity`, `trigger_cooldown`, `change_resource`, `set_resource`.
-- **Entity Conditions (all support `"inverted": true`):** `all_of`, `any_of`, `constant`, `brightness`, `daytime`, `time_of_day`, `exposed_to_sky`, `exposed_to_sun`, `in_rain`, `in_snow`, `in_thunderstorm`, `submerged_in`, `fluid_height`, `on_fire`, `invisible`, `sneaking`, `sprinting`, `swimming`, `moving`, `fall_distance`, `health`, `relative_health`, `status_effect`, `dimension`, `on_block`, `block_in_radius`, `entity_in_radius`, `class_in_radius`, `equipped_item`, `inventory_item`, `combat_recently`, `power_active`, `resource`.
+- **Entity Actions:** `sequence`, `random_chance`, `target_action`, `heal` (supports `fraction_of_damage`), `damage` (supports `fraction_of_max_health` & `fraction_of_owner_max_health`), `absorb` (`fraction_of_max_health`), `apply_effect`, `clear_effect`, `play_sound`, `gain_air`, `give`, `random_teleport`, `spawn_entity`, `trigger_cooldown`, `change_resource`, `set_resource`, `exhaust` (hunger cost), `yggdrasil_origins:breath` (a cone of fire: `range`, `angle`, `damage`, `fire_seconds`, `exhaustion`, `damage_type`, `ignite_blocks`, `particle`, `secondary_particle`, `sound`, and `modifiers` that add to those under a `condition`; it never hits the user, their pets, teammates or players they may not hurt, and lights blocks only with `ignite_blocks` and `mobGriefing`).
+- **Entity Conditions (all support `"inverted": true`):** `all_of`, `any_of`, `constant`, `brightness`, `daytime`, `time_of_day`, `exposed_to_sky`, `exposed_to_sun`, `in_rain`, `in_snow`, `in_thunderstorm`, `submerged_in`, `fluid_height`, `on_fire`, `invisible`, `sneaking`, `sprinting`, `swimming`, `moving`, `fall_distance`, `health`, `relative_health`, `status_effect`, `dimension`, `on_block`, `block_in_radius`, `entity_in_radius`, `class_in_radius`, `equipped_item`, `inventory_item`, `combat_recently`, `power_active`, `power` (holds a given power), `food_level`, `resource`.
 - **Item / Block / Damage / Living Conditions:** `ingredient`, `empty`, `armor_value`, `in_tag`, `type`, `projectile`, `fire`, `explosive`, `from_falling`, `bypasses_armor`, `yggdrasil_origins:attacker_enchantment`, `yggdrasil_origins:attacker_item`, `yggdrasil_origins:entity_tag`, `entity_type`, `living`, `target_condition`.
+
+Every power shipped with the mod is checked by the tests against this engine, so none of them needs Origins or Apoli.
 
 ---
 
@@ -632,7 +712,7 @@ src/main/java/org/origins_yggdrasil/yggdrasil_origins/
   clazz/PowerSense.java               Automatic gain/cost polarity & condition badge classifier
   power/{PowerEngine,Actions,Conditions,DamageConditions,PowerState,HudSync,ClientFlags}.java
   visual/{CosmeticSlot,SkinCatalog,SkinCommands,SkinStorage,SkinUnlocks,StyleManager,Visual*}.java
-  item/{YggItems,ClassOrbItem,WardItems}.java
+  item/{YggItems,ClassOrbItem,SkinScrollItem,SkinGrantFunction,WardItems}.java
   net/YggPackets.java                 S2C (Sync, Skins, Visuals, Hud, Open, Customise) & C2S packets
   mixin/*.java                        Vanilla-only physics, fluid, combat, food & hitbox mixins
 

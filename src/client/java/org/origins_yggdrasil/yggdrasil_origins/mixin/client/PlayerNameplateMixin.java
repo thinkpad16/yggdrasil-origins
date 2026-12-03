@@ -31,7 +31,8 @@ public abstract class PlayerNameplateMixin
 
     @Inject(
         method = "renderNameTag(Lnet/minecraft/client/player/AbstractClientPlayer;Lnet/minecraft/network/chat/Component;Lcom/mojang/blaze3d/vertex/PoseStack;Lnet/minecraft/client/renderer/MultiBufferSource;IF)V",
-        at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/vertex/PoseStack;popPose()V")
+        at = @At(value = "INVOKE", target = "Lcom/mojang/blaze3d/vertex/PoseStack;popPose()V"),
+        require = 0
     )
     private void yggdrasil$renderOriginNameplateIcon(AbstractClientPlayer player, Component displayName,
                                                      PoseStack poseStack, MultiBufferSource buffer,

@@ -124,6 +124,13 @@ publishing {
 // For testing:
 //   ./gradlew runClient -PquickPlay="New World"        - the client jumps straight into a world
 //   ./gradlew runClient -PquickServer="localhost:25565" - the client jumps straight onto a server
+//   ./gradlew runClient -PdevMods="C:/some/folder"      - also loads the mod jars in that folder (remapped),
+//                                                         to check compatibility; never a dependency
+if (project.hasProperty('devMods')) {
+    dependencies {
+        modLocalRuntime fileTree(dir: project.property('devMods').toString(), include: '*.jar')
+    }
+}
 loom {
     runs {
         client {

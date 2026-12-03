@@ -470,6 +470,51 @@ class YggdrasilCoreTest {
     }
 
     @Test
+    void everyShippedPowerRunsOnOurOwnEngineWithoutOrigins() throws Exception {
+        // the README promises the mod works without Origins/Apoli: every power we ship, Apoli
+        // spelling or not, has to be understood by our engine, or /ygg doctor reports it.
+        // The ward effect and gem are ours and exist in the game before data loads; vanilla froze
+        // the registries in this test, so they stand in as vanilla ones here
+        java.util.Map<String, String> ownContent = java.util.Map.of(
+            "yggdrasil_origins:warded", "minecraft:luck",
+            "yggdrasil_origins:ward_gem", "minecraft:emerald");
+        Path powersDir = Path.of("src/main/resources/data/yggdrasil_origins/powers");
+        java.util.Map<ResourceLocation, JsonObject> powers = new java.util.LinkedHashMap<>();
+        try (var stream = Files.list(powersDir)) {
+            for (Path file : stream.filter(p -> p.toString().endsWith(".json")).sorted().toList()) {
+                String name = file.getFileName().toString().replace(".json", "");
+                String text = Files.readString(file);
+                for (var own : ownContent.entrySet()) {
+                    text = text.replace("\"" + own.getKey() + "\"", "\"" + own.getValue() + "\"");
+                }
+                powers.put(ResourceLocation.fromNamespaceAndPath("yggdrasil_origins", name),
+                    JsonParser.parseString(text).getAsJsonObject());
+            }
+        }
+        var engine = org.origins_yggdrasil.yggdrasil_origins.power.PowerEngine.INSTANCE;
+        engine.load(powers);
+        assertTrue(engine.unsupportedPowers().isEmpty(),
+            "Shipped powers our engine does not understand: " + engine.unsupportedPowers());
+
+        // and every power an origin or path names is one we ship (or a vanilla Origins one)
+        Path originsDir = Path.of("src/main/resources/data/yggdrasil_origins/origins");
+        java.util.List<String> missing = new java.util.ArrayList<>();
+        try (var stream = Files.list(originsDir)) {
+            for (Path file : stream.filter(p -> p.toString().endsWith(".json")).sorted().toList()) {
+                JsonObject origin = JsonParser.parseString(Files.readString(file)).getAsJsonObject();
+                if (!origin.has("powers")) continue;
+                for (var element : origin.getAsJsonArray("powers")) {
+                    ResourceLocation id = ResourceLocation.parse(element.getAsString());
+                    if (id.getNamespace().equals("yggdrasil_origins") && !powers.containsKey(id)) {
+                        missing.add(file.getFileName() + " -> " + id);
+                    }
+                }
+            }
+        }
+        assertTrue(missing.isEmpty(), "Origins name powers that do not exist: " + missing);
+    }
+
+    @Test
     void allShippedOriginVisualProfilesFitTwoBlockCeilingsAndRoundtrip() throws Exception {
         Path originsDir = Path.of("src/main/resources/data/yggdrasil_origins/origins");
         int checked = 0;
@@ -582,5 +627,233 @@ class YggdrasilCoreTest {
         var onboarding = (org.origins_yggdrasil.yggdrasil_origins.menu.YggMenu)
             org.origins_yggdrasil.yggdrasil_origins.menu.YggMenus.customiseProvider(true).createMenu(2, null, null);
         assertEquals(java.util.Optional.of(true), onboarding.syncedOnboarding());
+    }
+
+    @Test
+    void skinGrantAcceptsEveryCommandFormAndRejectsMalformedOnes() {
+        for (String ok : List.of("all", "legendary", "rarity epic", "origin elf", "current random_piece",
+                "current random_set", "current 3 head", "current legendary next", "elf 3 next",
+                "dwarf random_set", "dwarf_01_classic_bronze full", "yggdrasil_origins:elf 2 random")) {
+            assertNull(org.origins_yggdrasil.yggdrasil_origins.visual.SkinGrant.shapeProblem(ok), ok);
+        }
+        for (String bad : List.of("", "   ", "rarity shiny", "rarity", "all extra", "legendary 3",
+                "origin", "current", "elf 1 head extra", "elf;say hi", "elf \"3\"")) {
+            assertNotNull(org.origins_yggdrasil.yggdrasil_origins.visual.SkinGrant.shapeProblem(bad), bad);
+        }
+        var decoded = org.origins_yggdrasil.yggdrasil_origins.visual.SkinGrant.CODEC.parse(
+            com.mojang.serialization.JsonOps.INSTANCE, new com.google.gson.JsonPrimitive("  Elf  3   NEXT "));
+        assertEquals("elf 3 next", decoded.getOrThrow());
+        assertTrue(org.origins_yggdrasil.yggdrasil_origins.visual.SkinGrant.CODEC.parse(
+            com.mojang.serialization.JsonOps.INSTANCE, new com.google.gson.JsonPrimitive("rarity shiny")).isError());
+    }
+
+    @Test
+    void skinGrantDescribesEachFormWithItsOwnText() {
+        java.util.function.Function<String, String> key = grant -> {
+            var contents = org.origins_yggdrasil.yggdrasil_origins.visual.SkinGrant.describe(grant).getContents();
+            return contents instanceof net.minecraft.network.chat.contents.TranslatableContents t ? t.getKey() : "";
+        };
+        assertEquals("skin_grant.yggdrasil_origins.all", key.apply("all"));
+        assertEquals("skin_grant.yggdrasil_origins.rarity", key.apply("rarity rare"));
+        assertEquals("skin_grant.yggdrasil_origins.current.random_piece", key.apply("current random_piece"));
+        assertEquals("skin_grant.yggdrasil_origins.of.random_set", key.apply("elf random_set"));
+        assertEquals("skin_grant.yggdrasil_origins.mode.next", key.apply("elf 3 next"));
+        assertEquals("skin_grant.yggdrasil_origins.mode.slot", key.apply("current 2 head"));
+        assertEquals("skin_grant.yggdrasil_origins.mode.full", key.apply("dwarf legendary"));
+        String first = SkinCatalog.all().get(0).id();
+        assertEquals("skin_grant.yggdrasil_origins.mode.random", key.apply(first + " random"));
+    }
+
+    @Test
+    void skinGrantRandomFormsAndScrollKinds() {
+        for (String ok : List.of("random_set", "random_piece", "rarity epic random_set",
+                "legendary random_piece", "elf random_piece")) {
+            assertNull(org.origins_yggdrasil.yggdrasil_origins.visual.SkinGrant.shapeProblem(ok), ok);
+        }
+        for (String bad : List.of("random_set extra", "rarity epic full", "legendary full",
+                "current random_set head", "elf random_set full")) {
+            assertNotNull(org.origins_yggdrasil.yggdrasil_origins.visual.SkinGrant.shapeProblem(bad), bad);
+        }
+
+        java.util.function.Function<String, org.origins_yggdrasil.yggdrasil_origins.visual.SkinGrant.Kind> kind =
+            org.origins_yggdrasil.yggdrasil_origins.visual.SkinGrant::kind;
+        var K = org.origins_yggdrasil.yggdrasil_origins.visual.SkinGrant.Kind.class;
+        String first = SkinCatalog.all().get(0).id();
+        assertEquals(Enum.valueOf(K, "PIECE"), kind.apply("elf 3 head"));
+        assertEquals(Enum.valueOf(K, "PIECE"), kind.apply("current 2 next"));
+        assertEquals(Enum.valueOf(K, "SET"), kind.apply("elf 3"));
+        assertEquals(Enum.valueOf(K, "SET"), kind.apply(first));
+        assertEquals(Enum.valueOf(K, "SET"), kind.apply("dwarf legendary full"));
+        assertEquals(Enum.valueOf(K, "RANDOM_PIECE"), kind.apply(first + " random"));
+        assertEquals(Enum.valueOf(K, "RANDOM_PIECE"), kind.apply("random_piece"));
+        assertEquals(Enum.valueOf(K, "RANDOM_SET"), kind.apply("random_set"));
+        assertEquals(Enum.valueOf(K, "RANDOM_SET"), kind.apply("rarity epic random_set"));
+        assertEquals(Enum.valueOf(K, "RANDOM_SET"), kind.apply("current random_set"));
+        assertEquals(Enum.valueOf(K, "COLLECTION"), kind.apply("origin elf"));
+        assertEquals(Enum.valueOf(K, "COLLECTION"), kind.apply("legendary"));
+        assertNull(kind.apply("rarity shiny"));
+        assertNull(kind.apply(null));
+
+        java.util.function.Function<String, String> key = grant -> {
+            var contents = org.origins_yggdrasil.yggdrasil_origins.visual.SkinGrant.describe(grant).getContents();
+            return contents instanceof net.minecraft.network.chat.contents.TranslatableContents t ? t.getKey() : "";
+        };
+        assertEquals("skin_grant.yggdrasil_origins.random_set", key.apply("random_set"));
+        assertEquals("skin_grant.yggdrasil_origins.rarity.random_piece", key.apply("rarity rare random_piece"));
+        assertEquals("skin_grant.yggdrasil_origins.rarity.random_set", key.apply("legendary random_set"));
+    }
+
+    @Test
+    void skinGrantChecksNamesAndSuggestsTheNextWord() {
+        var grant = org.origins_yggdrasil.yggdrasil_origins.visual.SkinGrant.class;
+        SkinCatalog.Entry entry = SkinCatalog.all().get(0);
+        String origin = entry.origin().contains(":") ? entry.origin().substring(entry.origin().indexOf(':') + 1)
+            : entry.origin();
+        assertNull(org.origins_yggdrasil.yggdrasil_origins.visual.SkinGrant.check(entry.id() + " full"));
+        assertNull(org.origins_yggdrasil.yggdrasil_origins.visual.SkinGrant.check(origin + " " + entry.index()));
+        assertNull(org.origins_yggdrasil.yggdrasil_origins.visual.SkinGrant.check("random_set"));
+        assertNotNull(org.origins_yggdrasil.yggdrasil_origins.visual.SkinGrant.check("no_such_origin 1"));
+        assertNotNull(org.origins_yggdrasil.yggdrasil_origins.visual.SkinGrant.check(origin + " 999"));
+        assertNotNull(org.origins_yggdrasil.yggdrasil_origins.visual.SkinGrant.check("origin no_such_origin"));
+        assertNotNull(grant);
+
+        List<String> start = org.origins_yggdrasil.yggdrasil_origins.visual.SkinGrant.nextWords("");
+        assertTrue(start.containsAll(List.of("random_set", "random_piece", "current", origin, entry.id())), start::toString);
+        assertEquals(List.of("random_piece", "random_set"),
+            org.origins_yggdrasil.yggdrasil_origins.visual.SkinGrant.nextWords("rarity epic "));
+        List<String> afterOrigin = org.origins_yggdrasil.yggdrasil_origins.visual.SkinGrant.nextWords(origin + " ");
+        assertTrue(afterOrigin.containsAll(List.of("legendary", "random_set", Integer.toString(entry.index()))),
+            afterOrigin::toString);
+        assertTrue(org.origins_yggdrasil.yggdrasil_origins.visual.SkinGrant.nextWords(entry.id() + " ").contains("full"));
+        assertTrue(org.origins_yggdrasil.yggdrasil_origins.visual.SkinGrant.nextWords("random_set ").isEmpty());
+    }
+
+    @Test
+    void skinGrantLootFunctionReadsItsJson() {
+        var json = JsonParser.parseString("{\"grant\": \"current random_piece\", \"direct\": true}");
+        var parsed = org.origins_yggdrasil.yggdrasil_origins.item.SkinGrantFunction.CODEC.codec()
+            .parse(com.mojang.serialization.JsonOps.INSTANCE, json);
+        assertTrue(parsed.isSuccess(), () -> parsed.error().map(Object::toString).orElse(""));
+        var broken = JsonParser.parseString("{\"grant\": \"rarity shiny\"}");
+        assertTrue(org.origins_yggdrasil.yggdrasil_origins.item.SkinGrantFunction.CODEC.codec()
+            .parse(com.mojang.serialization.JsonOps.INSTANCE, broken).isError());
+    }
+
+    private static com.mojang.serialization.DataResult<org.origins_yggdrasil.yggdrasil_origins.visual.SkinGrantData>
+            grantData(String json) {
+        return org.origins_yggdrasil.yggdrasil_origins.visual.SkinGrantData.CODEC.parse(
+            com.mojang.serialization.JsonOps.INSTANCE, JsonParser.parseString(json));
+    }
+
+    @Test
+    void skinGrantDataReadsTheShortAndTheLongForm() {
+        var plain = grantData("'random_set'");
+        assertTrue(plain.isSuccess());
+        assertTrue(plain.getOrThrow().isPlain());
+        // written back as the short form, so old scrolls and /give strings look the same
+        var encoded = org.origins_yggdrasil.yggdrasil_origins.visual.SkinGrantData.CODEC.encodeStart(
+            com.mojang.serialization.JsonOps.INSTANCE, plain.getOrThrow()).getOrThrow();
+        assertTrue(encoded.isJsonPrimitive());
+
+        var full = grantData("{pool:[{grant:'random_set',weight:3},'legendary random_piece'],"
+            + "min_rarity:'rare',slots:'head',exclude:['elf'],only_missing:false,fallback:'random_piece'}");
+        assertTrue(full.isSuccess(), () -> full.error().map(Object::toString).orElse(""));
+        var data = full.getOrThrow();
+        assertEquals(2, data.pool().size());
+        assertEquals(3, data.pool().get(0).weight());
+        assertEquals(1, data.pool().get(1).weight());
+        assertFalse(data.onlyMissing());
+        assertEquals(List.of(org.origins_yggdrasil.yggdrasil_origins.visual.CosmeticSlot.HEAD), data.filter().slots());
+        assertEquals(SkinCatalog.Rarity.RARE, data.rarity());
+
+        // clear errors for what a pack author gets wrong
+        assertTrue(grantData("{}").isError(), "neither grant nor pool");
+        assertTrue(grantData("{grant:'random_set',pool:['random_piece']}").isError(), "both grant and pool");
+        assertTrue(grantData("{grant:'random_set',rarity:'shiny'}").isError(), "unknown rarity");
+        assertTrue(grantData("{grant:'random_set',slots:['tail']}").isError(), "unknown slot");
+        assertTrue(grantData("{grant:'random_set',min_rarity:'epic',max_rarity:'rare'}").isError(), "min above max");
+        assertTrue(grantData("{pool:[{grant:'random_set',weight:0}]}").isError(), "weight must be positive");
+        assertFalse(org.origins_yggdrasil.yggdrasil_origins.visual.SkinGrantData.problems().isEmpty(),
+            "problems are kept for /ygg doctor");
+    }
+
+    @Test
+    void skinGrantFiltersNarrowWhatIsPicked() {
+        var random = net.minecraft.util.RandomSource.create(7L);
+        java.util.function.Function<String, List<String>> plan = json ->
+            org.origins_yggdrasil.yggdrasil_origins.visual.SkinGrantService.plan(null, grantData(json).getOrThrow(), random);
+
+        for (int i = 0; i < 10; i++) {
+            List<String> legendary = plan.apply("{grant:'random_set',rarity:'legendary'}");
+            assertEquals(1, legendary.size());
+            assertEquals(SkinCatalog.Rarity.LEGENDARY, SkinCatalog.byId(legendary.get(0)).orElseThrow().rarity());
+
+            List<String> head = plan.apply("{grant:'random_piece',slots:['head'],whole_only:false}");
+            assertEquals(1, head.size());
+            assertTrue(head.get(0).endsWith(" head"), head::toString);
+        }
+
+        SkinCatalog.Entry entry = SkinCatalog.all().get(0);
+        List<String> origin = plan.apply("{grant:'origin " + entry.origin() + "',exclude:['" + entry.id() + "']}");
+        assertFalse(origin.isEmpty());
+        assertFalse(origin.contains(entry.id()), "excluded skin is never given");
+        assertTrue(origin.stream().allMatch(id -> SkinCatalog.byId(id).orElseThrow().origin().equals(entry.origin())));
+
+        assertTrue(plan.apply("{grant:'random_set',origins:['no_such_origin']}").isEmpty());
+        assertEquals(List.of(entry.id()), plan.apply("{pool:[{grant:'" + entry.id() + "',weight:5}]}"));
+
+        // fixed at the moment the loot is rolled; nothing left -> the fallback is written instead
+        var resolved = org.origins_yggdrasil.yggdrasil_origins.visual.SkinGrantService.resolveNow(
+            grantData("{grant:'random_set',rarity:'legendary'}").getOrThrow(), null, random);
+        assertTrue(SkinCatalog.byId(resolved.grant().orElseThrow()).isPresent(), resolved::toString);
+        var fallback = org.origins_yggdrasil.yggdrasil_origins.visual.SkinGrantService.resolveNow(
+            grantData("{grant:'random_set',origins:['no_such_origin'],fallback:'random_piece'}").getOrThrow(), null, random);
+        assertEquals("random_piece", fallback.grant().orElseThrow());
+    }
+
+    @Test
+    void setSkinGrantLootFunctionTakesEveryOption() {
+        var codec = org.origins_yggdrasil.yggdrasil_origins.item.SkinGrantFunction.CODEC.codec();
+        var json = JsonParser.parseString("{grant:'legendary random_set',resolve:'on_drop',bind_to_player:true,"
+            + "name:{text:'Hoard Scroll',color:'gold'},lore:['Found in the lair'],direct_grant:true,"
+            + "all_nearby_players:32,min_rarity:'epic',only_missing:true,fallback:'random_piece',"
+            + "conditions:[{condition:'minecraft:random_chance',chance:0.5}]}");
+        var parsed = codec.parse(com.mojang.serialization.JsonOps.INSTANCE, json);
+        assertTrue(parsed.isSuccess(), () -> parsed.error().map(Object::toString).orElse(""));
+        assertTrue(codec.parse(com.mojang.serialization.JsonOps.INSTANCE,
+            JsonParser.parseString("{grant:'random_set',resolve:'later'}")).isError());
+        assertTrue(codec.parse(com.mojang.serialization.JsonOps.INSTANCE,
+            JsonParser.parseString("{grant:'random_set',all_nearby_players:-1}")).isError());
+    }
+
+    @Test
+    void dragonbornBreathUsesOnlySupportedActions() throws Exception {
+        try (var in = YggdrasilCoreTest.class.getResourceAsStream(
+                "/data/yggdrasil_origins/powers/dragonborn_breath.json")) {
+            assertNotNull(in);
+            JsonObject power = JsonParser.parseReader(new java.io.InputStreamReader(in,
+                java.nio.charset.StandardCharsets.UTF_8)).getAsJsonObject();
+            // set off by a melee hit (not a chance, not a key), with its own cooldown
+            assertEquals("apoli:self_action_on_hit", power.get("type").getAsString());
+            assertFalse(power.has("key"), "the breath is not on the active key");
+            assertEquals("minecraft:player_attack",
+                power.getAsJsonObject("damage_condition").get("damage_type").getAsString(),
+                "only a melee hit breathes: arrows and the breath's own fire do not");
+            assertNotNull(org.origins_yggdrasil.yggdrasil_origins.power.DamageConditions.parse(
+                power.get("damage_condition")));
+            int cooldown = power.get("cooldown").getAsInt();
+            assertTrue(cooldown >= 160 && cooldown <= 240, "breath cooldown should be 8-12 s, was " + cooldown);
+            JsonObject breath = power.getAsJsonObject("entity_action");
+            assertEquals("yggdrasil_origins:breath", breath.get("type").getAsString());
+            float range = breath.get("range").getAsFloat();
+            float angle = breath.get("angle").getAsFloat();
+            assertTrue(range >= 5.0f && range <= 6.0f, "cone 5-6 blocks");
+            assertTrue(angle >= 35.0f && angle <= 45.0f, "cone 35-45 degrees");
+            assertFalse(breath.get("ignite_blocks").getAsBoolean(), "blocks catch fire only when a pack opts in");
+            assertNotNull(org.origins_yggdrasil.yggdrasil_origins.power.Actions.parse(breath),
+                "the breath and every modifier condition must be understood");
+            assertNotNull(org.origins_yggdrasil.yggdrasil_origins.power.Conditions.entity(power.get("condition")),
+                "the hunger and underwater checks must be understood");
+        }
     }
 }

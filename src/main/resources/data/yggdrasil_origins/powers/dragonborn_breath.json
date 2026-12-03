@@ -1,13 +1,63 @@
 {
-  "type": "apoli:target_action_on_hit",
-  "cooldown": 60,
+  "type": "apoli:self_action_on_hit",
+  "damage_condition": {
+    "type": "apoli:type",
+    "damage_type": "minecraft:player_attack"
+  },
+  "cooldown": 200,
+  "hud_render": {
+    "should_render": true
+  },
+  "condition": {
+    "type": "apoli:all_of",
+    "conditions": [
+      {
+        "type": "apoli:food_level",
+        "comparison": ">=",
+        "compare_to": 6
+      },
+      {
+        "type": "apoli:submerged_in",
+        "fluid": "minecraft:water",
+        "inverted": true
+      }
+    ]
+  },
   "entity_action": {
-    "type": "apoli:random_chance",
-    "chance": 0.25,
-    "action": {
-      "type": "apoli:damage",
-      "damage_type": "minecraft:dragon_breath",
-      "amount": 4.0
-    }
+    "type": "yggdrasil_origins:breath",
+    "range": 5.5,
+    "angle": 40,
+    "damage": 5.0,
+    "fire_seconds": 4,
+    "exhaustion": 6.0,
+    "damage_type": "yggdrasil_origins:dragon_fire",
+    "ignite_blocks": false,
+    "modifiers": [
+      {
+        "condition": {
+          "type": "apoli:power",
+          "power": "yggdrasil_origins:path_dragonborn_furnace_heat"
+        },
+        "damage": 2.0,
+        "fire_seconds": 2,
+        "range": 0.5
+      },
+      {
+        "condition": {
+          "type": "apoli:power",
+          "power": "yggdrasil_origins:path_dragonborn_scaled_scale"
+        },
+        "angle": 10,
+        "exhaustion": -3.0
+      },
+      {
+        "condition": {
+          "type": "apoli:in_snow"
+        },
+        "damage": -2.0,
+        "fire_seconds": -2,
+        "range": -1.5
+      }
+    ]
   }
 }

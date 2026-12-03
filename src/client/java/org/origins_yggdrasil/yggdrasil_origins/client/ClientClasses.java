@@ -78,6 +78,12 @@ public final class ClientClasses {
 
     private static final Map<ResourceLocation, LayerInfo> LAYERS = new LinkedHashMap<>();
     private static final Map<ResourceLocation, ClassInfo> BY_ID = new LinkedHashMap<>();
+    /** Per layer, the classes not pickable now (paths of other origins): encyclopedia only. */
+    private static final Map<ResourceLocation, List<ClassInfo>> OTHERS = new LinkedHashMap<>();
+    /** Class -> the origin it needs (a path's origin). */
+    private static final Map<ResourceLocation, ResourceLocation> REQUIRES = new LinkedHashMap<>();
+    /** Class -> the layer it is in. */
+    private static final Map<ResourceLocation, ResourceLocation> LAYER_OF = new LinkedHashMap<>();
     private static final Map<String, String> CHOSEN = new LinkedHashMap<>();
     private static final Map<ResourceLocation, Integer> POWER_SENSE = new LinkedHashMap<>();
     private static final java.util.Set<String> UNLOCKED_SKINS = new java.util.LinkedHashSet<>();
@@ -97,6 +103,9 @@ public final class ClientClasses {
         // build into temporary maps: a broken packet must not leave the screen half empty
         Map<ResourceLocation, LayerInfo> layers = new LinkedHashMap<>();
         Map<String, String> chosen = new LinkedHashMap<>();
+        Map<ResourceLocation, List<ClassInfo>> others = new LinkedHashMap<>();
+        Map<ResourceLocation, ResourceLocation> requires = new LinkedHashMap<>();
+        Map<ResourceLocation, ResourceLocation> layerOf = new LinkedHashMap<>();
         JsonObject root = GSON.fromJson(json, JsonObject.class);
         if (root == null || !root.has("layers") || !root.get("layers").isJsonArray()) return;
         for (var layerElement : root.getAsJsonArray("layers")) {
@@ -107,14 +116,31 @@ public final class ClientClasses {
             if (layerId == null) continue;
             boolean required = layerJson.has("required") && layerJson.get("required").isJsonPrimitive()
                 && layerJson.get("required").getAsBoolean();
-            List<ClassInfo> classes = new ArrayList<>();
-            if (layerJson.has("origins") && layerJson.get("origins").isJsonArray()) {
-                for (var classElement : layerJson.getAsJsonArray("origins")) {
+            List<ClassInfo> classes = readClasses(layerJson, "origins", layerId, requires, layerOf);
+            List<ClassInfo> rest = readClasses(layerJson, "others", layerId, requires, layerOf);
+            if (!rest.isEmpty()) others.put(layerId, rest);
+            layers.put(layerId, new LayerInfo(layerId, required, classes));
+        }
+        acceptRest(root, layers, chosen, others, requires, layerOf);
+    }
+
+    /** One layer's class list ({@code "origins"}: pickable now, {@code "others"}: encyclopedia only). */
+    private static List<ClassInfo> readClasses(JsonObject layerJson, String key, ResourceLocation layerId,
+                                               Map<ResourceLocation, ResourceLocation> requires,
+                                               Map<ResourceLocation, ResourceLocation> layerOf) {
+        List<ClassInfo> classes = new ArrayList<>();
+        if (layerJson.has(key) && layerJson.get(key).isJsonArray()) {
+                for (var classElement : layerJson.getAsJsonArray(key)) {
                     if (!classElement.isJsonObject()) continue;
                     JsonObject classJson = classElement.getAsJsonObject();
                     if (!classJson.has("id") || !classJson.get("id").isJsonPrimitive()) continue;
                     ResourceLocation classId = ResourceLocation.tryParse(classJson.get("id").getAsString());
                     if (classId == null) continue;
+                    layerOf.put(classId, layerId);
+                    if (classJson.has("requires") && classJson.get("requires").isJsonPrimitive()) {
+                        ResourceLocation origin = ResourceLocation.tryParse(classJson.get("requires").getAsString());
+                        if (origin != null) requires.put(classId, origin);
+                    }
                     ResourceLocation iconId = (classJson.has("icon") && classJson.get("icon").isJsonPrimitive())
                         ? ResourceLocation.tryParse(classJson.get("icon").getAsString()) : null;
                     var resolvedItem = iconId == null
@@ -148,9 +174,15 @@ public final class ClientClasses {
                         ? classJson.get("impact").getAsInt() : 0;
                     classes.add(new ClassInfo(classId, icon, impact, List.copyOf(powers), visual));
                 }
-            }
-            layers.put(layerId, new LayerInfo(layerId, required, List.copyOf(classes)));
         }
+        return List.copyOf(classes);
+    }
+
+    /** Everything in the snapshot after the layers; swaps the client state in at the very end. */
+    private static void acceptRest(JsonObject root, Map<ResourceLocation, LayerInfo> layers,
+                                   Map<String, String> chosen, Map<ResourceLocation, List<ClassInfo>> others,
+                                   Map<ResourceLocation, ResourceLocation> requires,
+                                   Map<ResourceLocation, ResourceLocation> layerOf) {
         if (root.has("flags") && root.get("flags").isJsonObject()) {
             JsonObject flags = root.getAsJsonObject("flags");
             JsonObject numbers = (root.has("numbers") && root.get("numbers").isJsonObject())
@@ -218,6 +250,12 @@ public final class ClientClasses {
         }
         LAYERS.clear();
         LAYERS.putAll(layers);
+        OTHERS.clear();
+        OTHERS.putAll(others);
+        REQUIRES.clear();
+        REQUIRES.putAll(requires);
+        LAYER_OF.clear();
+        LAYER_OF.putAll(layerOf);
         BY_ID.clear();
         CHOSEN.clear();
         CHOSEN.putAll(chosen);
@@ -285,6 +323,9 @@ public final class ClientClasses {
 
     public static void clear() {
         LAYERS.clear();
+        OTHERS.clear();
+        REQUIRES.clear();
+        LAYER_OF.clear();
         BY_ID.clear();
         CHOSEN.clear();
         POWER_SENSE.clear();
@@ -313,6 +354,38 @@ public final class ClientClasses {
 
     public static List<LayerInfo> layers() {
         return List.copyOf(LAYERS.values());
+    }
+
+    /**
+     * Every class of a layer for the encyclopedia: the pickable ones and the rest (paths of other
+     * origins), those for every origin first, then grouped by the origin they need in origin order.
+     */
+    public static List<ClassInfo> catalog(ResourceLocation layerId) {
+        LayerInfo layer = LAYERS.get(layerId);
+        List<ClassInfo> all = new ArrayList<>(layer == null ? List.of() : layer.classes());
+        all.addAll(OTHERS.getOrDefault(layerId, List.of()));
+        Map<ResourceLocation, Integer> originOrder = new java.util.HashMap<>();
+        if (!LAYERS.isEmpty()) {
+            List<ClassInfo> origins = LAYERS.values().iterator().next().classes();
+            for (int i = 0; i < origins.size(); i++) originOrder.put(origins.get(i).id(), i);
+        }
+        List<ClassInfo> sorted = new ArrayList<>(all);
+        sorted.sort(java.util.Comparator.comparingInt((ClassInfo info) -> {
+            ResourceLocation needs = REQUIRES.get(info.id());
+            return needs == null ? -1 : originOrder.getOrDefault(needs, Integer.MAX_VALUE);
+        }).thenComparingInt(all::indexOf));
+        return List.copyOf(sorted);
+    }
+
+    /** The origin a class (a path) needs, if any. */
+    public static Optional<ResourceLocation> requires(ResourceLocation classId) {
+        return Optional.ofNullable(REQUIRES.get(classId));
+    }
+
+    /** The layer a class is in. */
+    public static Optional<LayerInfo> layerOf(ResourceLocation classId) {
+        ResourceLocation id = LAYER_OF.get(classId);
+        return id == null ? Optional.empty() : Optional.ofNullable(LAYERS.get(id));
     }
 
     public static Optional<ResourceLocation> chosen(ResourceLocation layer) {

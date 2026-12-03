@@ -103,6 +103,10 @@ public final class Actions {
                 ResourceLocation typeId = json.has("damage_type")
                     ? ResourceLocation.parse(json.get("damage_type").getAsString())
                     : ResourceLocation.withDefaultNamespace("generic");
+                // a reaction to a hit runs in the same tick as that hit, while the target is still
+                // invulnerable from it: without this, extra damage smaller than the hit is dropped
+                boolean ignoreHurtCooldown = json.has("ignore_hurt_cooldown")
+                    && json.get("ignore_hurt_cooldown").getAsBoolean();
                 return (owner, target) -> {
                     if (!(target.level() instanceof ServerLevel level)) return;
                     if (maxMobHealth > 0.0F
@@ -115,7 +119,47 @@ public final class Actions {
                         + ofHit * hitDamage
                         + ofOwnerMax * owner.getMaxHealth();
                     if (total <= 0.0F) return;
+                    if (ignoreHurtCooldown) target.invulnerableTime = 0;
                     target.hurt(damageSource(level, typeId), total);
+                };
+            }
+            case "set_on_fire": {
+                float seconds = json.has("duration") ? json.get("duration").getAsFloat() : 3.0F;
+                if (seconds <= 0.0F) return (owner, target) -> { };
+                return (owner, target) -> {
+                    if (target.isAlive() && !target.fireImmune()) target.igniteForSeconds(seconds);
+                };
+            }
+            case "spawn_particles": {
+                ResourceLocation particleId = ResourceLocation.parse(json.get("particle").getAsString());
+                var particleType = BuiltInRegistries.PARTICLE_TYPE.get(particleId);
+                if (!(particleType instanceof net.minecraft.core.particles.SimpleParticleType particle)) {
+                    YggdrasilOrigins.LOGGER.warn("Particle {} is not a plain particle - action skipped", particleId);
+                    return (owner, target) -> { };
+                }
+                int count = json.has("count") ? Math.max(1, Math.min(64, json.get("count").getAsInt())) : 8;
+                double speed = json.has("speed") ? json.get("speed").getAsDouble() : 0.02;
+                double spread = json.has("spread") ? json.get("spread").getAsDouble() : 0.25;
+                // a stream from the owner's mouth to the target, for breath and beams
+                boolean fromActor = json.has("line_from_actor") && json.get("line_from_actor").getAsBoolean();
+                return (owner, target) -> {
+                    if (!(target.level() instanceof ServerLevel level)) return;
+                    double tx = target.getX();
+                    double ty = target.getY() + target.getBbHeight() * 0.6;
+                    double tz = target.getZ();
+                    if (!fromActor || owner == target) {
+                        level.sendParticles(particle, tx, ty, tz, count, spread, spread, spread, speed);
+                        return;
+                    }
+                    var mouth = owner.getEyePosition().add(owner.getLookAngle().scale(0.4)).subtract(0, 0.15, 0);
+                    for (int i = 0; i < count; i++) {
+                        double t = (i + 0.5) / count;
+                        level.sendParticles(particle,
+                            mouth.x + (tx - mouth.x) * t,
+                            mouth.y + (ty - mouth.y) * t,
+                            mouth.z + (tz - mouth.z) * t,
+                            1, spread * t, spread * t, spread * t, speed);
+                    }
                 };
             }
             case "absorb": {
@@ -235,6 +279,18 @@ public final class Actions {
                             mob.setTarget(victim);
                         }
                         if (spawned != null) spawned.accept(owner, living);
+                    }
+                };
+            }
+            case "breath": {
+                // a cone of fire from the owner's mouth (Dragonborn); see Breath
+                return Breath.parse(json);
+            }
+            case "exhaust": {
+                float amount = json.has("amount") ? json.get("amount").getAsFloat() : 0.0F;
+                return (owner, target) -> {
+                    if (target instanceof net.minecraft.world.entity.player.Player player && amount > 0.0F) {
+                        player.causeFoodExhaustion(amount);
                     }
                 };
             }

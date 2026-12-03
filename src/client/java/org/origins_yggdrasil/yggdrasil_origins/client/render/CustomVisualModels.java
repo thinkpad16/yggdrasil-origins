@@ -113,19 +113,24 @@ public final class CustomVisualModels implements SimpleSynchronousResourceReload
      * A bone/group from Blockbench. Top-level groups may override the model's default anchor,
      * animation, armor hiding rule, skin-coloring, or full-bright flag so one {@code .bbmodel}
      * can carry an entire origin look (e.g. skin ears + metallic earrings, or head halo + body wings).
+     * {@code overArmor} marks a group that sticks out of the armour named by {@code hiddenBy}
+     * (JSON {@code over_armor}; guessed from the group name when the file does not say).
      */
     public record BakedGroup(String name, String side, VisualPart.Anchor anchor, CosmeticSlot slot,
-                             HiddenBy hiddenBy, String animation, boolean skinColored, boolean fullBright,
+                             HiddenBy hiddenBy, boolean overArmor, String animation, boolean skinColored,
+                             boolean fullBright,
                              float px, float py, float pz, float rx, float ry, float rz,
                              List<BakedCube> cubes, List<BakedGroup> children) {
 
         public boolean visible(boolean helmet, boolean chest, boolean elytra) {
-            return switch (hiddenBy) {
-                case HELMET -> !helmet;
-                case CHEST -> !chest;
-                case ELYTRA -> !elytra;
-                case NONE -> true;
+            // an elytra and a back part take the same place: that is not about armour
+            if (hiddenBy == HiddenBy.ELYTRA && elytra) return false;
+            VisualPart.Hide hide = switch (hiddenBy) {
+                case HELMET -> VisualPart.Hide.HELMET;
+                case CHEST -> VisualPart.Hide.CHEST;
+                case ELYTRA, NONE -> VisualPart.Hide.NONE;
             };
+            return PartsOverArmor.shown(anchor, hide, overArmor, helmet, chest);
         }
 
         /** True if this top-level group renders when equipping {@code targetSlot}. */
@@ -190,6 +195,7 @@ public final class CustomVisualModels implements SimpleSynchronousResourceReload
         String id = str(json, "id", fallbackId).toLowerCase(Locale.ROOT);
         VisualPart.Anchor anchor = parseAnchor(str(json, "anchor", "body"), VisualPart.Anchor.BODY);
         HiddenBy hiddenBy = parseHidden(str(json, "hidden_by", "none"), HiddenBy.NONE);
+        Boolean overArmor = optBool(json, "over_armor");
         String animation = str(json, "animation", "none").toLowerCase(Locale.ROOT);
         boolean glow = bool(json, "glow", false);
         boolean fullBright = bool(json, "full_bright", false);
@@ -215,8 +221,8 @@ public final class CustomVisualModels implements SimpleSynchronousResourceReload
         if (json.has("groups") && json.get("groups").isJsonArray()) {
             for (JsonElement el : json.getAsJsonArray("groups")) {
                 if (!el.isJsonObject()) continue;
-                groups.add(parseGroup(el.getAsJsonObject(), texW, texH, anchor, hiddenBy,
-                    animation, skinColored, fullBright));
+                groups.add(parseGroup(el.getAsJsonObject(), texW, texH, anchor, hiddenBy, overArmor,
+                    false, animation, skinColored, fullBright));
             }
         }
         if (groups.isEmpty()) return null;
@@ -350,6 +356,7 @@ public final class CustomVisualModels implements SimpleSynchronousResourceReload
 
     private static BakedGroup parseGroup(JsonObject json, float texW, float texH,
                                          VisualPart.Anchor parentAnchor, HiddenBy parentHidden,
+                                         Boolean statedOverArmor, boolean parentOverArmor,
                                          String parentAnim, boolean parentSkin, boolean parentFullBright) {
         String name = str(json, "name", "group");
         String side = json.has("side") ? str(json, "side", "") : "";
@@ -357,6 +364,10 @@ public final class CustomVisualModels implements SimpleSynchronousResourceReload
             ? parseAnchor(str(json, "anchor", ""), parentAnchor) : parentAnchor;
         HiddenBy hiddenBy = json.has("hidden_by")
             ? parseHidden(str(json, "hidden_by", ""), parentHidden) : parentHidden;
+        // stated in the file (here or above) wins; otherwise a horn, an ear or a fin sticks out
+        Boolean stated = json.has("over_armor") ? optBool(json, "over_armor") : statedOverArmor;
+        boolean overArmor = stated != null ? stated
+            : parentOverArmor || PartsOverArmor.protrudingName(name);
         String anim = json.has("animation")
             ? str(json, "animation", parentAnim).toLowerCase(Locale.ROOT) : parentAnim;
         boolean skin = json.has("skin_colored") ? bool(json, "skin_colored", parentSkin) : parentSkin;
@@ -378,11 +389,11 @@ public final class CustomVisualModels implements SimpleSynchronousResourceReload
             for (JsonElement el : json.getAsJsonArray("children")) {
                 if (!el.isJsonObject()) continue;
                 children.add(parseGroup(el.getAsJsonObject(), texW, texH, anchor, hiddenBy,
-                    anim, skin, bright));
+                    stated, overArmor, anim, skin, bright));
             }
         }
         CosmeticSlot explicitSlot = json.has("slot") ? CosmeticSlot.parse(str(json, "slot", "")) : null;
-        BakedGroup temp = new BakedGroup(name, side, anchor, explicitSlot, hiddenBy, anim, skin, bright,
+        BakedGroup temp = new BakedGroup(name, side, anchor, explicitSlot, hiddenBy, overArmor, anim, skin, bright,
             pivot[0] / 16.0F, pivot[1] / 16.0F, pivot[2] / 16.0F,
             rot[0], rot[1], rot[2], List.copyOf(cubes), List.copyOf(children));
         if (explicitSlot != null) return temp;
@@ -394,7 +405,7 @@ public final class CustomVisualModels implements SimpleSynchronousResourceReload
                        : "left".equalsIgnoreCase(side)  ? CosmeticSlot.LEFT_ARM
                        : null;
         };
-        return new BakedGroup(name, side, anchor, resolved, hiddenBy, anim, skin, bright,
+        return new BakedGroup(name, side, anchor, resolved, hiddenBy, overArmor, anim, skin, bright,
             temp.px(), temp.py(), temp.pz(), temp.rx(), temp.ry(), temp.rz(),
             temp.cubes(), temp.children());
     }
@@ -808,6 +819,10 @@ public final class CustomVisualModels implements SimpleSynchronousResourceReload
 
     private static String str(JsonObject json, String key, String def) {
         return json.has(key) && json.get(key).isJsonPrimitive() ? json.get(key).getAsString() : def;
+    }
+
+    private static Boolean optBool(JsonObject json, String key) {
+        return json.has(key) && json.get(key).isJsonPrimitive() ? json.get(key).getAsBoolean() : null;
     }
 
     private static boolean bool(JsonObject json, String key, boolean def) {

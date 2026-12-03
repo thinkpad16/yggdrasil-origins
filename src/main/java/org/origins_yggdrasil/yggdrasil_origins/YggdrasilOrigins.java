@@ -129,7 +129,7 @@ public class YggdrasilOrigins implements ModInitializer {
                 PowerEngine.INSTANCE.onDamaged(victim, source, taken);
             }
             if (source.getEntity() instanceof ServerPlayer attacker && attacker != entity && taken > 0.0F) {
-                PowerEngine.INSTANCE.onDealt(attacker, entity);
+                PowerEngine.INSTANCE.onDealt(attacker, entity, source);
                 boolean projectile = source.getDirectEntity() != null && source.getDirectEntity() != attacker;
                 PowerEngine.INSTANCE.onDamageLanded(attacker, entity, source, projectile, taken);
             }
@@ -217,6 +217,11 @@ public class YggdrasilOrigins implements ModInitializer {
             org.origins_yggdrasil.yggdrasil_origins.visual.SkinCommands.clearRuntimeState();
         });
 
+        // skin grants met in loot tables are collected afresh on every reload, for /ygg doctor
+        ServerLifecycleEvents.START_DATA_PACK_RELOAD.register((server, manager) -> {
+            org.origins_yggdrasil.yggdrasil_origins.visual.SkinGrantData.clearProblems();
+            org.origins_yggdrasil.yggdrasil_origins.item.SkinGrantFunction.forgetSeen();
+        });
         ServerLifecycleEvents.END_DATA_PACK_RELOAD.register((server, manager, success) -> {
             config = YggdrasilOriginsConfig.load();
             if (!success) return;
@@ -618,6 +623,24 @@ public class YggdrasilOrigins implements ModInitializer {
                             problems++;
                             report.append(Component.literal("\n§cUnknown auto_assign_origin: "
                                 + config().autoAssignOrigin + "§r"));
+                        }
+                    }
+
+                    // Wardrobe Scroll grants: malformed JSON in loot tables or /give, and names the catalog lacks
+                    List<String> grantProblems = new ArrayList<>(
+                        org.origins_yggdrasil.yggdrasil_origins.visual.SkinGrantData.problems());
+                    grantProblems.addAll(org.origins_yggdrasil.yggdrasil_origins.item.SkinGrantFunction.unknownNames());
+                    if (grantProblems.isEmpty()) {
+                        report.append(Component.literal("\n§aSkin grants in loot tables: OK§r"));
+                    } else {
+                        problems += grantProblems.size();
+                        report.append(Component.literal("\n§cSkin grant problems: " + grantProblems.size()
+                            + "§r \u2014 loot tables or scrolls that cannot give what they say:"));
+                        grantProblems.stream().limit(DOCTOR_LIST_LIMIT).forEach(problem ->
+                            report.append(Component.literal("\n  " + problem)));
+                        if (grantProblems.size() > DOCTOR_LIST_LIMIT) {
+                            report.append(Component.literal("\n  \u2026 and "
+                                + (grantProblems.size() - DOCTOR_LIST_LIMIT) + " more"));
                         }
                     }
 

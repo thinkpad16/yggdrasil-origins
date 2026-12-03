@@ -167,6 +167,15 @@ public final class Conditions {
                 if (effect.isEmpty()) return null;
                 return player -> player.hasEffect(effect.get());
             }
+            case "power": {
+                // the player holds this power (a path's power, say), whatever its state
+                ResourceLocation power = ResourceLocation.parse(json.get("power").getAsString());
+                return player -> PowerEngine.INSTANCE.hasGrantedPower(player, power);
+            }
+            case "food_level": {
+                Compare compare = Compare.of(json);
+                return player -> compare.test(player.getFoodData().getFoodLevel());
+            }
             case "power_active": {
                 ResourceLocation power = ResourceLocation.parse(json.get("power").getAsString());
                 return player -> PowerState.ready(player, power);

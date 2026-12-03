@@ -91,7 +91,7 @@ public final class FirstPersonParts {
 
         for (VisualPart part : profile.parts()) {
             if (part.anchor() != VisualPart.Anchor.ARM) continue;
-            if (part.hiddenBy() == VisualPart.Hide.CHEST && chest) continue;
+            if (!PartsOverArmor.shown(part.anchor(), part.hiddenBy(), part.overArmor(), false, chest)) continue;
             // an element the origin only offers, or one put away, is not on the arm either:
             // the hand a player sees has to agree with the body everyone else sees
             if (!VisualPartsLayer.worn(style, profile, part)) continue;

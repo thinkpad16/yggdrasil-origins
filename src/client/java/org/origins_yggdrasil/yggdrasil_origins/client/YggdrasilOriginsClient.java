@@ -53,7 +53,8 @@ public class YggdrasilOriginsClient implements ClientModInitializer {
             YggMenus.MY_ORIGIN, ClassSelectScreen::fromMyOriginMenu);
         MenuScreens.<org.origins_yggdrasil.yggdrasil_origins.menu.YggMenu, CustomiseScreen>register(
             YggMenus.CUSTOMISE, (menu, inv, title) ->
-                CustomiseScreen.fromMenu(menu, inv, title, ClientMenuState.consumeCustomiseOnboarding()));
+                CustomiseScreen.fromMenu(menu, inv, title, ClientMenuState.consumeCustomiseOnboarding(),
+                    ClientMenuState.consumeCustomiseStart()));
 
         ClientPlayNetworking.registerGlobalReceiver(YggPackets.Skins.TYPE, (payload, context) ->
             onMain(context.client(), () -> {
@@ -97,7 +98,10 @@ public class YggdrasilOriginsClient implements ClientModInitializer {
 
         // Hint packet preceding ClientboundOpenScreenPacket for yggdrasil_origins:customise.
         ClientPlayNetworking.registerGlobalReceiver(YggPackets.Customise.TYPE, (payload, context) ->
-            onMain(context.client(), () -> ClientMenuState.setPendingCustomiseOnboarding(!payload.forced())));
+            onMain(context.client(), () -> {
+                ClientMenuState.setPendingCustomiseOnboarding(!payload.forced());
+                ClientMenuState.setPendingCustomiseStart(payload.style());
+            }));
 
         ClientPlayNetworking.registerGlobalReceiver(YggPackets.Visuals.TYPE, (payload, context) ->
             onMain(context.client(), () -> {
@@ -113,7 +117,19 @@ public class YggdrasilOriginsClient implements ClientModInitializer {
         org.origins_yggdrasil.yggdrasil_origins.visual.VisualSource.bindClient(ClientVisuals::raw);
         VisualToggle.register();
         ClassScreenKey.register();
+        ActiveAbilityKey.register();
         PreviewCommands.register();
+        org.origins_yggdrasil.yggdrasil_origins.client.compat.OverlayCompat.register();
+        org.origins_yggdrasil.yggdrasil_origins.client.compat.AnimationModCompat.register();
+        // Wardrobe Scroll look follows what it gives: piece, whole skin, random skin, ... (see its item model)
+        net.minecraft.client.renderer.item.ItemProperties.register(
+            org.origins_yggdrasil.yggdrasil_origins.item.YggItems.SKIN_SCROLL,
+            ResourceLocation.fromNamespaceAndPath(org.origins_yggdrasil.yggdrasil_origins.YggdrasilOrigins.MOD_ID, "scroll_kind"),
+            (stack, level, entity, seed) -> {
+                var data = stack.get(org.origins_yggdrasil.yggdrasil_origins.item.YggItems.SKIN_GRANT);
+                var kind = data == null ? null : data.kind();
+                return kind == null ? 0.0F : kind.modelValue();
+            });
         org.origins_yggdrasil.yggdrasil_origins.client.render.AmbientParticles.register();
 
         net.fabricmc.fabric.api.resource.ResourceManagerHelper.get(net.minecraft.server.packs.PackType.CLIENT_RESOURCES)

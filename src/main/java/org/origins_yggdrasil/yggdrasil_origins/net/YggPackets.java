@@ -134,11 +134,31 @@ public final class YggPackets {
     }
 
     /** Server -> client: open the customisation step. */
-    public record Customise(boolean forced) implements CustomPacketPayload {
+    /**
+     * Server -> client hint sent right before the wardrobe opens. {@code style} is the look to start
+     * from when the wardrobe is the last step of a selection (the origin being picked is not the
+     * player's yet, so their worn look may not fit it); empty means "what the player wears".
+     */
+    public record Customise(boolean forced, String style) implements CustomPacketPayload {
 
         public static final Type<Customise> TYPE = new Type<>(id("customise"));
         public static final StreamCodec<FriendlyByteBuf, Customise> CODEC = StreamCodec.composite(
-            ByteBufCodecs.BOOL, Customise::forced, Customise::new);
+            ByteBufCodecs.BOOL, Customise::forced,
+            ByteBufCodecs.stringUtf8(MAX_VISUALS_CHARS), Customise::style,
+            Customise::new);
+
+        @Override
+        public Type<? extends CustomPacketPayload> type() {
+            return TYPE;
+        }
+    }
+
+    /** Client -> server: the active-ability key went down. The server decides what, if anything, fires. */
+    public record Activate() implements CustomPacketPayload {
+
+        public static final Activate INSTANCE = new Activate();
+        public static final Type<Activate> TYPE = new Type<>(id("activate"));
+        public static final StreamCodec<FriendlyByteBuf, Activate> CODEC = StreamCodec.unit(INSTANCE);
 
         @Override
         public Type<? extends CustomPacketPayload> type() {

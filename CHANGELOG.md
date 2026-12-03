@@ -113,6 +113,16 @@ Work since 1.0.0. Minecraft 1.21.1, Fabric.
 
 ### Looks
 
+- **Race parts over armour.** Horns, ears, tails, wings, fins, crests, halos and other parts that
+  stick out are drawn over a helmet, a chestplate, a carved pumpkin or a skull; hair, headbands and
+  small details stay hidden under them. They are drawn after the armour layer, so what lies inside
+  the helmet stays hidden.
+  - Blockbench parts take `"over_armor": true|false` per group, next to `hidden_by`. Without it,
+    the group name decides (`horn_left`, `tail`, `elf_ear_right` stick out; `hair_tuft`,
+    `headband_tails` do not).
+  - Each player picks with the client setting `partsOverArmor`: `all`, `allowed` (default) or
+    `none`, or with `/yggarmorparts all|allowed|none`.
+  - The same rule applies in first person and in the wardrobe preview with iron armour on.
 - **Customisation is colours only.** Players pick the colour of each element they wear and
   nothing else. The full editor is kept in the tree, behind `VisualStyle.TRIM_ENABLED`, and
   every other setting is dropped wherever a look is read — so a look saved while it was on,
@@ -153,6 +163,29 @@ Work since 1.0.0. Minecraft 1.21.1, Fabric.
 
 ### Wardrobe, Cosmetics & Physics
 
+- **Wardrobe Scroll and loot tables.** `yggdrasil_origins:skin_scroll` unlocks whatever its grant
+  says, written exactly like `/ygg skin give <players> ...` (a set, one piece, the next or a random
+  piece, a random set of the player's origin, every set of an origin or rarity, all). The scroll,
+  the loot function and the command share one service, so a scroll gives exactly what the
+  command would. A scroll is used up only when it unlocked something.
+- **`yggdrasil_origins:set_skin_grant` loot function** (the old name `skin_grant` still loads):
+  - `grant` or a weighted `pool` (`[{"grant": "random_set", "weight": 3}, "legendary random_piece"]`).
+  - Filters: `rarity`, `min_rarity` / `max_rarity`, `origins`, `exclude`, `slots`, `whole_only`.
+  - `only_missing` (default on) with a `fallback` grant when nothing new is left.
+  - `resolve`: `on_use` (default) picks when the scroll is read; `on_drop` picks when the loot is
+    rolled, and the tooltip names the skin.
+  - `bind_to_player`; a custom `name` and `lore`.
+  - `direct_grant` gives the skin at once, to the looter or, with `all_nearby_players: <radius>`, to
+    everyone near; a scroll still drops when nobody can take it.
+  - Vanilla `conditions` work.
+  - Errors name the field and the value. Every drop and every use is written to
+    `yggdrasil_skins/skins.log`, and `/ygg doctor` lists grants in loot tables that the catalog
+    does not know.
+- **The scroll tells what it holds.** Its name takes the colour of its rarity, and the tooltip
+  lists the pool with each chance, the filters, the fallback and who it is bound to.
+  `/give @p yggdrasil_origins:skin_scroll[yggdrasil_origins:skin_grant={pool:[...],min_rarity:"rare"}]`
+  takes the same fields as the loot function, and `/ygg skin token ...` is another name for
+  `/ygg skin scroll ...`.
 - **Unsaved changes are no longer lost to one Esc.** With a changed look, the first Esc (or ✕)
   shows a short note instead of closing; a second press within four seconds discards the changes,
   Enter saves them. Trying on locked skins never asks - there is nothing to save.
@@ -213,6 +246,44 @@ Work since 1.0.0. Minecraft 1.21.1, Fabric.
 
 ### Fixes
 
+- **The origin changes only at the very end.** The wardrobe is the last step of a selection: the
+  new origin and path are written (and the Orb taken) only on "Start Playing" there. Esc on any
+  step, the wardrobe included, keeps the old origin and the Orb; the wardrobe's first Esc warns
+  that the selection will be cancelled. The wardrobe step already shows the origin being picked
+  and starts from the look saved for it. Its Back button no longer reopens a finished selection
+  for free.
+- **The cursor stays put between steps.** The server closed the old screen before opening the
+  next one, so the client dropped to the world for a moment and put the cursor back in the middle
+  of the window. Steps (origin, path, wardrobe, My Origin) now replace each other directly. Where
+  one of our screens still follows another, the cursor goes back to where it was, but only
+  within half a second, so opening a menu from the game still centres it.
+- **Other mods' buttons are gone from our screens.** FTB Library's sidebar (FTB Quests, game mode,
+  time and weather toggles), recipe viewers (JEI, REI, EMI) and inventory sorters attach to container
+  screens; ours are plain screens now, so none of them is drawn over the picker or the wardrobe.
+  FTB Library is also told through its own blacklist API, when it is installed.
+- **Dragonborn breathe fire when they strike.** A melee hit that lands sets off a 5.5-block,
+  40-degree cone of dragon fire in the direction you look (the old 25% chance of 4 extra damage is
+  gone). It costs hunger, needs 6 food, does not work under water, and has a 10-second cooldown.
+  Arrows and the breath's own fire do not set it off.
+  - It hits what you can see in the cone, never yourself, your pets, your team or players you may
+    not hurt. Damage and burning go through the fire rules: fire resistance and fire-immune mobs
+    ignore it.
+  - Kills are credited to you. Every player sees the particles and hears it.
+  - Blocks catch fire only when the power's `ignite_blocks` is on (off in the shipped data) and
+    `mobGriefing` allows it.
+  - The Furnace path breathes hotter and further; Scaled Will widens the cone and makes it
+    cheaper; in snow the flame is weaker.
+- **Smooth Player Animations.** The menu preview no longer twitches while the player flies, falls
+  or stands on an edge: it is drawn on a stand-in that never moves. In the world, race parts follow
+  the head, body and upper arms of its bent model. Parts on the arms are hidden while that model
+  is drawn, because its forearm bends where no part can follow (`hideArmPartsOnBentModel`, on by
+  default). See `docs/compat/smoothplayeranimations.md`.
+- **No crash from a mixin clash.** Cosmetic client mixins (first-person arm parts, scale,
+  nameplate, glow, night vision, lava sight, lava swim) are optional now: if another mod takes the
+  same spot, that one feature is lost, not the game.
+- **Warded has an icon.** The effect from the Ward Gem, the Warding Draught and the respawn grace
+  showed the purple-and-black missing texture in the inventory and the effect list; it now shows
+  a gold shield.
 - **Powers, looks and body parts survive death.** Fabric copies a player's saved origin onto the
   new body in its own respawn listener, and ours could run first: the new body had no origin yet,
   so every power was taken away until the next relog, the client was sent an empty origin, other
@@ -372,6 +443,16 @@ Work since 1.0.0. Minecraft 1.21.1, Fabric.
 
 ### Engine
 
+- **`active_self`** power: runs its `entity_action` when the player presses the ability key (R), with
+  `cooldown`, `condition` and `hud_render`. The server checks everything; the key only asks.
+- **`self_action_on_hit`** power: runs its `entity_action` on the attacker when their hit lands,
+  with `damage_condition`, `target_condition`, `condition`, `cooldown` and `hud_render`. The
+  cooldown starts before the action runs, so damage the action deals cannot set it off again.
+- **`breath`** action: a cone (`range`, `angle`, `damage`, `fire_seconds`, `exhaustion`,
+  `damage_type`, `ignite_blocks`, particles and sound), with `modifiers` that add to it under a
+  condition. **`exhaust`** action: hunger cost.
+- **`power`** condition: the player holds a given power. **`food_level`** condition.
+- New damage type `yggdrasil_origins:dragon_fire`, tagged `minecraft:is_fire`.
 - **`combat_recently`** condition: the player hit or was hit by something living within the last `seconds`.
 - **`daytime`** condition: true while the world has day, wherever the player stands.
 - **`damage` action** takes `fraction_of_owner_max_health`: a share of the power owner's max health.
@@ -383,6 +464,10 @@ Work since 1.0.0. Minecraft 1.21.1, Fabric.
 
 ### Checks
 
+- Every shipped power is parsed by our own engine in the tests (none may be unknown without
+  Origins), and every power an origin names must exist.
+- Tests for the skin grant data (short and long form, filters, pools) and for every option of
+  `set_skin_grant`.
 - Fixed `gradle/origins-tools.gradle` scaffolder tasks (`newOrigin`, `newPower`, `removeOrigin`) to use the current `origins/` directory, `selection/origin.json` `entries` schema, and required `.gives`/`.pays` translation keys.
 - `checkOrigins` now also validates `skins_catalog.json` (duplicates, origin refs, rarities, slots, skin translation keys, matching `visual_parts/*.json` models, and referenced texture/glow files) and enforces 100% key parity across every shipped language file.
 - Added automated JUnit 5 core test suite (`YggdrasilCoreTest`) running automatically as part of `./gradlew build`.

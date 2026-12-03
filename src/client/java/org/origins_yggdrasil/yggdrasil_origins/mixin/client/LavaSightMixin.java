@@ -19,7 +19,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(FogRenderer.class)
 public abstract class LavaSightMixin {
 
-    @Inject(method = "setupFog", at = @At("RETURN"))
+    @Inject(method = "setupFog", at = @At("RETURN"), require = 0)
     private static void yggdrasil$seeThroughLava(Camera camera, FogRenderer.FogMode mode,
                                                  float farPlane, boolean createFog,
                                                  float partialTick, CallbackInfo info) {

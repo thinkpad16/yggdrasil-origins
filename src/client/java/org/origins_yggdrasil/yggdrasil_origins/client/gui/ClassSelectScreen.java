@@ -161,6 +161,8 @@ public class ClassSelectScreen extends YggContainerScreen {
     private MiniHit emptyResetHit;
     private boolean awaitingLayerSync;
     private boolean awaitingMyOriginSync;
+    /** Which layer the encyclopedia shows: 0 origins, 1 paths (all of them, of every origin), ... */
+    private int browseLayerIndex;
 
     private ClassSelectScreen(YggMenu menu, Inventory inv, ClientClasses.LayerInfo layer,
                               Component title, Mode mode) {
@@ -211,9 +213,11 @@ public class ClassSelectScreen extends YggContainerScreen {
         List<ClientClasses.LayerInfo> layers = ClientClasses.layers();
         if (layers.isEmpty()) return null;
         List<ClientClasses.ClassInfo> chosen = new ArrayList<>();
+        // every layer the player has chosen in: the origin, then its path, then any custom layers
         for (ClientClasses.LayerInfo info : layers) {
             ClientClasses.chosen(info.id())
-                .flatMap(id -> info.classes().stream().filter(entry -> entry.id().equals(id)).findFirst())
+                .flatMap(id -> ClientClasses.catalog(info.id()).stream()
+                    .filter(entry -> entry.id().equals(id)).findFirst())
                 .ifPresent(chosen::add);
         }
         if (chosen.isEmpty()) return null;
@@ -221,10 +225,49 @@ public class ClassSelectScreen extends YggContainerScreen {
     }
 
     private static ClientClasses.LayerInfo buildBrowseLayer() {
+        return buildBrowseLayer(0);
+    }
+
+    /** The encyclopedia list of one layer: all its classes, also those of other origins (paths). */
+    private static ClientClasses.LayerInfo buildBrowseLayer(int index) {
         List<ClientClasses.LayerInfo> layers = ClientClasses.layers();
-        if (layers.isEmpty()) return null;
-        ClientClasses.LayerInfo first = layers.get(0);
-        return first.classes().isEmpty() ? null : first;
+        if (index < 0 || index >= layers.size()) return null;
+        ClientClasses.LayerInfo shown = layers.get(index);
+        List<ClientClasses.ClassInfo> all = ClientClasses.catalog(shown.id());
+        return all.isEmpty() ? null : new ClientClasses.LayerInfo(shown.id(), shown.required(), all);
+    }
+
+    /** The next layer the encyclopedia can show after the current one (wrapping), or -1. */
+    private int nextBrowseLayer() {
+        int count = ClientClasses.layers().size();
+        for (int step = 1; step < count; step++) {
+            int index = (browseLayerIndex + step) % count;
+            if (buildBrowseLayer(index) != null) return index;
+        }
+        return -1;
+    }
+
+    private void browseLayer(int index) {
+        if (buildBrowseLayer(index) == null) return;
+        browseLayerIndex = index;
+        switchReadOnlyMode(Mode.BROWSE);
+    }
+
+    /**
+     * The small second line of a list row: in My Origin which layer the row is (origin or path),
+     * in the encyclopedia of paths which origin the path belongs to.
+     */
+    private Component rowSubtitle(ClientClasses.ClassInfo info) {
+        if (mode == Mode.MINE) {
+            return ClientClasses.layerOf(info.id()).map(ClientClasses.LayerInfo::title).orElse(null);
+        }
+        if (mode == Mode.BROWSE && browseLayerIndex > 0) {
+            return ClientClasses.requires(info.id())
+                .<Component>map(origin -> Component.translatable("gui.yggdrasil_origins.picker.path_of",
+                    Component.translatable("origin." + origin.getNamespace() + "." + origin.getPath() + ".name")))
+                .orElse(Component.translatable("gui.yggdrasil_origins.picker.path_any"));
+        }
+        return null;
     }
 
     private boolean isReadOnly() {
@@ -285,6 +328,12 @@ public class ClassSelectScreen extends YggContainerScreen {
         if (YggSearchBox.fold(info.gives().getString()).contains(query)) return true;
         if (YggSearchBox.fold(info.pays().getString()).contains(query)) return true;
         if (info.id().getPath().replace('_', ' ').contains(query)) return true;
+        // a path is found by its origin's name too: "elf" lists every elven path
+        var needs = ClientClasses.requires(info.id());
+        if (needs.isPresent() && YggSearchBox.fold(Component.translatable("origin." + needs.get().getNamespace()
+                + "." + needs.get().getPath() + ".name").getString()).contains(query)) {
+            return true;
+        }
         for (ClientClasses.PowerInfo power : info.powers()) {
             if (YggSearchBox.fold(power.name().getString()).contains(query)) return true;
             if (YggSearchBox.fold(power.description().getString()).contains(query)) return true;
@@ -464,7 +513,7 @@ public class ClassSelectScreen extends YggContainerScreen {
             if (mode == Mode.MINE && buildBrowseLayer() != null) {
                 switchViewBtn = YggButton.primary(fx, footerY, 118, 22,
                     Component.translatable("gui.yggdrasil_origins.picker.all_origins"),
-                    b -> switchReadOnlyMode(Mode.BROWSE));
+                    b -> browseLayer(0));
                 switchViewBtn.icon(GuiIcons::book, 11);
                 switchViewBtn.setTooltip(Tooltip.create(
                     Component.translatable("gui.yggdrasil_origins.picker.all_origins.tip")));
@@ -477,6 +526,19 @@ public class ClassSelectScreen extends YggContainerScreen {
                 switchViewBtn.icon(GuiIcons::book, 11);
                 addRenderableWidget(switchViewBtn);
                 fx += 118 + 6;
+            }
+            // the encyclopedia turns between its layers: origins <-> paths (all of them)
+            int otherLayer = mode == Mode.BROWSE ? nextBrowseLayer() : -1;
+            if (otherLayer >= 0) {
+                Component label = Component.translatable("gui.yggdrasil_origins.picker.browse_layer",
+                    ClientClasses.layers().get(otherLayer).title());
+                int layerW = Math.min(150, Math.max(96, font.width(label) + 28));
+                YggButton layerBtn = YggButton.ghost(fx, footerY, layerW, 22, label, b -> browseLayer(otherLayer));
+                layerBtn.icon(GuiIcons::book, 11);
+                layerBtn.setTooltip(Tooltip.create(
+                    Component.translatable("gui.yggdrasil_origins.picker.browse_layer.tip")));
+                addRenderableWidget(layerBtn);
+                fx += layerW + 6;
             }
 
             if (wardrobeActive()
@@ -553,7 +615,8 @@ public class ClassSelectScreen extends YggContainerScreen {
     }
 
     private void switchReadOnlyMode(Mode nextMode) {
-        ClientClasses.LayerInfo nextLayer = nextMode == Mode.MINE ? buildMineLayer() : buildBrowseLayer();
+        ClientClasses.LayerInfo nextLayer = nextMode == Mode.MINE
+            ? buildMineLayer() : buildBrowseLayer(browseLayerIndex);
         if (nextLayer == null) return;
         mode = nextMode;
         layer = nextLayer;
@@ -853,7 +916,9 @@ public class ClassSelectScreen extends YggContainerScreen {
         titlePose.scale(1.5f, 1.5f, 1f);
         Component heading = switch (mode) {
             case MINE -> Component.translatable("gui.yggdrasil_origins.picker.mine");
-            case BROWSE -> Component.translatable("gui.yggdrasil_origins.picker.encyclopedia");
+            case BROWSE -> browseLayerIndex == 0
+                ? Component.translatable("gui.yggdrasil_origins.picker.encyclopedia")
+                : Component.translatable("gui.yggdrasil_origins.picker.encyclopedia_of", layer.title());
             case PICKER -> layer.title();
         };
         graphics.drawString(font, heading, 1, 1, withAlpha(0x000000, 0.55f * in), false);
@@ -1285,8 +1350,15 @@ public class ClassSelectScreen extends YggContainerScreen {
             int nameMax = Math.max(10, rightLimitX - nameX);
             String name = info.name().getString();
             if (font.width(name) > nameMax) name = font.plainSubstrByWidth(name, nameMax - 6) + "…";
-            graphics.drawString(font, name, nameX + (int) hoverLift, rowY + 11,
+            Component subtitle = rowSubtitle(info);
+            graphics.drawString(font, name, nameX + (int) hoverLift, rowY + (subtitle == null ? 11 : 5),
                 withAlpha(isPicked ? RGB_ACCENT : (isCurrent ? RGB_GAIN : RGB_TEXT), rowIn), false);
+            if (subtitle != null) {
+                String sub = subtitle.getString();
+                if (font.width(sub) > nameMax) sub = font.plainSubstrByWidth(sub, nameMax - 6) + "…";
+                graphics.drawString(font, sub, nameX + (int) hoverLift, rowY + 16,
+                    withAlpha(RGB_DIM, 0.85f * rowIn), false);
+            }
             drawImpact(graphics, info.impact(), iconX, rowY + (ROW - 3 - iconSize) / 2, iconSize,
                 (isPicked ? 1f : 0.86f) * rowIn);
         }

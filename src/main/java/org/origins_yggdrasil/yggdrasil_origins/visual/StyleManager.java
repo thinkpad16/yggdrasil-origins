@@ -200,8 +200,12 @@ public final class StyleManager {
      * and strictly enforces indivisible Whole-Only sets so individual slots/tints cannot be mixed into them.
      */
     public static VisualStyle sanitizeForPlayer(ServerPlayer player, VisualStyle style) {
+        return sanitizeFor(player, style, currentOriginPath(player));
+    }
+
+    /** {@link #sanitizeForPlayer} against a given origin instead of the one the player has. */
+    private static VisualStyle sanitizeFor(ServerPlayer player, VisualStyle style, String origin) {
         if (style == null || style.isEmpty()) return VisualStyle.EMPTY;
-        String origin = currentOriginPath(player);
         boolean skinsOn = YggdrasilOrigins.config().enableSkins;
         Set<String> unlocked = skinsOn ? unlockedSkins(player) : Set.of();
 
@@ -305,7 +309,29 @@ public final class StyleManager {
     }
 
     public static String currentOriginPath(ServerPlayer player) {
-        Map<String, String> chosen = ClassManager.chosen(player);
+        return originPathOf(ClassManager.chosen(player));
+    }
+
+    /**
+     * The look the player would wear on {@code origin}, as {@link #onOriginChanged} will set it: the
+     * one they wear when it is already their origin, otherwise the look last saved for it (or none).
+     * The wardrobe that ends a selection starts from this before the origin is written.
+     */
+    public static VisualStyle styleForOrigin(ServerPlayer player, String origin) {
+        if (origin == null || origin.isEmpty()) return VisualStyle.EMPTY;
+        if (origin.equals(currentOriginPath(player))) {
+            return sanitizeFor(player, VisualStyle.fromStorage(player.getAttachedOrElse(STYLE, Map.of())), origin);
+        }
+        Optional<SkinStorage.PlayerRecord> rec = SkinStorage.load(player.getUUID());
+        if (rec.isPresent()) {
+            VisualStyle saved = rec.get().stylesByOrigin().get(origin);
+            if (saved != null && !saved.isEmpty()) return sanitizeFor(player, saved, origin);
+        }
+        return VisualStyle.EMPTY;
+    }
+
+    /** The origin path ("dwarf") a set of layer choices stands for. */
+    public static String originPathOf(Map<String, String> chosen) {
         String raw = chosen.get(ORIGIN_LAYER_KEY);
         if (raw == null || raw.isBlank()) {
             var layers = org.origins_yggdrasil.yggdrasil_origins.clazz.ClassRegistry.INSTANCE.layers();

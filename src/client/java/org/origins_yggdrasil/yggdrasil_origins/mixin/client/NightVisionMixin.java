@@ -15,7 +15,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(GameRenderer.class)
 public abstract class NightVisionMixin {
 
-    @Inject(method = "getNightVisionScale", at = @At("RETURN"), cancellable = true)
+    @Inject(method = "getNightVisionScale", at = @At("RETURN"), cancellable = true, require = 0)
     private static void yggdrasil$scaleNightVision(LivingEntity entity, float partialTick,
                                                    CallbackInfoReturnable<Float> info) {
         float strength = ClientFlags.nightVisionStrength;

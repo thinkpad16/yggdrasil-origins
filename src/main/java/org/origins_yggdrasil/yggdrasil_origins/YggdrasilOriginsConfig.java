@@ -143,6 +143,18 @@ public class YggdrasilOriginsConfig {
     public boolean showNameplateIcons = true;
     public boolean enableParticles = true;
     public boolean showConditionBadges = true;
+    /**
+     * Which race parts this client draws over armour: {@code "all"}, {@code "allowed"} (the
+     * parts that stick out - horns, ears, tails, wings, fins, halos, glowing bits) or
+     * {@code "none"} (every part is hidden by the armour piece covering it).
+     */
+    public String partsOverArmor = "allowed";
+    /**
+     * With Smooth Player Animations: hide race parts on the arms while its bent player model is
+     * drawn, because its forearm bends where no part can follow it. Off: they are drawn on the
+     * upper arm as usual.
+     */
+    public boolean hideArmPartsOnBentModel = true;
 
     // --- Items, onboarding & compatibility ---
     public boolean removeVanillaOrigins = true;

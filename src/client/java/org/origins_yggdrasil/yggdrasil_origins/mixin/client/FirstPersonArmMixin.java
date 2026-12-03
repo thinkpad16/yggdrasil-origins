@@ -21,13 +21,13 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 @Mixin(PlayerRenderer.class)
 public abstract class FirstPersonArmMixin {
 
-    @Inject(method = "renderRightHand", at = @At("TAIL"))
+    @Inject(method = "renderRightHand", at = @At("TAIL"), require = 0)
     private void yggdrasil$rightHand(PoseStack pose, MultiBufferSource buffers, int light,
                                      AbstractClientPlayer player, CallbackInfo info) {
         yggdrasil$hand(pose, buffers, light, player, HumanoidArm.RIGHT);
     }
 
-    @Inject(method = "renderLeftHand", at = @At("TAIL"))
+    @Inject(method = "renderLeftHand", at = @At("TAIL"), require = 0)
     private void yggdrasil$leftHand(PoseStack pose, MultiBufferSource buffers, int light,
                                     AbstractClientPlayer player, CallbackInfo info) {
         yggdrasil$hand(pose, buffers, light, player, HumanoidArm.LEFT);

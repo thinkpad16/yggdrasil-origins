@@ -69,6 +69,33 @@ public final class VisualToggle {
                 .executes(context -> nameplates(!YggdrasilOrigins.config().showNameplateIcons))
                 .then(ClientCommandManager.literal("on").executes(context -> nameplates(true)))
                 .then(ClientCommandManager.literal("off").executes(context -> nameplates(false)))));
+
+        // which race parts are drawn over armour: all, the ones that stick out, or none
+        ClientCommandRegistrationCallback.EVENT.register((dispatcher, registry) -> {
+            var command = ClientCommandManager.literal("yggarmorparts")
+                .executes(context -> armorParts(null));
+            for (var mode : org.origins_yggdrasil.yggdrasil_origins.client.render.PartsOverArmor.Mode.values()) {
+                command.then(ClientCommandManager.literal(mode.key()).executes(context -> armorParts(mode)));
+            }
+            dispatcher.register(command);
+        });
+    }
+
+    /** Sets (or, with {@code null}, reports) which race parts are drawn over armour on this client. */
+    private static int armorParts(org.origins_yggdrasil.yggdrasil_origins.client.render.PartsOverArmor.Mode mode) {
+        var current = org.origins_yggdrasil.yggdrasil_origins.client.render.PartsOverArmor.mode();
+        if (mode != null && mode != current) {
+            YggdrasilOrigins.config().partsOverArmor = mode.key();
+            YggdrasilOrigins.config().save();
+            current = mode;
+        }
+        Minecraft client = Minecraft.getInstance();
+        if (client.player != null) {
+            client.player.displayClientMessage(
+                Component.translatable("message.yggdrasil_origins.parts_over_armor." + current.key())
+                    .withStyle(ChatFormatting.GREEN), false);
+        }
+        return 1;
     }
 
     /** Public quick toggles called from both commands and the "My Origin" UI toolbar. */
