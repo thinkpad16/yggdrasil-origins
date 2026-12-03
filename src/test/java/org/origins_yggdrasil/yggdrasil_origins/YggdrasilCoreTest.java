@@ -829,6 +829,25 @@ class YggdrasilCoreTest {
     }
 
     @Test
+    void skinSetsAreFoundByIdOrByTheirName() {
+        var names = org.origins_yggdrasil.yggdrasil_origins.visual.SkinSetNames.class;
+        assertNotNull(names);
+        SkinCatalog.Entry entry = SkinCatalog.all().get(0);
+        java.util.function.Function<SkinCatalog.Entry, String> shown = e -> e == entry ? "Золота Підвіска" : e.id();
+        java.util.function.Function<String, List<SkinCatalog.Entry>> find =
+            typed -> org.origins_yggdrasil.yggdrasil_origins.visual.SkinSetNames.find(typed, shown);
+        assertEquals(List.of(entry), find.apply(entry.id()));
+        assertEquals(List.of(entry), find.apply(entry.id().toUpperCase(java.util.Locale.ROOT)));
+        assertEquals(List.of(entry), find.apply("\"золота  підвіска\""), "quotes, case and spaces do not matter");
+        assertEquals(List.of(entry), find.apply("підвіск"), "a unique part of a name is enough");
+        assertTrue(find.apply("no such set").isEmpty());
+        assertTrue(find.apply("").isEmpty());
+        assertTrue(find.apply(entry.origin()).size() > 1, "an origin alone fits several sets");
+        assertTrue(org.origins_yggdrasil.yggdrasil_origins.visual.SkinSetNames.matches(entry, "", shown));
+        assertEquals("\"a \\\"b\\\"\"", org.origins_yggdrasil.yggdrasil_origins.visual.SkinSetNames.quoted("a \"b\""));
+    }
+
+    @Test
     void skinGrantChecksNamesAndSuggestsTheNextWord() {
         var grant = org.origins_yggdrasil.yggdrasil_origins.visual.SkinGrant.class;
         SkinCatalog.Entry entry = SkinCatalog.all().get(0);

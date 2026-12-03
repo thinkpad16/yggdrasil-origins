@@ -550,6 +550,20 @@ public final class SkinCommands {
         return Commands.literal(literal)
             .requires(source -> source.hasPermission(org.origins_yggdrasil.yggdrasil_origins.YggdrasilOrigins.config().adminPermissionLevel))
             .then(Commands.argument("players", EntityArgument.players())
+                // by the set's name or id: /ygg skin scroll @p set "Moon Silver" head 3
+                .then(Commands.literal("set")
+                    .then(Commands.argument("set", StringArgumentType.string())
+                        .suggests((ctx, builder) -> suggestSets(builder))
+                        .executes(ctx -> giveSetScrolls(ctx.getSource(), EntityArgument.getPlayers(ctx, "players"),
+                            StringArgumentType.getString(ctx, "set"), "full", 1))
+                        .then(Commands.argument("part", StringArgumentType.word())
+                            .suggests((ctx, builder) -> suggestSetParts(StringArgumentType.getString(ctx, "set"), builder))
+                            .executes(ctx -> giveSetScrolls(ctx.getSource(), EntityArgument.getPlayers(ctx, "players"),
+                                StringArgumentType.getString(ctx, "set"), StringArgumentType.getString(ctx, "part"), 1))
+                            .then(Commands.argument("count", IntegerArgumentType.integer(1, 64 * 36))
+                                .executes(ctx -> giveSetScrolls(ctx.getSource(),
+                                    EntityArgument.getPlayers(ctx, "players"), StringArgumentType.getString(ctx, "set"),
+                                    StringArgumentType.getString(ctx, "part"), IntegerArgumentType.getInteger(ctx, "count")))))))
                 // the count goes first: a grant is several words, so it cannot be followed by one
                 .then(Commands.argument("count", IntegerArgumentType.integer(1, 64 * 36))
                     .then(Commands.argument("grant", StringArgumentType.greedyString()).suggests(grantWords)
@@ -561,13 +575,167 @@ public final class SkinCommands {
                         StringArgumentType.getString(ctx, "grant")))));
     }
 
-    /** Suggests the next word of a grant typed into one greedy argument. */
+    /**
+     * Sets for {@code set <set>}: by name in quotes when nothing or a name is being typed (a quote or
+     * letters outside ASCII), by id otherwise. Each comes with its origin, rarity and pieces.
+     */
+    private static java.util.concurrent.CompletableFuture<com.mojang.brigadier.suggestion.Suggestions>
+            suggestSets(SuggestionsBuilder builder) {
+        String typed = builder.getRemaining();
+        boolean byName = typed.isEmpty() || typed.startsWith("\"") || typed.chars().anyMatch(c -> c > 127);
+        for (SkinCatalog.Entry entry : SkinCatalog.all()) {
+            if (!SkinSetNames.matches(entry, typed, SkinSetNames::displayName)) continue;
+            String text = byName ? SkinSetNames.quoted(SkinSetNames.displayName(entry)) : entry.id();
+            builder.suggest(text, setTip(entry));
+        }
+        return builder.buildFuture();
+    }
+
+    /** What may follow a set: the whole set, the next or a random piece, or one of its pieces. */
+    private static java.util.concurrent.CompletableFuture<com.mojang.brigadier.suggestion.Suggestions>
+            suggestSetParts(String typedSet, SuggestionsBuilder builder) {
+        List<SkinCatalog.Entry> found = SkinSetNames.find(typedSet);
+        if (found.size() != 1) return builder.buildFuture();
+        SkinCatalog.Entry entry = found.get(0);
+        String typed = builder.getRemaining().toLowerCase(Locale.ROOT);
+        for (String part : suggestPieceModes(entry, true)) {
+            if (part.startsWith(typed)) builder.suggest(part, partTip(entry, part));
+        }
+        return builder.buildFuture();
+    }
+
+    private static int giveSetScrolls(CommandSourceStack source, Collection<ServerPlayer> targets, String typedSet,
+                                      String rawPart, int count) {
+        List<SkinCatalog.Entry> found = SkinSetNames.find(typedSet);
+        if (found.isEmpty()) {
+            source.sendFailure(Component.translatable("command.yggdrasil_origins.skin.scroll.no_set", typedSet));
+            return 0;
+        }
+        if (found.size() > 1) {
+            MutableComponent names = Component.empty();
+            for (int i = 0; i < Math.min(6, found.size()); i++) {
+                if (i > 0) names.append(", ");
+                names.append(Component.translatable(found.get(i).translationKey())
+                    .withStyle(found.get(i).rarity().chatColor()));
+            }
+            if (found.size() > 6) names.append(" …");
+            source.sendFailure(Component.translatable("command.yggdrasil_origins.skin.scroll.many_sets",
+                typedSet, found.size(), names));
+            return 0;
+        }
+        SkinCatalog.Entry entry = found.get(0);
+        Component name = Component.translatable(entry.translationKey());
+        String part = rawPart.trim().toLowerCase(Locale.ROOT);
+        String grant;
+        switch (part) {
+            case "full", "whole", "set" -> grant = entry.id();
+            case "next", "piece", "random" -> {
+                if (entry.isWholeSetOnly()) {
+                    source.sendFailure(Component.translatable("command.yggdrasil_origins.skin.scroll.whole_only", name));
+                    return 0;
+                }
+                grant = entry.id() + ("random".equals(part) ? " random" : " next");
+            }
+            default -> {
+                CosmeticSlot slot = CosmeticSlot.parse(part);
+                if (slot == null || !entry.hasSlot(slot)) {
+                    source.sendFailure(Component.translatable("command.yggdrasil_origins.skin.scroll.no_part",
+                        name, rawPart, slotNames(new ArrayList<>(entry.slots()))));
+                    return 0;
+                }
+                if (entry.isWholeSetOnly()) {
+                    source.sendFailure(Component.translatable("command.yggdrasil_origins.skin.scroll.whole_only", name));
+                    return 0;
+                }
+                grant = entry.id() + " " + slot.key();
+            }
+        }
+        return giveScrolls(source, targets, count, grant);
+    }
+
+    /** "Moon Silver — Elf, Rare: Head, Back": the tooltip of a set in command suggestions. */
+    private static Component setTip(SkinCatalog.Entry entry) {
+        return Component.translatable("command.yggdrasil_origins.skin.scroll.set_tip",
+            Component.translatable(entry.translationKey()).withStyle(entry.rarity().chatColor()),
+            originName(entry.origin()),
+            Component.translatable(entry.rarity().translationKey()).withStyle(entry.rarity().chatColor()),
+            slotNames(new ArrayList<>(entry.slots())));
+    }
+
+    /** The tooltip of a part word ({@code full}, {@code next}, {@code random}, a slot) for {@code entry}. */
+    private static Component partTip(SkinCatalog.Entry entry, String part) {
+        return switch (part) {
+            case "full", "set" -> entry == null
+                ? Component.translatable("command.yggdrasil_origins.skin.scroll.part.full_any")
+                : Component.translatable("command.yggdrasil_origins.skin.scroll.part.full",
+                    slotNames(new ArrayList<>(entry.slots())));
+            case "next", "piece" -> Component.translatable("command.yggdrasil_origins.skin.scroll.part.next");
+            case "random" -> Component.translatable("command.yggdrasil_origins.skin.scroll.part.random");
+            default -> {
+                CosmeticSlot slot = CosmeticSlot.parse(part);
+                yield slot == null ? Component.literal(part)
+                    : Component.translatable("command.yggdrasil_origins.skin.scroll.part.slot", slotComponent(slot));
+            }
+        };
+    }
+
+    private static Component slotNames(List<CosmeticSlot> slots) {
+        MutableComponent out = Component.empty();
+        for (int i = 0; i < slots.size(); i++) {
+            if (i > 0) out.append(", ");
+            out.append(slotComponent(slots.get(i)));
+        }
+        return out;
+    }
+
+    /**
+     * Suggests the next word of a grant typed into one greedy argument, each with what it means:
+     * a set by number or id shows the set's name, a piece or mode word what it gives.
+     */
     private static java.util.concurrent.CompletableFuture<com.mojang.brigadier.suggestion.Suggestions>
             suggestGrantWords(SuggestionsBuilder builder) {
         String typed = builder.getRemaining();
         int lastSpace = typed.lastIndexOf(' ');
+        String before = typed.substring(0, lastSpace + 1);
         SuggestionsBuilder word = builder.createOffset(builder.getStart() + lastSpace + 1);
-        return SharedSuggestionProvider.suggest(SkinGrant.nextWords(typed.substring(0, lastSpace + 1)), word);
+        String start = word.getRemaining().toLowerCase(Locale.ROOT);
+        for (String next : SkinGrant.nextWords(before)) {
+            if (!next.startsWith(start) && !SharedSuggestionProvider.matchesSubStr(start, next)) continue;
+            Component tip = grantWordTip(before, next);
+            if (tip == null) word.suggest(next);
+            else word.suggest(next, tip);
+        }
+        return word.buildFuture();
+    }
+
+    /** What one suggested grant word stands for, or null when it speaks for itself. */
+    private static Component grantWordTip(String before, String next) {
+        List<String> t = SkinGrant.tokens(before);
+        Optional<SkinCatalog.Entry> direct = SkinCatalog.byId(next);
+        if (direct.isPresent()) return setTip(direct.get());
+        if (t.isEmpty()) {
+            return SkinCatalog.origins().contains(next) ? originName(next) : null;
+        }
+        String head = t.get(0);
+        if (t.size() == 1 && "origin".equals(head)) return originName(next);
+        if (t.size() == 1 && "rarity".equals(head)) {
+            SkinCatalog.Rarity rarity = SkinGrant.rarity(next);
+            return rarity == null ? null : Component.translatable(rarity.translationKey()).withStyle(rarity.chatColor());
+        }
+        if (t.size() == 1 && SkinGrant.isSelector(next) && !"current".equals(head) && !"legendary".equals(head)
+                && !"rarity".equals(head)) {
+            return SkinGrant.byOriginSelector(SkinCatalog.originPathOf(head), next).map(SkinCommands::setTip).orElse(null);
+        }
+        boolean mode = (t.size() == 1 && SkinCatalog.byId(head).isPresent())
+            || (t.size() == 2 && SkinGrant.isSelector(t.get(1)));
+        if (mode) {
+            SkinCatalog.Entry entry = SkinCatalog.byId(head)
+                .or(() -> "current".equals(head) ? Optional.empty()
+                    : SkinGrant.byOriginSelector(SkinCatalog.originPathOf(head), t.get(1)))
+                .orElse(null);
+            return partTip(entry, next);
+        }
+        return null;
     }
 
     private static int giveScrolls(CommandSourceStack source, Collection<ServerPlayer> targets, int count,

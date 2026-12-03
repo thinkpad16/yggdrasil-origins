@@ -201,6 +201,11 @@ Work since 1.0.0. Minecraft 1.21.1, Fabric.
   `/give @p yggdrasil_origins:skin_scroll[yggdrasil_origins:skin_grant={pool:[...],min_rarity:"rare"}]`
   takes the same fields as the loot function, and `/ygg skin token ...` is another name for
   `/ygg skin scroll ...`.
+- **Scrolls by the set's name.** `/ygg skin scroll <players> set <set> [full|next|random|<slot>] [count]`
+  takes the set's name in quotes (`"Starleaf Sovereign"`, in the server's language) or its id.
+  The suggestions list every set with its origin, rarity and pieces, and after the set only the
+  pieces it has; a name that fits several sets lists them. In the old form
+  (`/ygg skin scroll @p elf 11 back`) a suggested set number, id or piece now shows what it means.
 - **Unsaved changes are no longer lost to one Esc.** With a changed look, the first Esc (or ✕)
   shows a short note instead of closing; a second press within four seconds discards the changes,
   Enter saves them. Trying on locked skins never asks - there is nothing to save.

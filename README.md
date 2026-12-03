@@ -161,8 +161,13 @@ All admin subcommands respect `admin_permission_level` from `config/yggdrasil_or
 /ygg skin mode <skin_id> <whole|parts>
 /ygg skin mode <origin> <1..11|legendary> <whole|parts>
 
-# Wardrobe Scrolls (alias: token) — Admin. <grant> is written like the arguments of "give"
-/ygg skin scroll <players> <count> <grant>  e.g. /ygg skin scroll @p 1 current random_piece
+# Wardrobe Scrolls (alias: token) — Admin
+# By the set's name (in quotes) or id; the suggestions list every set with its origin, rarity and pieces
+/ygg skin scroll <players> set <set> [full|next|random|<slot>] [count]
+    e.g. /ygg skin scroll @p set "Starleaf Sovereign" back 3
+         /ygg skin scroll @p set elf_11_starleaf_sovereign
+# Any grant, written like the arguments of "give"; suggested set numbers show the set's name
+/ygg skin scroll <players> [count] <grant>  e.g. /ygg skin scroll @p 1 current random_piece
 
 # Equip — Admin
 /ygg skin equip <players> standard
