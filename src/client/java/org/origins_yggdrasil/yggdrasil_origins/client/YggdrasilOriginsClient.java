@@ -33,6 +33,25 @@ public class YggdrasilOriginsClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
 
+        // the Wardrobe Scroll's tooltip says what the reader already owns and which origin they have
+        org.origins_yggdrasil.yggdrasil_origins.item.SkinScrollTooltip.reader =
+            new org.origins_yggdrasil.yggdrasil_origins.item.SkinScrollTooltip.Reader() {
+                @Override
+                public String originPath() {
+                    return ClientClasses.currentOriginPath();
+                }
+
+                @Override
+                public java.util.Set<String> owned() {
+                    return net.minecraft.client.Minecraft.getInstance().player == null ? null : ClientClasses.unlockedSkins();
+                }
+
+                @Override
+                public boolean showAll() {
+                    return net.minecraft.client.gui.screens.Screen.hasShiftDown();
+                }
+            };
+
         MenuScreens.<org.origins_yggdrasil.yggdrasil_origins.menu.YggMenu, ClassSelectScreen>register(
             YggMenus.ORIGIN_SELECT, (menu, inv, title) ->
                 ClassSelectScreen.fromPickerMenu(menu, inv, title, YggMenus.ORIGIN_LAYER_ID));

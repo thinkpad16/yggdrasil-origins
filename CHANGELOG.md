@@ -183,6 +183,17 @@ Work since 1.0.0. Minecraft 1.21.1, Fabric.
     does not know.
 - **The scroll tells what it holds.** Its name takes the colour of its rarity, and the tooltip
   lists the pool with each chance, the filters, the fallback and who it is bound to.
+- **The scroll says whether it is random, and what exactly it gives.** The first line reads
+  "Random: picked when you read it" or "Not random: always gives exactly this". Under each grant:
+  - one skin: its origin, rarity and pieces, whether it comes only whole, which piece comes next
+    (or which pieces a random one is drawn from) and what the reader already has of it;
+  - a random grant or a collection: how many whole skins or pieces it picks from, the skins by
+    name with origin and rarity (owned ones ticked, Shift shows the whole list) and how many are
+    still new for the reader;
+  - a "current" grant: the reader's origin, or that an origin has to be chosen first;
+  - a skin that is unknown, filtered out or sold only whole is named in red, and a pool choice
+    that can give nothing is marked as skipped (the other choices share its chance).
+  Filters name origins, pieces and excluded skins in the game's language instead of raw ids.
   `/give @p yggdrasil_origins:skin_scroll[yggdrasil_origins:skin_grant={pool:[...],min_rarity:"rare"}]`
   takes the same fields as the loot function, and `/ygg skin token ...` is another name for
   `/ygg skin scroll ...`.

@@ -25,10 +25,25 @@ public final class SkinGrantService {
     private SkinGrantService() {
     }
 
-    /** What a grant picks from, and how much of it. */
-    private enum Unit { EVERY, ONE_SET, ONE_PIECE, EXACT }
+    /**
+     * How a grant picks: every skin it names ({@code all}, {@code origin elf}, {@code legendary}),
+     * one whole skin at random, one piece at random, or the one skin it names.
+     */
+    public enum Unit { EVERY, ONE_SET, ONE_PIECE, EXACT }
 
     private record Selection(List<SkinCatalog.Entry> entries, Unit unit, String mode) {
+    }
+
+    /**
+     * What one grant can give, worked out like {@link #plan} but without a server, for the scroll's
+     * tooltip. {@code skins}: what it picks from once the filters are applied (for {@code EXACT} the
+     * named skin, or nothing); {@code named}: how many skins the grant names before the filters;
+     * {@code slots}: for {@code EXACT}, the pieces it may give; {@code choices}: how many different
+     * things can come out (skins, or pieces for {@code ONE_PIECE} and piece modes); {@code fresh}: how
+     * many of those the reader does not own yet, -1 when that is not known.
+     */
+    public record Preview(Unit unit, String mode, List<SkinCatalog.Entry> skins, int named,
+                          List<CosmeticSlot> slots, int choices, int fresh) {
     }
 
     /**
@@ -92,18 +107,19 @@ public final class SkinGrantService {
      */
     public static List<String> plan(ServerPlayer player, SkinGrantData data, RandomSource random) {
         Set<String> owned = player == null ? null : StyleManager.unlockedSkins(player);
+        String origin = player == null ? null : StyleManager.currentOriginPath(player);
         boolean onlyMissing = data.onlyMissing();
         if (data.grant().isPresent()) {
             // a plain grant is given as it is: SkinGrant already picks only what is missing
             if (data.filter().isEmpty() && onlyMissing) return List.of(data.grant().get());
-            return concrete(player, owned, data.grant().get(), data.filter(), onlyMissing, random);
+            return concrete(origin, owned, data.grant().get(), data.filter(), onlyMissing, random);
         }
         List<List<String>> options = new ArrayList<>();
         List<Integer> weights = new ArrayList<>();
         int total = 0;
         boolean unresolved = false;
         for (SkinGrantData.Weighted choice : data.pool()) {
-            List<String> sub = concrete(player, owned, choice.grant(), data.filter(), onlyMissing, random);
+            List<String> sub = concrete(origin, owned, choice.grant(), data.filter(), onlyMissing, random);
             if (sub == null) {
                 unresolved = true;
                 continue;
@@ -122,9 +138,9 @@ public final class SkinGrantService {
         return options.get(options.size() - 1);
     }
 
-    private static List<String> concrete(ServerPlayer player, Set<String> owned, String grant,
+    private static List<String> concrete(String origin, Set<String> owned, String grant,
                                          SkinGrantData.Filter filter, boolean onlyMissing, RandomSource random) {
-        Selection selection = select(player, grant);
+        Selection selection = select(origin, grant);
         if (selection == null) return null;
         List<SkinCatalog.Entry> entries = new ArrayList<>();
         for (SkinCatalog.Entry entry : selection.entries()) {
@@ -189,8 +205,81 @@ public final class SkinGrantService {
         return slots;
     }
 
-    /** What a plain grant picks from: the same reading as {@link SkinGrant#apply}. */
-    private static Selection select(ServerPlayer player, String raw) {
+    /**
+     * What one grant of a scroll can give, for its tooltip (works on the client with the synced
+     * catalog). {@code currentOrigin}: the reader's origin path, {@code ""} or null when there is
+     * none or it is not known; {@code owned}: the reader's unlocked skins, or null when not known.
+     * null for a "current" grant without an origin to work with.
+     */
+    public static Preview preview(String grant, SkinGrantData.Filter filter, String currentOrigin, Set<String> owned) {
+        Selection selection = select(currentOrigin, grant);
+        if (selection == null) return null;
+        List<SkinCatalog.Entry> entries = new ArrayList<>();
+        for (SkinCatalog.Entry entry : selection.entries()) {
+            if (filter.accepts(entry)) entries.add(entry);
+        }
+        int named = selection.entries().size();
+        boolean known = owned != null;
+        switch (selection.unit()) {
+            case EVERY:
+            case ONE_SET: {
+                int fresh = 0;
+                for (SkinCatalog.Entry entry : entries) {
+                    if (known && !SkinUnlocks.hasFullSet(owned, entry.id())) fresh++;
+                }
+                return new Preview(selection.unit(), "full", entries, named, List.of(), entries.size(),
+                    known ? fresh : -1);
+            }
+            case ONE_PIECE: {
+                List<SkinCatalog.Entry> split = new ArrayList<>();
+                int choices = 0;
+                int fresh = 0;
+                for (SkinCatalog.Entry entry : entries) {
+                    if (SkinCatalog.isWholeSetOnly(entry.id())) continue;
+                    List<CosmeticSlot> slots = filter.pieceSlots(entry);
+                    if (slots.isEmpty()) continue;
+                    split.add(entry);
+                    choices += slots.size();
+                    if (known) fresh += openSlots(entry, filter, owned, true).size();
+                }
+                return new Preview(Unit.ONE_PIECE, "random", split, named, List.of(), choices, known ? fresh : -1);
+            }
+            case EXACT:
+            default: {
+                String mode = selection.mode();
+                if (entries.isEmpty()) return new Preview(Unit.EXACT, mode, List.of(), named, List.of(), 0, -1);
+                SkinCatalog.Entry entry = entries.get(0);
+                List<SkinCatalog.Entry> one = List.of(entry);
+                if ("full".equals(mode) || "set".equals(mode)) {
+                    return new Preview(Unit.EXACT, "full", one, named, filter.pieceSlots(entry), 1,
+                        known ? (SkinUnlocks.hasFullSet(owned, entry.id()) ? 0 : 1) : -1);
+                }
+                if (SkinCatalog.isWholeSetOnly(entry.id())) {
+                    return new Preview(Unit.EXACT, mode, one, named, List.of(), 0, -1);
+                }
+                List<CosmeticSlot> slots;
+                if ("next".equals(mode) || "piece".equals(mode) || "random".equals(mode)) {
+                    slots = filter.pieceSlots(entry);
+                } else {
+                    CosmeticSlot slot = CosmeticSlot.parse(mode);
+                    slots = slot != null && filter.pieceSlots(entry).contains(slot) ? List.of(slot) : List.of();
+                }
+                int fresh = 0;
+                if (known) {
+                    for (CosmeticSlot slot : slots) {
+                        if (!SkinUnlocks.hasSlot(owned, entry.id(), slot)) fresh++;
+                    }
+                }
+                return new Preview(Unit.EXACT, mode, one, named, slots, slots.size(), known ? fresh : -1);
+            }
+        }
+    }
+
+    /**
+     * What a plain grant picks from: the same reading as {@link SkinGrant#apply}. {@code origin} is
+     * the reader's origin path for "current" grants; null or empty: those cannot be read (null back).
+     */
+    private static Selection select(String origin, String raw) {
         if (SkinGrant.shapeProblem(raw) != null) return new Selection(List.of(), Unit.EVERY, "full");
         List<String> t = SkinGrant.tokens(raw);
         String head = t.get(0);
@@ -211,9 +300,7 @@ public final class SkinGrantService {
             case "origin":
                 return new Selection(SkinCatalog.forOrigin(SkinCatalog.originPathOf(t.get(1))), Unit.EVERY, "full");
             case "current": {
-                if (player == null) return null;
-                String origin = StyleManager.currentOriginPath(player);
-                if (origin.isEmpty()) return null;
+                if (origin == null || origin.isEmpty()) return null;
                 return inOrigin(origin, t.get(1), t.size() > 2 ? t.get(2) : "full");
             }
             default: {
@@ -221,7 +308,8 @@ public final class SkinGrantService {
                 if (direct.isPresent()) {
                     return new Selection(List.of(direct.get()), Unit.EXACT, t.size() > 1 ? t.get(1) : "full");
                 }
-                if (t.size() < 2) return new Selection(List.of(), Unit.EVERY, "full");
+                // one skin the catalog does not know: nothing to give, and the tooltip can say so
+                if (t.size() < 2) return new Selection(List.of(), Unit.EXACT, "full");
                 return inOrigin(SkinCatalog.originPathOf(head), t.get(1), t.size() > 2 ? t.get(2) : "full");
             }
         }
@@ -240,6 +328,6 @@ public final class SkinGrantService {
         if (SkinGrant.RANDOM_SET.equals(selector)) return new Selection(pool, Unit.ONE_SET, "full");
         return SkinGrant.byOriginSelector(origin, selector)
             .map(entry -> new Selection(List.of(entry), Unit.EXACT, mode))
-            .orElse(new Selection(List.of(), Unit.EVERY, "full"));
+            .orElse(new Selection(List.of(), Unit.EXACT, mode));
     }
 }

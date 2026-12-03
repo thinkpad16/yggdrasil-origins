@@ -704,6 +704,99 @@ class YggdrasilCoreTest {
     }
 
     @Test
+    void skinScrollSaysWhetherItIsRandomAndWhatItGives() {
+        var data = (java.util.function.Function<String, org.origins_yggdrasil.yggdrasil_origins.visual.SkinGrantData>)
+            org.origins_yggdrasil.yggdrasil_origins.visual.SkinGrantData::of;
+        SkinCatalog.Entry entry = SkinCatalog.all().stream().filter(e -> !e.isWholeSetOnly()).findFirst().orElseThrow();
+        String origin = entry.origin();
+        for (String random : List.of("random_set", "random_piece", "legendary random_set", "rarity epic random_piece",
+                "current random_piece", origin + " random_set", entry.id() + " random")) {
+            assertTrue(data.apply(random).isRandom(), random);
+        }
+        for (String fixed : List.of(entry.id(), entry.id() + " head", origin + " " + entry.index() + " next",
+                "origin " + origin, "legendary", "all", "current 1 full")) {
+            assertFalse(data.apply(fixed).isRandom(), fixed);
+        }
+        var pool = grantData("{pool:['" + entry.id() + "','" + origin + " legendary']}").getOrThrow();
+        assertTrue(pool.isRandom(), "a choice of two is random");
+        var single = grantData("{pool:['" + entry.id() + "']}").getOrThrow();
+        assertFalse(single.isRandom(), "a pool of one names one skin");
+        // a scroll whose random part was fixed when it dropped (resolve: on_drop) is not random any more
+        assertFalse(data.apply("random_set").withGrant(entry.id()).isRandom());
+
+        var none = org.origins_yggdrasil.yggdrasil_origins.visual.SkinGrantData.Filter.NONE;
+        var service = org.origins_yggdrasil.yggdrasil_origins.visual.SkinGrantService.class;
+        assertNotNull(service);
+        var exact = org.origins_yggdrasil.yggdrasil_origins.visual.SkinGrantService.preview(entry.id(), none, null, null);
+        assertEquals("EXACT", exact.unit().name());
+        assertEquals(List.of(entry), exact.skins());
+        assertEquals(-1, exact.fresh(), "unknown ownership is not guessed");
+        assertEquals(1, org.origins_yggdrasil.yggdrasil_origins.visual.SkinGrantService
+            .preview(entry.id(), none, null, java.util.Set.of()).fresh());
+        assertEquals(0, org.origins_yggdrasil.yggdrasil_origins.visual.SkinGrantService
+            .preview(entry.id(), none, null, java.util.Set.of(entry.id())).fresh());
+
+        var sets = org.origins_yggdrasil.yggdrasil_origins.visual.SkinGrantService.preview("random_set", none, null, null);
+        assertEquals("ONE_SET", sets.unit().name());
+        assertEquals(SkinCatalog.all().size(), sets.choices());
+        int pieces = SkinCatalog.all().stream().filter(e -> !e.isWholeSetOnly()).mapToInt(SkinCatalog.Entry::slotCount).sum();
+        var randomPiece = org.origins_yggdrasil.yggdrasil_origins.visual.SkinGrantService.preview("random_piece", none, null,
+            java.util.Set.of(entry.id()));
+        assertEquals(pieces, randomPiece.choices());
+        assertEquals(pieces - entry.slotCount(), randomPiece.fresh(), "the owned set's pieces are not new");
+        var legendary = org.origins_yggdrasil.yggdrasil_origins.visual.SkinGrantService.preview("legendary", none, null, null);
+        assertEquals("EVERY", legendary.unit().name());
+        assertEquals(SkinCatalog.byRarity(SkinCatalog.Rarity.LEGENDARY), legendary.skins());
+
+        assertNull(org.origins_yggdrasil.yggdrasil_origins.visual.SkinGrantService.preview("current random_set", none, "", null),
+            "no origin, nothing to show");
+        assertEquals(SkinCatalog.forOrigin(origin), org.origins_yggdrasil.yggdrasil_origins.visual.SkinGrantService
+            .preview("current random_set", none, origin, null).skins());
+        for (String unknown : List.of("no_such_origin 1", origin + " 999", "no_such_skin")) {
+            var missing = org.origins_yggdrasil.yggdrasil_origins.visual.SkinGrantService.preview(unknown, none, null, null);
+            assertEquals("EXACT", missing.unit().name(), unknown);
+            assertEquals(0, missing.named(), "unknown skins are told apart: " + unknown);
+        }
+        var otherTier = grantData("{grant:'" + entry.id() + "',rarity:'"
+            + (entry.rarity() == SkinCatalog.Rarity.COMMON ? "epic" : "common") + "'}").getOrThrow();
+        var filtered = org.origins_yggdrasil.yggdrasil_origins.visual.SkinGrantService
+            .preview(entry.id(), otherTier.filter(), null, null);
+        assertTrue(filtered.skins().isEmpty());
+        assertEquals(1, filtered.named(), "...from skins the filters rule out");
+
+        java.util.function.Function<org.origins_yggdrasil.yggdrasil_origins.visual.SkinGrantData, List<String>> keys = scroll -> {
+            List<net.minecraft.network.chat.Component> lines = new java.util.ArrayList<>();
+            org.origins_yggdrasil.yggdrasil_origins.item.SkinScrollTooltip.append(scroll, lines);
+            List<String> out = new java.util.ArrayList<>();
+            java.util.ArrayDeque<net.minecraft.network.chat.Component> todo = new java.util.ArrayDeque<>(lines);
+            while (!todo.isEmpty()) {
+                var part = todo.pop();
+                if (part.getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents t) {
+                    out.add(t.getKey());
+                    for (Object arg : t.getArgs()) {
+                        if (arg instanceof net.minecraft.network.chat.Component c) todo.add(c);
+                    }
+                }
+                todo.addAll(part.getSiblings());
+            }
+            return out;
+        };
+        List<String> fixedLines = keys.apply(data.apply(entry.id()));
+        assertTrue(fixedLines.contains("item.yggdrasil_origins.skin_scroll.fixed"), fixedLines::toString);
+        assertTrue(fixedLines.contains("item.yggdrasil_origins.skin_scroll.detail.skin"), fixedLines::toString);
+        assertTrue(fixedLines.contains("item.yggdrasil_origins.skin_scroll.detail.pieces"), fixedLines::toString);
+        List<String> randomLines = keys.apply(data.apply("random_set"));
+        assertTrue(randomLines.contains("item.yggdrasil_origins.skin_scroll.random"), randomLines::toString);
+        assertTrue(randomLines.contains("item.yggdrasil_origins.skin_scroll.detail.sets"), randomLines::toString);
+        assertTrue(randomLines.contains("item.yggdrasil_origins.skin_scroll.detail.entry"), randomLines::toString);
+        List<String> unknownLines = keys.apply(data.apply(origin + " 999"));
+        assertTrue(unknownLines.contains("item.yggdrasil_origins.skin_scroll.detail.missing"), unknownLines::toString);
+        var withEmptyChoice = grantData("{pool:['random_set','legendary random_piece'],max_rarity:'common'}").getOrThrow();
+        List<String> poolLines = keys.apply(withEmptyChoice);
+        assertTrue(poolLines.contains("item.yggdrasil_origins.skin_scroll.detail.skipped"), poolLines::toString);
+    }
+
+    @Test
     void skinGrantChecksNamesAndSuggestsTheNextWord() {
         var grant = org.origins_yggdrasil.yggdrasil_origins.visual.SkinGrant.class;
         SkinCatalog.Entry entry = SkinCatalog.all().get(0);

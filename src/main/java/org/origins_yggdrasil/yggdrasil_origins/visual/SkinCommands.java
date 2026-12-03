@@ -1834,7 +1834,7 @@ public final class SkinCommands {
         sendUnlockMessage(player, body, res.completedFullSet() && entry.isLegendary());
     }
 
-    static MutableComponent originName(String originPath) {
+    public static MutableComponent originName(String originPath) {
         String clean = SkinCatalog.originPathOf(originPath);
         return org.origins_yggdrasil.yggdrasil_origins.clazz.ClassRegistry.INSTANCE.resolveOriginId(clean)
             .map(id -> Component.translatable("origin." + id.getNamespace() + "." + id.getPath() + ".name"))

@@ -24,7 +24,7 @@ import java.util.UUID;
  * <pre>yggdrasil_origins:skin_grant="dragonborn legendary"</pre>
  * The long form adds a weighted pool, filters and a fallback:
  * <pre>
- * yggdrasil_origins:skin_grant={pool:[{grant:"random_set",weight:3},"legendary random_piece"],
+ * yggdrasil_origins:skin_grant={pool:[{grant:"random_set",weight:3},{grant:"legendary random_piece"}],
  *     min_rarity:"rare", origins:["elf","dwarf"], exclude:["elf_03"], slots:["head"],
  *     only_missing:true, fallback:"random_piece"}
  * </pre>
@@ -32,6 +32,8 @@ import java.util.UUID;
  * {@code origins}, {@code exclude} - skin or origin ids, {@code slots}, {@code whole_only});
  * {@code only_missing} (on by default) picks only what the player does not own yet, and when
  * nothing is left {@code fallback} is given instead. {@code bound_to} lets one player alone use it.
+ * In SNBT every entry of a list must be of one sort, so a pool written in {@code /give} uses
+ * {@code {grant:"..."}} for every entry; JSON (loot tables) may mix plain strings in.
  */
 public record SkinGrantData(Optional<String> grant, List<Weighted> pool, Filter filter, boolean onlyMissing,
                             Optional<String> fallback, Optional<UUID> boundTo, Optional<String> boundName) {
@@ -177,6 +179,22 @@ public record SkinGrantData(Optional<String> grant, List<Weighted> pool, Filter 
             else if (shared != kind) return SkinGrant.Kind.RANDOM_SET;
         }
         return shared;
+    }
+
+    /**
+     * Whether what the scroll gives is picked at random when it is read: a pool with more than one
+     * choice, or a grant that picks a random skin or piece ({@code random_set}, {@code random_piece},
+     * {@code <skin> random}). A scroll whose random part was fixed when it dropped
+     * ({@code resolve: on_drop}) names one skin and is not random any more. Needs no catalog.
+     */
+    public boolean isRandom() {
+        if (pool.size() > 1) return true;
+        List<String> grants = grant.isPresent() ? List.of(grant.get()) : pool.stream().map(Weighted::grant).toList();
+        for (String one : grants) {
+            SkinGrant.Kind kind = SkinGrant.kind(one);
+            if (kind == SkinGrant.Kind.RANDOM_PIECE || kind == SkinGrant.Kind.RANDOM_SET) return true;
+        }
+        return false;
     }
 
     /** The rarity the scroll is about (its name takes that colour), or null. */

@@ -89,6 +89,7 @@ public class SkinScrollItem extends Item {
         return rarity == null ? name : name.withStyle(rarity.chatColor());
     }
 
+    /** Random or not, then what it gives in detail: see {@link SkinScrollTooltip}. */
     @Override
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
         SkinGrantData data = stack.get(YggItems.SKIN_GRANT);
@@ -96,52 +97,9 @@ public class SkinScrollItem extends Item {
             tooltip.add(Component.translatable("item.yggdrasil_origins.skin_scroll.empty").withStyle(ChatFormatting.GRAY));
             return;
         }
-        tooltip.add(Component.translatable("item.yggdrasil_origins.skin_scroll.use").withStyle(ChatFormatting.GRAY));
-        if (data.grant().isPresent()) {
-            tooltip.add(Component.literal(" ").append(SkinGrant.describe(data.grant().get())).withStyle(ChatFormatting.YELLOW));
-        } else {
-            tooltip.add(Component.translatable("item.yggdrasil_origins.skin_scroll.one_of").withStyle(ChatFormatting.GRAY));
-            int total = data.pool().stream().mapToInt(SkinGrantData.Weighted::weight).sum();
-            for (SkinGrantData.Weighted choice : data.pool()) {
-                MutableComponent line = Component.literal(" • ").append(SkinGrant.describe(choice.grant()));
-                if (data.pool().size() > 1) {
-                    line.append(Component.literal(" (" + Math.round(100.0 * choice.weight() / total) + "%)"));
-                }
-                tooltip.add(line.withStyle(ChatFormatting.YELLOW));
-            }
-        }
-        SkinGrantData.Filter filter = data.filter();
-        if (filter.rarity().isPresent()) {
-            tooltip.add(filterLine("rarity", rarityName(filter.rarity().get())));
-        } else if (filter.minRarity().isPresent() || filter.maxRarity().isPresent()) {
-            Component low = filter.minRarity().map(SkinScrollItem::rarityName)
-                .orElse(rarityName(SkinCatalog.Rarity.COMMON));
-            Component high = filter.maxRarity().map(SkinScrollItem::rarityName)
-                .orElse(rarityName(SkinCatalog.Rarity.LEGENDARY));
-            tooltip.add(filterLine("rarity_range", low, high));
-        }
-        if (!filter.origins().isEmpty()) tooltip.add(filterLine("origins", String.join(", ", filter.origins())));
-        if (!filter.slots().isEmpty()) {
-            tooltip.add(filterLine("slots", String.join(", ", filter.slots().stream().map(s -> s.key()).toList())));
-        }
-        if (!filter.exclude().isEmpty()) tooltip.add(filterLine("exclude", String.join(", ", filter.exclude())));
-        filter.wholeOnly().ifPresent(whole -> tooltip.add(filterLine(whole ? "whole_only" : "pieces_only")));
-        if (!data.onlyMissing()) tooltip.add(filterLine("may_repeat"));
-        data.fallback().ifPresent(fallback -> tooltip.add(Component.translatable(
-            "item.yggdrasil_origins.skin_scroll.fallback", SkinGrant.describe(fallback)).withStyle(ChatFormatting.GRAY)));
-        data.boundName().ifPresent(name -> tooltip.add(Component.translatable(
-            "item.yggdrasil_origins.skin_scroll.bound", name).withStyle(ChatFormatting.DARK_AQUA)));
+        SkinScrollTooltip.append(data, tooltip);
         if (flag.isAdvanced()) {
             tooltip.add(Component.literal(data.summary()).withStyle(ChatFormatting.DARK_GRAY));
         }
-    }
-
-    private static Component rarityName(SkinCatalog.Rarity rarity) {
-        return Component.translatable(rarity.translationKey()).withStyle(rarity.chatColor());
-    }
-
-    private static Component filterLine(String key, Object... args) {
-        return Component.translatable("item.yggdrasil_origins.skin_scroll.filter." + key, args)
-            .withStyle(ChatFormatting.GRAY);
     }
 }
