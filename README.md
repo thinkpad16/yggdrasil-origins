@@ -485,7 +485,7 @@ The function turns the rolled item into a Wardrobe Scroll, or gives the skin dir
 }
 ```
 
-The same fields work on `/give`, in SNBT: `/give @p yggdrasil_origins:skin_scroll[yggdrasil_origins:skin_grant={pool:[{grant:"random_set",weight:3},"legendary random_piece"],min_rarity:"rare",fallback:"random_piece"}]`.
+The same fields work on `/give`, in SNBT: `/give @p yggdrasil_origins:skin_scroll[yggdrasil_origins:skin_grant={pool:[{grant:"random_set",weight:3},{grant:"legendary random_piece"}],min_rarity:"rare",fallback:"random_piece"}]`. In SNBT every entry of a list must be the same type, so a pool written for `/give` uses `{grant:"..."}` for each entry; the bare-string form works only in JSON.
 
 Adding a reward to vanilla tables from Java (Fabric API), here for the Ender Dragon and the Wither. The dragon gives a legendary set to everyone within 128 blocks; the Wither drops a scroll for its killer:
 ```java
