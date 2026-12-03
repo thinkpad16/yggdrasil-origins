@@ -185,11 +185,15 @@ Work since 1.0.0. Minecraft 1.21.1, Fabric.
   lists the pool with each chance, the filters, the fallback and who it is bound to.
 - **The scroll says whether it is random, and what exactly it gives.** The first line reads
   "Random: picked when you read it" or "Not random: always gives exactly this". Under each grant:
-  - one skin: its origin, rarity and pieces, whether it comes only whole, which piece comes next
-    (or which pieces a random one is drawn from) and what the reader already has of it;
-  - a random grant or a collection: how many whole skins or pieces it picks from, the skins by
-    name with origin and rarity (owned ones ticked, Shift shows the whole list) and how many are
-    still new for the reader;
+  - one set: "Set: <name>" with its origin and rarity, then "Piece: ..." - the whole set with
+    every piece, the one piece, the next piece the reader is missing, or the pieces a random one
+    is drawn from - and whether it comes only whole. The scroll's name says it too:
+    "Wardrobe Scroll: Moon Silver — Head" (or "— whole set", "— next piece", "— random piece").
+    A `current <n>` scroll names the reader's own set and says another origin would get its own;
+  - a random grant or a collection: how many whole sets or pieces it picks from, each set by name
+    with origin, rarity and its pieces (Shift shows the whole list), and how many are still new
+    for the reader;
+  - pieces the reader already has are ticked everywhere;
   - a "current" grant: the reader's origin, or that an origin has to be chosen first;
   - a skin that is unknown, filtered out or sold only whole is named in red, and a pool choice
     that can give nothing is marked as skipped (the other choices share its chance).

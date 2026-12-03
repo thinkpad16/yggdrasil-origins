@@ -14,12 +14,14 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
+import org.origins_yggdrasil.yggdrasil_origins.visual.CosmeticSlot;
 import org.origins_yggdrasil.yggdrasil_origins.visual.SkinCatalog;
 import org.origins_yggdrasil.yggdrasil_origins.visual.SkinGrant;
 import org.origins_yggdrasil.yggdrasil_origins.visual.SkinGrantData;
 import org.origins_yggdrasil.yggdrasil_origins.visual.SkinGrantService;
 
 import java.util.List;
+import java.util.Optional;
 
 /**
  * Wardrobe Scroll: carries a skin grant ({@link YggItems#SKIN_GRANT}, see {@link SkinGrantData}) and
@@ -75,12 +77,33 @@ public class SkinScrollItem extends Item {
     }
 
     /**
-     * "Wardrobe Scroll: Skin Piece / Whole Skin / Random Skin / ...", by what the scroll gives, in
-     * the colour of the rarity it is about.
+     * A scroll for one named skin says which set and which piece: "Wardrobe Scroll: Moon Silver —
+     * Head", "... — whole set", "... — next piece", "... — random piece". Any other says what sort
+     * it is: "Wardrobe Scroll: Random Skin / Random Piece / Skin Collection". Either way in the
+     * colour of the rarity it is about.
      */
     @Override
     public Component getName(ItemStack stack) {
         SkinGrantData data = stack.get(YggItems.SKIN_GRANT);
+        if (data != null && data.grant().isPresent()) {
+            // "current" grants name the reader's own set, and only where the reader is known (client)
+            SkinScrollTooltip.Reader reader = SkinScrollTooltip.reader;
+            String origin = reader == null ? null : reader.originForName();
+            Optional<SkinCatalog.Entry> skin = SkinGrant.namedSkin(data.grant().get(), origin);
+            if (skin.isPresent()) {
+                Component set = Component.translatable(skin.get().translationKey());
+                String mode = SkinGrant.modeWord(data.grant().get());
+                CosmeticSlot slot = CosmeticSlot.parse(mode);
+                MutableComponent named = switch (mode) {
+                    case "full", "next", "random" -> Component.translatable(getDescriptionId() + ".named." + mode, set);
+                    default -> slot == null
+                        ? Component.translatable(getDescriptionId() + ".named.full", set)
+                        : Component.translatable(getDescriptionId() + ".named.slot", set,
+                            Component.translatable("gui.yggdrasil_origins.customise.zone." + slot.key()));
+                };
+                return named.withStyle(skin.get().rarity().chatColor());
+            }
+        }
         SkinGrant.Kind kind = data == null ? null : data.kind();
         MutableComponent name = kind == null
             ? super.getName(stack).copy()

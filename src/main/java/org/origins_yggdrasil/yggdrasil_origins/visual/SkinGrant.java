@@ -222,6 +222,55 @@ public final class SkinGrant {
         return byOriginSelector(SkinCatalog.originPathOf(head), t.get(1)).map(SkinCatalog.Entry::rarity).orElse(null);
     }
 
+    /**
+     * The one skin a grant names by itself ({@code elf_03_sylvan_leaf_chain head}, {@code elf 3 next},
+     * {@code dwarf legendary}), for the scroll's name. Empty for random grants, collections,
+     * "current" grants (they depend on the reader) and skins the catalog does not know.
+     */
+    public static Optional<SkinCatalog.Entry> namedSkin(String raw) {
+        return namedSkin(raw, null);
+    }
+
+    /**
+     * {@link #namedSkin(String)}, where a "current" grant ({@code current 2 head}) is read for the
+     * origin {@code currentOrigin} (the reader's, on the client); null or empty: not at all.
+     */
+    public static Optional<SkinCatalog.Entry> namedSkin(String raw, String currentOrigin) {
+        if (raw == null || shapeProblem(raw) != null) return Optional.empty();
+        List<String> t = tokens(raw);
+        String head = t.get(0);
+        switch (head) {
+            case "current":
+                if (currentOrigin == null || currentOrigin.isEmpty() || t.size() < 2 || !isSelector(t.get(1))) {
+                    return Optional.empty();
+                }
+                return byOriginSelector(SkinCatalog.originPathOf(currentOrigin), t.get(1));
+            case "all", "origin", "legendary", "rarity", RANDOM_PIECE, RANDOM_SET:
+                return Optional.empty();
+            default:
+                break;
+        }
+        Optional<SkinCatalog.Entry> direct = SkinCatalog.byId(head);
+        if (direct.isPresent()) return direct;
+        if (t.size() < 2 || !isSelector(t.get(1))) return Optional.empty();
+        return byOriginSelector(SkinCatalog.originPathOf(head), t.get(1));
+    }
+
+    /**
+     * What a single-skin grant gives of its skin: {@code full}, {@code next}, {@code random} or a
+     * slot key ({@code head}). {@code set} reads as {@code full}, {@code piece} as {@code next}.
+     */
+    public static String modeWord(String raw) {
+        List<String> t = tokens(raw);
+        if (t.isEmpty()) return "full";
+        String mode = modeOf(t);
+        return switch (mode) {
+            case "set" -> "full";
+            case "piece" -> "next";
+            default -> mode;
+        };
+    }
+
     /** The mode word of a single-skin grant ({@code <skin> [mode]}, {@code <origin|current> <set> [mode]}). */
     private static String modeOf(List<String> t) {
         if (t.size() == 1) return "full";

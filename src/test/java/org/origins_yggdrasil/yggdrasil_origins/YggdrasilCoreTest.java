@@ -784,7 +784,39 @@ class YggdrasilCoreTest {
         List<String> fixedLines = keys.apply(data.apply(entry.id()));
         assertTrue(fixedLines.contains("item.yggdrasil_origins.skin_scroll.fixed"), fixedLines::toString);
         assertTrue(fixedLines.contains("item.yggdrasil_origins.skin_scroll.detail.skin"), fixedLines::toString);
-        assertTrue(fixedLines.contains("item.yggdrasil_origins.skin_scroll.detail.pieces"), fixedLines::toString);
+        assertTrue(fixedLines.contains("item.yggdrasil_origins.skin_scroll.detail.set"), fixedLines::toString);
+        assertTrue(fixedLines.contains("item.yggdrasil_origins.skin_scroll.detail.part.full"), fixedLines::toString);
+        assertTrue(fixedLines.contains(entry.translationKey()), "the set is named: " + fixedLines);
+        CosmeticSlot firstSlot = entry.slots().iterator().next();
+        List<String> pieceLines = keys.apply(data.apply(entry.id() + " " + firstSlot.key()));
+        assertTrue(pieceLines.contains("item.yggdrasil_origins.skin_scroll.detail.part.slot"), pieceLines::toString);
+        assertTrue(pieceLines.contains("gui.yggdrasil_origins.customise.zone." + firstSlot.key()), pieceLines::toString);
+        List<String> nextLines = keys.apply(data.apply(origin + " " + entry.index() + " next"));
+        assertTrue(nextLines.contains("item.yggdrasil_origins.skin_scroll.detail.part.next_any"), nextLines::toString);
+        List<String> piecesLines = keys.apply(data.apply("random_piece"));
+        assertTrue(piecesLines.contains("item.yggdrasil_origins.skin_scroll.detail.entry"), piecesLines::toString);
+        assertTrue(piecesLines.stream().anyMatch(k -> k.startsWith("gui.yggdrasil_origins.customise.zone.")),
+            "every listed set names its pieces: " + piecesLines);
+
+        // the name of a scroll for one named skin says which set and which piece
+        var grant = org.origins_yggdrasil.yggdrasil_origins.visual.SkinGrant.class;
+        assertNotNull(grant);
+        assertEquals(java.util.Optional.of(entry), org.origins_yggdrasil.yggdrasil_origins.visual.SkinGrant.namedSkin(entry.id()));
+        assertEquals(java.util.Optional.of(entry), org.origins_yggdrasil.yggdrasil_origins.visual.SkinGrant
+            .namedSkin(origin + " " + entry.index() + " head"));
+        for (String notOne : List.of("random_set", "current 1", "origin " + origin, "legendary", origin + " random_piece",
+                origin + " 999")) {
+            assertTrue(org.origins_yggdrasil.yggdrasil_origins.visual.SkinGrant.namedSkin(notOne).isEmpty(), notOne);
+        }
+        assertEquals(java.util.Optional.of(entry), org.origins_yggdrasil.yggdrasil_origins.visual.SkinGrant
+            .namedSkin("current " + entry.index() + " head", origin), "a reader's own set names a current scroll");
+        assertTrue(org.origins_yggdrasil.yggdrasil_origins.visual.SkinGrant.namedSkin("current random_set", origin).isEmpty());
+        assertTrue(org.origins_yggdrasil.yggdrasil_origins.visual.SkinGrant.namedSkin("current 1", "").isEmpty());
+        assertEquals("full", org.origins_yggdrasil.yggdrasil_origins.visual.SkinGrant.modeWord(entry.id()));
+        assertEquals("full", org.origins_yggdrasil.yggdrasil_origins.visual.SkinGrant.modeWord(entry.id() + " set"));
+        assertEquals("next", org.origins_yggdrasil.yggdrasil_origins.visual.SkinGrant.modeWord(origin + " 2 piece"));
+        assertEquals("head", org.origins_yggdrasil.yggdrasil_origins.visual.SkinGrant.modeWord(origin + " legendary head"));
+        assertEquals("random", org.origins_yggdrasil.yggdrasil_origins.visual.SkinGrant.modeWord(entry.id() + " random"));
         List<String> randomLines = keys.apply(data.apply("random_set"));
         assertTrue(randomLines.contains("item.yggdrasil_origins.skin_scroll.random"), randomLines::toString);
         assertTrue(randomLines.contains("item.yggdrasil_origins.skin_scroll.detail.sets"), randomLines::toString);

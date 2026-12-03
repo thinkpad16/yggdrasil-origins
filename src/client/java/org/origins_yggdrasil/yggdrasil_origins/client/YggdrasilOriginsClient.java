@@ -50,6 +50,12 @@ public class YggdrasilOriginsClient implements ClientModInitializer {
                 public boolean showAll() {
                     return net.minecraft.client.gui.screens.Screen.hasShiftDown();
                 }
+
+                @Override
+                public String originForName() {
+                    return net.minecraft.client.Minecraft.getInstance().isSameThread()
+                        ? ClientClasses.currentOriginPath() : null;
+                }
             };
 
         MenuScreens.<org.origins_yggdrasil.yggdrasil_origins.menu.YggMenu, ClassSelectScreen>register(
