@@ -2,9 +2,9 @@
 
 All notable changes to Yggdrasil Origins. Dates are the release date, newest first.
 
-## Unreleased
+## 1.1.0 — 2026-12-04
 
-Work since 1.0.0. Minecraft 1.21.1, Fabric.
+Everything since 1.0.0. Minecraft 1.21.1, Fabric.
 
 ### Content
 
