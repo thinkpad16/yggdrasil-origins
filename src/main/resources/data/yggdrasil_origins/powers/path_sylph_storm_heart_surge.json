@@ -26,7 +26,7 @@
     {
       "id": "yggdrasil_origins:path_sylph_storm_heart_surge_velocity",
       "attribute": "ranged_weapon:velocity",
-      "amount": 0.15,
+      "amount": 0.1,
       "operation": "add_multiplied_base"
     }
   ]

@@ -1384,6 +1384,37 @@ class YggdrasilCoreTest {
     }
 
     @Test
+    void randomScrollsCoverEveryScope() {
+        List<String> scopes = org.origins_yggdrasil.yggdrasil_origins.visual.SkinGrant.randomScopes("yggdrasil_origins:elf");
+        assertEquals(List.of("elf", "", "legendary", "common", "uncommon", "rare", "epic"), scopes);
+        assertEquals("elf random_set", org.origins_yggdrasil.yggdrasil_origins.visual.SkinGrant.randomGrant("elf", false));
+        assertEquals("random_piece", org.origins_yggdrasil.yggdrasil_origins.visual.SkinGrant.randomGrant("", true));
+        assertEquals("legendary random_set", org.origins_yggdrasil.yggdrasil_origins.visual.SkinGrant.randomGrant("legendary", false));
+        assertEquals("rarity epic random_piece", org.origins_yggdrasil.yggdrasil_origins.visual.SkinGrant.randomGrant("epic", true));
+        List<String> tab = org.origins_yggdrasil.yggdrasil_origins.visual.SkinGrant.creativeTabGrants();
+        for (String scope : scopes) {
+            for (boolean piece : new boolean[]{false, true}) {
+                String grant = org.origins_yggdrasil.yggdrasil_origins.visual.SkinGrant.randomGrant(scope, piece);
+                assertNull(org.origins_yggdrasil.yggdrasil_origins.visual.SkinGrant.check(grant), grant);
+                assertTrue(tab.contains(grant), "the creative tab lacks " + grant);
+            }
+        }
+        for (String origin : SkinCatalog.origins()) {
+            assertTrue(tab.contains(origin + " random_piece"), "no random piece scroll for " + origin);
+        }
+        SkinCatalog.Entry pieces = SkinCatalog.all().stream()
+            .filter(e -> e.slotCount() >= 2 && !SkinCatalog.isWholeSetOnly(e.id()))
+            .findFirst().orElseThrow();
+        String piece = org.origins_yggdrasil.yggdrasil_origins.visual.SkinGrant.randomPieceOf(pieces.id());
+        assertEquals(pieces.id() + " random", piece);
+        assertNull(org.origins_yggdrasil.yggdrasil_origins.visual.SkinGrant.check(piece));
+        assertTrue(tab.contains(piece), "the creative tab lacks a random piece of " + pieces.id());
+        SkinCatalog.all().stream().filter(e -> e.slotCount() == 1).findFirst().ifPresent(single ->
+            assertNull(org.origins_yggdrasil.yggdrasil_origins.visual.SkinGrant.randomPieceOf(single.id()),
+                "a one-piece skin has no random piece apart from itself"));
+    }
+
+    @Test
     void wardrobeScrollIsTheOpenSlotsPiece() {
         SkinCatalog.Entry pieces = SkinCatalog.all().stream()
             .filter(e -> e.hasSlot(CosmeticSlot.HEAD) && !SkinCatalog.isWholeSetOnly(e.id()))

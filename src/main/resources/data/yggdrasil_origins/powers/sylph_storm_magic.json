@@ -10,13 +10,13 @@
     {
       "id": "yggdrasil_origins:sylph_storm_magic_damage",
       "attribute": "ranged_weapon:damage",
-      "amount": 0.1,
+      "amount": 0.06,
       "operation": "add_multiplied_total"
     },
     {
       "id": "yggdrasil_origins:sylph_storm_magic_velocity",
       "attribute": "ranged_weapon:velocity",
-      "amount": 0.13,
+      "amount": 0.08,
       "operation": "add_multiplied_total"
     }
   ]

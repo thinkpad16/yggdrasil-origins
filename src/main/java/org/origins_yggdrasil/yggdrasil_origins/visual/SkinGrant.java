@@ -112,19 +112,68 @@ public final class SkinGrant {
     }
 
     /**
-     * What the creative tab of Wardrobe Scrolls holds: the random scrolls, then for every origin a
-     * random skin of it and each of its skins whole.
+     * The grant of a random piece of {@code skinId}, or null where that would just be the skin: a
+     * skin given only whole, or one with a single piece.
+     */
+    public static String randomPieceOf(String skinId) {
+        String id = normalize(skinId);
+        Optional<SkinCatalog.Entry> entry = SkinCatalog.byId(id);
+        if (entry.isEmpty() || entry.get().slotCount() < 2 || SkinCatalog.isWholeSetOnly(id)) return null;
+        return id + " random";
+    }
+
+    /**
+     * What a random scroll can be about, in the order the wardrobe and the creative tab list them:
+     * {@code origin} (when given), any origin ({@code ""}), {@code "legendary"}, then each other
+     * rarity by its key.
+     */
+    public static List<String> randomScopes(String origin) {
+        List<String> out = new ArrayList<>();
+        String own = SkinCatalog.originPathOf(origin);
+        if (!own.isEmpty()) out.add(own);
+        out.add("");
+        out.add("legendary");
+        for (SkinCatalog.Rarity rarity : SkinCatalog.Rarity.values()) {
+            if (!rarity.isLegendary()) out.add(rarity.key());
+        }
+        return out;
+    }
+
+    /**
+     * A random whole skin ({@code piece} false) or a random piece, within {@code scope} as
+     * {@link #randomScopes} names it: an origin, any origin, Legendary or a rarity.
+     */
+    public static String randomGrant(String scope, boolean piece) {
+        String word = piece ? RANDOM_PIECE : RANDOM_SET;
+        String clean = normalize(scope);
+        if (clean.isEmpty()) return word;
+        if ("legendary".equals(clean)) return "legendary " + word;
+        if (rarity(clean) != null) return "rarity " + clean + " " + word;
+        return clean + " " + word;
+    }
+
+    /**
+     * What the creative tab of Wardrobe Scrolls holds: random scrolls for the reader's own origin,
+     * for any origin, for Legendary and for each rarity; then for every origin a random skin and a
+     * random piece of it, and each of its skins whole and, where it comes in pieces, a random
+     * piece of it.
      */
     public static List<String> creativeTabGrants() {
         Set<String> out = new LinkedHashSet<>();
-        out.add("current " + RANDOM_PIECE);
         out.add("current " + RANDOM_SET);
-        out.add(RANDOM_PIECE);
-        out.add(RANDOM_SET);
-        out.add("legendary " + RANDOM_SET);
+        out.add("current " + RANDOM_PIECE);
+        for (String scope : randomScopes("")) {
+            out.add(randomGrant(scope, false));
+            out.add(randomGrant(scope, true));
+        }
         for (String origin : SkinCatalog.origins()) {
-            out.add(normalize(origin + " " + RANDOM_SET));
-            for (SkinCatalog.Entry entry : SkinCatalog.forOrigin(origin)) out.add(normalize(entry.id()));
+            out.add(randomGrant(origin, false));
+            out.add(randomGrant(origin, true));
+            for (SkinCatalog.Entry entry : SkinCatalog.forOrigin(origin)) {
+                out.add(normalize(entry.id()));
+                String piece = randomPieceOf(entry.id());
+                if (piece != null) out.add(piece);
+            }
         }
         return List.copyOf(out);
     }

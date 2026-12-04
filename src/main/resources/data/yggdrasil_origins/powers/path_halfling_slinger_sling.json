@@ -4,13 +4,13 @@
     {
       "id": "yggdrasil_origins:path_halfling_slinger_sling_damage",
       "attribute": "ranged_weapon:damage",
-      "amount": 0.1,
+      "amount": 0.06,
       "operation": "add_multiplied_total"
     },
     {
       "id": "yggdrasil_origins:path_halfling_slinger_sling_chance",
       "attribute": "critical_strike:chance",
-      "amount": 0.05,
+      "amount": 0.03,
       "operation": "add_multiplied_base"
     }
   ]

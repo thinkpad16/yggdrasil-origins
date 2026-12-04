@@ -359,7 +359,7 @@ public final class ClassManager {
                 ServerPlayer player = context.player();
                 if (tooOften(player, "take_scroll", 120L)) return;
                 org.origins_yggdrasil.yggdrasil_origins.visual.SkinCommands.takeFromWardrobe(
-                    player, payload.skin(), payload.slot());
+                    player, payload.grant());
             }));
 
         ServerPlayNetworking.registerGlobalReceiver(YggPackets.Back.TYPE, (payload, context) ->

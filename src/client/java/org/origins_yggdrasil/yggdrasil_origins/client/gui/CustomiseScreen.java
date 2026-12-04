@@ -311,6 +311,14 @@ public final class CustomiseScreen extends YggContainerScreen {
     private SkinCardItem hoveredSkinCard;
     /** The card whose take-a-scroll button is under the mouse. */
     private SkinCardItem hoveredScrollCard;
+    /** Admins only: the menu of random scrolls is open over the grid. */
+    private boolean scrollMenuOpen;
+    /** The menu's buttons; the payload is the grant. */
+    private final List<HitRect> scrollMenuHits = new ArrayList<>();
+    /** Where the menu was last drawn (x0, y0, x1, y1), for clicks and tooltips. */
+    private final int[] scrollMenuBox = new int[4];
+    /** The grant of the menu button under the mouse. */
+    private String hoveredMenuGrant;
     private Category hoveredQuickCat;
     private Category hoveredRailCat;
     private String hoveredStepLabel;
@@ -1585,8 +1593,13 @@ public final class CustomiseScreen extends YggContainerScreen {
         if (closeBtn != null) closeBtn.fade(in);
 
         super.render(graphics, mouseX, mouseY, partialTick);
+        renderScrollMenu(graphics, mouseX, mouseY);
 
-        if (hoveredLockedDismiss) {
+        if (scrollMenuOpen && inScrollMenu(mouseX, mouseY)) {
+            if (hoveredMenuGrant != null) {
+                graphics.renderTooltip(font, YggItems.skinScroll(hoveredMenuGrant), mouseX, mouseY);
+            }
+        } else if (hoveredLockedDismiss) {
             graphics.renderTooltip(font,
                 Component.translatable("gui.yggdrasil_origins.customise.clear_locked_tip"), mouseX, mouseY);
         } else if (hoveredRailClear) {
@@ -2364,6 +2377,14 @@ public final class CustomiseScreen extends YggContainerScreen {
             // Row 2: Dota-style filter checkboxes + live match count pill when filtered
             int y = bodyTop + 26;
             int rightEdge = gridX + gridW - 8;
+            if (canTakeScrolls()) {
+                // admins only: the menu of random scrolls, at the end of the filter row
+                String menuLbl = Component.translatable("gui.yggdrasil_origins.customise.scroll_menu").getString();
+                int menuW = font.width(menuLbl) + 12;
+                drawInlineAction(graphics, rightEdge - menuW, y, menuW, 15, menuLbl, 15,
+                    scrollMenuOpen ? RGB_TEXT : 0xB48CFF, in, mouseX, mouseY);
+                rightEdge -= menuW + 4;
+            }
             int total = totalCountFor(activeCategory);
             int shownCount = filteredCardsFor(activeCategory).size();
             boolean showCountPill = hasActiveFilters();
@@ -3004,21 +3025,114 @@ public final class CustomiseScreen extends YggContainerScreen {
         return ClientClasses.isAdmin() && ClientPlayNetworking.canSend(YggPackets.TakeScroll.TYPE);
     }
 
-    /** Admins only: asks the server for this card's scroll, of the whole skin or of this slot's piece. */
-    private void takeScroll(String skinId) {
-        if (!canTakeScrolls() || skinId == null || skinId.isEmpty() || BARE_ID.equals(skinId)) return;
-        String slot = activeCategory == Category.FULL_SETS || activeCategory.slot == null
-            ? "" : activeCategory.slot.key();
-        ClientPlayNetworking.send(new YggPackets.TakeScroll(skinId, slot));
+    /** A random piece of {@code skinId} where it comes in pieces, otherwise the card's own scroll. */
+    private String randomScrollGrantFor(String skinId) {
+        String piece = SkinGrant.randomPieceOf(skinId);
+        return piece != null ? piece : scrollGrantFor(skinId);
+    }
+
+    /** Admins only: asks the server for a scroll that gives {@code grant}; the server checks both. */
+    private void takeGrant(String grant) {
+        if (!canTakeScrolls() || grant == null || grant.isBlank()) return;
+        ClientPlayNetworking.send(new YggPackets.TakeScroll(grant));
         UiSounds.confirm();
+    }
+
+    private boolean inScrollMenu(double mouseX, double mouseY) {
+        return mouseX >= scrollMenuBox[0] && mouseX <= scrollMenuBox[2]
+            && mouseY >= scrollMenuBox[1] && mouseY <= scrollMenuBox[3];
+    }
+
+    /** "Elf", "Any origin", "Legendary", "Epic": what a row of random scrolls is about. */
+    private Component scopeName(String scope) {
+        if (scope.isEmpty()) return Component.translatable("gui.yggdrasil_origins.customise.scroll_menu.any_origin");
+        if (scope.equals(SkinCatalog.originPathOf(originPath))) return originName();
+        for (SkinCatalog.Rarity rarity : SkinCatalog.Rarity.values()) {
+            if (rarity.key().equals(scope)) return Component.translatable(rarity.translationKey());
+        }
+        return Component.translatable("origin.yggdrasil_origins." + scope + ".name");
+    }
+
+    private int scopeRgb(String scope) {
+        for (SkinCatalog.Rarity rarity : SkinCatalog.Rarity.values()) {
+            if (rarity.key().equals(scope)) return rarity.rgb();
+        }
+        return scope.isEmpty() ? RGB_TEXT : RGB_ACCENT;
+    }
+
+    /**
+     * Admins only: the menu of random scrolls under its button. A row per scope (this origin, any
+     * origin, Legendary, each rarity) with a random whole skin and a random piece to take.
+     */
+    private void renderScrollMenu(GuiGraphics graphics, int mouseX, int mouseY) {
+        scrollMenuHits.clear();
+        hoveredMenuGrant = null;
+        if (!scrollMenuOpen) return;
+        if (!activeCategory.isSkinGrid() || !canTakeScrolls()) {
+            scrollMenuOpen = false;
+            return;
+        }
+        List<String> scopes = SkinGrant.randomScopes(originPath);
+        Component title = Component.translatable("gui.yggdrasil_origins.customise.scroll_menu.title");
+        Component skinLbl = Component.translatable("gui.yggdrasil_origins.customise.scroll_menu.skin");
+        Component pieceLbl = Component.translatable("gui.yggdrasil_origins.customise.scroll_menu.piece");
+        int btnW = Math.max(font.width(skinLbl), font.width(pieceLbl)) + 12;
+        int labelW = 0;
+        for (String scope : scopes) labelW = Math.max(labelW, font.width(scopeName(scope)));
+        int pad = 6;
+        int rowH = 16;
+        int w = Math.max(font.width(title), labelW + 8 + btnW * 2 + 4) + pad * 2;
+        int h = pad + 13 + scopes.size() * rowH + pad - 2;
+        int x1 = gridX + gridW - 8;
+        int x0 = x1 - w;
+        int y0 = bodyTop + 43;
+        int y1 = y0 + h;
+        scrollMenuBox[0] = x0;
+        scrollMenuBox[1] = y0;
+        scrollMenuBox[2] = x1;
+        scrollMenuBox[3] = y1;
+
+        graphics.pose().pushPose();
+        graphics.pose().translate(0.0F, 0.0F, 300.0F);
+        rounded(graphics, x0, y0, x1, y1, withAlpha(0x110E1C, 0.97f));
+        frame(graphics, x0, y0, x1, y1, withAlpha(0xB48CFF, 0.85f));
+        graphics.drawString(font, title, x0 + pad, y0 + pad, withAlpha(0xB48CFF, 1.0f), false);
+        int y = y0 + pad + 13;
+        for (int r = 0; r < scopes.size(); r++) {
+            String scope = scopes.get(r);
+            graphics.drawString(font, scopeName(scope), x0 + pad, y + 3, withAlpha(scopeRgb(scope), 1.0f), false);
+            int bx = x1 - pad - btnW * 2 - 4;
+            for (int c = 0; c < 2; c++) {
+                String grant = SkinGrant.randomGrant(scope, c == 1);
+                HitRect hit = new HitRect(bx, y, btnW, rowH - 2, r * 2 + c, grant);
+                scrollMenuHits.add(hit);
+                boolean over = hit.contains(mouseX, mouseY);
+                if (over) hoveredMenuGrant = grant;
+                rounded(graphics, bx, y, bx + btnW, y + rowH - 2, withAlpha(over ? 0x3C2C66 : 0x241B40, 0.95f));
+                frame(graphics, bx, y, bx + btnW, y + rowH - 2, withAlpha(0xB48CFF, over ? 1.0f : 0.45f));
+                Component lbl = c == 0 ? skinLbl : pieceLbl;
+                graphics.drawString(font, lbl, bx + (btnW - font.width(lbl)) / 2, y + 3,
+                    withAlpha(over ? RGB_TEXT : 0xD9C8FF, 1.0f), false);
+                bx += btnW + 4;
+            }
+            y += rowH;
+        }
+        graphics.pose().popPose();
     }
 
     private void renderTakeScrollTooltip(GuiGraphics graphics, SkinCardItem item, int mouseX, int mouseY) {
         List<Component> lines = new ArrayList<>();
         lines.add(Component.translatable("gui.yggdrasil_origins.customise.take_scroll")
             .withStyle(ChatFormatting.LIGHT_PURPLE, ChatFormatting.BOLD));
-        lines.add(YggItems.skinScroll(scrollGrantFor(item.id())).getHoverName().copy()
+        lines.add(Component.translatable("gui.yggdrasil_origins.customise.take_scroll_left",
+                YggItems.skinScroll(scrollGrantFor(item.id())).getHoverName())
             .withStyle(ChatFormatting.WHITE));
+        String randomPiece = SkinGrant.randomPieceOf(item.id());
+        if (randomPiece != null) {
+            lines.add(Component.translatable("gui.yggdrasil_origins.customise.take_scroll_right",
+                    YggItems.skinScroll(randomPiece).getHoverName())
+                .withStyle(ChatFormatting.WHITE));
+        }
         lines.add(Component.translatable("gui.yggdrasil_origins.customise.take_scroll_tip")
             .withStyle(ChatFormatting.GRAY));
         List<FormattedCharSequence> wrapped = new ArrayList<>();
@@ -3155,6 +3269,32 @@ public final class CustomiseScreen extends YggContainerScreen {
             skinSearch.setFocused(false);
             if (getFocused() == skinSearch) setFocused(null);
         }
+        if (scrollMenuOpen) {
+            if (inScrollMenu(mouseX, mouseY)) {
+                if (button == 0) {
+                    for (HitRect hit : scrollMenuHits) {
+                        if (hit.contains(mouseX, mouseY)) {
+                            takeGrant(hit.payload());
+                            break;
+                        }
+                    }
+                }
+                return true;
+            }
+            // a click anywhere else (its own button included) only closes the menu
+            scrollMenuOpen = false;
+            return true;
+        }
+        if (button == 1 && activeCategory.isSkinGrid()
+                && mouseX >= contentLeft && mouseX <= contentRight
+                && mouseY >= contentTop && mouseY <= contentBottom) {
+            for (HitRect hit : scrollHits) {
+                if (hit.contains(mouseX, mouseY)) {
+                    takeGrant(randomScrollGrantFor(hit.payload()));
+                    return true;
+                }
+            }
+        }
         if (button == 1) {
             if (inStage(mouseX, mouseY)) {
                 resetCamera();
@@ -3283,7 +3423,7 @@ public final class CustomiseScreen extends YggContainerScreen {
                     && mouseY >= contentTop && mouseY <= contentBottom) {
                 for (HitRect hit : scrollHits) {
                     if (hit.contains(mouseX, mouseY)) {
-                        takeScroll(hit.payload());
+                        takeGrant(scrollGrantFor(hit.payload()));
                         return true;
                     }
                 }
@@ -3355,6 +3495,9 @@ public final class CustomiseScreen extends YggContainerScreen {
             relayout = true;
         } else if (id == 14) {
             unequipWholeSet();
+        } else if (id == 15) {
+            scrollMenuOpen = !scrollMenuOpen;
+            UiSounds.tab();
         } else if (id >= 40 && id < 50) {
             int idx = id - 40;
             if (idx >= 0 && idx < looks.size()) applyLook(looks.get(idx));
@@ -3443,6 +3586,10 @@ public final class CustomiseScreen extends YggContainerScreen {
 
     @Override
     public boolean keyPressed(int key, int scan, int modifiers) {
+        if (scrollMenuOpen && key == GLFW.GLFW_KEY_ESCAPE) {
+            scrollMenuOpen = false;
+            return true;
+        }
         if (key == GLFW.GLFW_KEY_F && hasControlDown() && activeCategory.isSkinGrid() && skinSearch != null) {
             setFocused(skinSearch);
             skinSearch.setFocused(true);

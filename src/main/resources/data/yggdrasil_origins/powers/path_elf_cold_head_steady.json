@@ -24,13 +24,13 @@
     {
       "id": "yggdrasil_origins:path_elf_cold_head_steady_damage",
       "attribute": "ranged_weapon:damage",
-      "amount": 0.2,
+      "amount": 0.13,
       "operation": "add_multiplied_total"
     },
     {
       "id": "yggdrasil_origins:path_elf_cold_head_steady_haste",
       "attribute": "ranged_weapon:haste",
-      "amount": 0.1,
+      "amount": 0.06,
       "operation": "add_multiplied_base"
     }
   ]

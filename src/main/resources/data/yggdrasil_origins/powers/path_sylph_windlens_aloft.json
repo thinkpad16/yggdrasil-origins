@@ -22,7 +22,7 @@
     {
       "id": "yggdrasil_origins:path_sylph_windlens_aloft_velocity",
       "attribute": "ranged_weapon:velocity",
-      "amount": 0.14,
+      "amount": 0.09,
       "operation": "add_multiplied_total"
     }
   ]

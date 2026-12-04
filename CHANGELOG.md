@@ -2,6 +2,32 @@
 
 All notable changes to Yggdrasil Origins. Dates are the release date, newest first.
 
+## 1.3.0 — 2026-12-04
+
+### Balance
+
+- **Archers hit softer.** Every archery bonus is divided by 1.5, rounded down; archery
+  penalties stay as they were.
+  - Elf: Marksman ranged damage +12% (was +19%), ranged haste +6% (was +10%); Finesse archer
+    melee damage +9% (was +14%, rogue weapon damage stays +14%).
+  - Cold Head (elf): Steady Aim ranged damage +13% (was +20%), ranged haste +6% (was +10%).
+  - Woodwise (elf): Forest Step ranged damage +6% (was +9%).
+  - Halfling: Sling ranged damage +7% (was +11%). Slinger: True Sling ranged damage +6% (was
+    +10%), critical chance +3% (was +5%).
+  - Sylph: Storm Magic ranged damage +6% (was +10%), arrow velocity +8% (was +13%). Windlens:
+    Aloft arrow velocity +9% (was +14%). Storm Heart: Storm Surge arrow velocity +10% (was +15%).
+  - Momentum (vortan): Tempo bow haste +5% (was +8%).
+
+### Wardrobe
+
+- **Random scrolls for admins.** A **Scrolls** button beside the filters opens a menu with a
+  random whole skin or a random piece of your origin, of any origin, of Legendary and of each
+  rarity. Hover a button to see what that scroll gives.
+- **Right-click** a card's scroll button for a random piece of that skin; a left click still
+  gives the whole skin, or the slot's piece.
+- The **Wardrobe Scrolls** creative tab adds random skins and random pieces for each origin,
+  Legendary and each rarity, and a random-piece scroll after every skin that comes in pieces.
+
 ## 1.2.0 — 2026-12-04
 
 ### Wardrobe

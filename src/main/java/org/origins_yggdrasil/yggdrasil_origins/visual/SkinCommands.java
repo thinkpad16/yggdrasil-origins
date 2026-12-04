@@ -942,16 +942,17 @@ public final class SkinCommands {
     }
 
     /**
-     * An admin takes one Wardrobe Scroll in the wardrobe: for a whole skin, or for its piece in
-     * {@code slotKey} (see {@link SkinGrant#forWardrobe}). Anyone below the admin permission level,
-     * or a skin the catalog does not have, gets nothing.
+     * An admin takes one Wardrobe Scroll in the wardrobe: a skin, a piece of it, or a random one
+     * (see {@link SkinGrant#forWardrobe}, {@link SkinGrant#randomGrant}). Anyone below the admin
+     * permission level, or a grant that would give nothing, gets nothing.
      */
-    public static void takeFromWardrobe(ServerPlayer player, String skinId, String slotKey) {
+    public static void takeFromWardrobe(ServerPlayer player, String rawGrant) {
         if (!player.hasPermissions(org.origins_yggdrasil.yggdrasil_origins.YggdrasilOrigins.config().adminPermissionLevel)) {
             return;
         }
-        if (SkinCatalog.byId(skinId).isEmpty()) return;
-        SkinGrantData data = SkinGrantData.of(SkinGrant.forWardrobe(skinId, CosmeticSlot.parse(slotKey)));
+        String grant = SkinGrant.normalize(rawGrant);
+        if (grant.isEmpty() || SkinGrant.check(grant) != null) return;
+        SkinGrantData data = SkinGrantData.of(grant);
         handOver(player, data, 1);
         SkinStorage.logEvent("SCROLL_TAKE", player.getGameProfile().getName() + " took a scroll "
             + data.summary() + " in the wardrobe", false);

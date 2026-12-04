@@ -180,15 +180,14 @@ public final class YggPackets {
     }
 
     /**
-     * Client -> server: an admin takes a skin's Wardrobe Scroll in the wardrobe, for the whole skin
-     * ({@code slot} empty) or for its piece in {@code slot}. The server checks the rights itself.
+     * Client -> server: an admin takes a Wardrobe Scroll in the wardrobe; {@code grant} is what it
+     * gives, written as for {@code /ygg skin give}. The server checks the rights and the grant.
      */
-    public record TakeScroll(String skin, String slot) implements CustomPacketPayload {
+    public record TakeScroll(String grant) implements CustomPacketPayload {
 
         public static final Type<TakeScroll> TYPE = new Type<>(id("take_scroll"));
         public static final StreamCodec<FriendlyByteBuf, TakeScroll> CODEC = StreamCodec.composite(
-            ByteBufCodecs.stringUtf8(MAX_ID_CHARS), TakeScroll::skin,
-            ByteBufCodecs.stringUtf8(32), TakeScroll::slot,
+            ByteBufCodecs.stringUtf8(MAX_ID_CHARS), TakeScroll::grant,
             TakeScroll::new);
 
         @Override

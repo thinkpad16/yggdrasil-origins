@@ -10,7 +10,7 @@
     {
       "id": "yggdrasil_origins:elf_finesse_archer_melee_damage",
       "attribute": "attributes_ld:archer_melee_damage",
-      "amount": 0.14,
+      "amount": 0.09,
       "operation": "add_multiplied_base"
     }
   ]
