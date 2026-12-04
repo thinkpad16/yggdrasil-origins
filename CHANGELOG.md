@@ -2,6 +2,21 @@
 
 All notable changes to Yggdrasil Origins. Dates are the release date, newest first.
 
+## 1.4.0 — 2026-12-04
+
+### Balance
+
+- **No more extra rolls.** Every origin rolls once between recharges now; the +1 roll is gone
+  from Halfling (Nimble), Sylph (Elusive), Vortan (Flow) and Cantharis (Tempo).
+  - Vortan's Ironshirt path loses its -1 roll with it, so an Ironshirt Vortan keeps the one
+    roll he had; the path still costs 6% movement speed. Amberborn's Wall path still has no
+    rolls at all.
+- **Roll distance bonuses are a third of what they were**, rounded down; roll distance
+  penalties and roll cooldowns stay as they were.
+  - Sylph (Elusive) +7% (was +21%), Vortan (Flow) +7% (was +21%), Halfling (Nimble) +6%
+    (was +19%), Angel (Grace) +5% (was +15%), Undine's Current path +4% (was +14%), Elf's
+    Woodwise path +4% (was +12%), Elf (Agile Roll) +3% (was +11%).
+
 ## 1.3.1 — 2026-12-04
 
 ### Fixes

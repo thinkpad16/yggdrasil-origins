@@ -10,7 +10,7 @@
     {
       "id": "yggdrasil_origins:path_undine_current_flow_distance",
       "attribute": "combat_roll:distance",
-      "amount": 0.14,
+      "amount": 0.04,
       "operation": "add_multiplied_base"
     }
   ]

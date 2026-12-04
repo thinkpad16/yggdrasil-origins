@@ -4,7 +4,7 @@
     {
       "id": "yggdrasil_origins:elf_agile_roll_distance",
       "attribute": "combat_roll:distance",
-      "amount": 0.11,
+      "amount": 0.03,
       "operation": "add_multiplied_base"
     },
     {
