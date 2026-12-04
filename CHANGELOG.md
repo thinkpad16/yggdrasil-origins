@@ -279,6 +279,13 @@ Work since 1.0.0. Minecraft 1.21.1, Fabric.
 
 ### Fixes
 
+- **Vortan and Cantharis may wear rogue armour again.** Their "no heavy armour" power forbade
+  everything in `rpg_series:armor_type/melee`, but RPG Series tags the light rogue and assassin
+  sets "melee" too, so those came off at once. Light melee armour now has its own tag,
+  `yggdrasil_origins:light_melee_armor` (Rogues & Warriors' rogue, assassin and netherite assassin
+  sets, Armory's Deathmantle and Slayer), and is always allowed; the warrior, berserker, paladin,
+  crusader and other plate sets, and vanilla iron, diamond and netherite, stay forbidden. Packs can
+  add their own light sets to the tag.
 - **A damaged max health no longer stops the server.** When a mod changed a player's attribute
   modifiers from a thread other than the server's, Minecraft's modifier map could keep an empty
   entry, and the end-of-tick health check (`clampHealth`) crashed the server on it with a

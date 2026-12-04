@@ -1168,4 +1168,59 @@ class YggdrasilCoreTest {
             org.origins_yggdrasil.yggdrasil_origins.visual.SkinRecolour.luma(0xD4, 0xA0, 0x17));
         assertEquals(tint, gold);
     }
+
+    /**
+     * Origins that may not wear plate may still wear rogue armour: RPG Series tags the rogue and
+     * assassin sets "melee" along with the warrior's, so the "melee" tag alone does not make a set
+     * heavy. Vanilla pieces stand in for the RPG ones: leather for an assassin's coat, chainmail for
+     * a warrior's, a netherite helmet for a well-armoured rogue hood.
+     */
+    @Test
+    void noPlateOriginsMayWearRogueArmourButNotHeavySets() throws Exception {
+        String lightTag = Files.readString(
+            Path.of("src/main/resources/data/yggdrasil_origins/tags/item/light_melee_armor.json"));
+        assertTrue(lightTag.contains("\"#rogues:armor_type/rogue_armor\""), "rogue and assassin sets are light");
+        assertTrue(lightTag.contains("armory_rpgs:deathmantle_armor_chest")
+            && lightTag.contains("armory_rpgs:slayer_armor_chest"), "Armory's evasion sets are light");
+
+        var items = (net.minecraft.core.MappedRegistry<net.minecraft.world.item.Item>)
+            net.minecraft.core.registries.BuiltInRegistries.ITEM;
+        var melee = net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.ITEM,
+            ResourceLocation.parse("rpg_series:armor_type/melee"));
+        var light = net.minecraft.tags.TagKey.create(net.minecraft.core.registries.Registries.ITEM,
+            ResourceLocation.parse("yggdrasil_origins:light_melee_armor"));
+        var leather = net.minecraft.world.item.Items.LEATHER_CHESTPLATE;
+        var chainmail = net.minecraft.world.item.Items.CHAINMAIL_CHESTPLATE;
+        var netheriteHelmet = net.minecraft.world.item.Items.NETHERITE_HELMET;
+        items.bindTags(java.util.Map.of(
+            melee, List.of(items.wrapAsHolder(leather), items.wrapAsHolder(chainmail),
+                items.wrapAsHolder(netheriteHelmet)),
+            light, List.of(items.wrapAsHolder(leather), items.wrapAsHolder(netheriteHelmet))));
+        try {
+            for (String power : List.of("vortan_no_plate", "cantharis_no_plate")) {
+                JsonObject json = JsonParser.parseString(Files.readString(
+                    Path.of("src/main/resources/data/yggdrasil_origins/powers/" + power + ".json"))).getAsJsonObject();
+                var chest = org.origins_yggdrasil.yggdrasil_origins.power.Conditions.item(json.get("chest"));
+                var head = org.origins_yggdrasil.yggdrasil_origins.power.Conditions.item(json.get("head"));
+                assertNotNull(chest, power);
+                assertNotNull(head, power);
+                assertFalse(chest.test(new net.minecraft.world.item.ItemStack(leather)),
+                    power + ": an assassin's coat is light armour");
+                assertTrue(chest.test(new net.minecraft.world.item.ItemStack(chainmail)),
+                    power + ": a warrior's set is still forbidden");
+                assertTrue(chest.test(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.IRON_CHESTPLATE)),
+                    power + ": iron plate is forbidden");
+                assertTrue(chest.test(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DIAMOND_CHESTPLATE)),
+                    power + ": diamond plate is forbidden");
+                assertFalse(chest.test(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.GOLDEN_CHESTPLATE)),
+                    power + ": light vanilla armour is fine");
+                assertFalse(head.test(new net.minecraft.world.item.ItemStack(netheriteHelmet)),
+                    power + ": rogue armour stays light whatever its armour value");
+                assertTrue(head.test(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DIAMOND_HELMET)),
+                    power + ": a diamond helmet is forbidden");
+            }
+        } finally {
+            items.resetTags();
+        }
+    }
 }
