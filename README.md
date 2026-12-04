@@ -92,9 +92,10 @@ All mixins target **vanilla Minecraft classes only**, never third-party mods. Co
 |---|---|---|
 | **`I`** | Open **My Origin** hub & **Origins Encyclopedia**; press again to close (leaves vanilla's `L` Advancements and Origins' `O` alone) | `/yggclass` |
 | **`J`** | Open the **Wardrobe** directly; press again to close | `/yggcustomise` |
-| **`R`** | Use an **active ability** from a datapack (`apoli:active_self`). The Dragonborn breath fires on a melee hit instead | — |
+| **`\`** | Use an **active ability** from a datapack (`apoli:active_self`). The Dragonborn breath fires on a melee hit instead | — |
 | *Unbound* (rebindable in Controls) | Toggle 3D origin visual parts on this client | `/yggvisuals [on\|off]` |
 | *None* | Which race parts this client draws over armour | `/yggarmorparts [all\|allowed\|none]` |
+| Button by the player picture in the inventory | Hide armour on this client: on everyone, on you only, or nobody | `/ygghidearmor [all\|self\|off]` |
 | *None* | Toggle client ambient origin/skin particles | `/yggparticles [on\|off]` |
 | *None* | Toggle `[When: ...]` ability condition badges in Picker & My Origin | `/yggbadges [on\|off]` |
 | *None* | Toggle overhead origin crest icons before player nicknames | `/yggnameplates [on\|off]` |
@@ -237,6 +238,7 @@ Created automatically on first launch with inline documentation. Every server-au
 | `enable_particles` | `true` | Personal client switch for ambient particles (`/yggparticles`). |
 | `show_condition_badges` | `true` | Show `[When: ...]` condition badges on conditional power cards in the Picker & My Origin screen. |
 | `parts_over_armor` | `"allowed"` | Personal client setting (`/yggarmorparts`): `all` draws every race part over armour, `allowed` only the parts that stick out (horns, ears, tails, wings, fins, halos), `none` hides each part under the armour covering it. |
+| `hide_armor` | `"off"` | Personal client setting (the small button in the bottom-right corner of the player picture in the inventory and the creative inventory tab, or `/ygghidearmor`): `all` hides armour on every player, you included; `self` only on you; `off` shows it. Only this client draws differently. Only armour pieces go, including 3D armour of the RPG series, GeckoLib, AzureLib and Fabric armour renderers and Create's backtank: origin parts and skins, elytras, heads and pumpkins stay. |
 | `hide_arm_parts_on_bent_model` | `true` | With Smooth Player Animations: hide race parts on the arms while its bent model is drawn (its forearm bends where no part can follow). |
 
 ### Items, Onboarding & Compatibility
@@ -662,7 +664,7 @@ Also available: `registerLivingCondition`, `registerItemCondition`, `registerBlo
 | Attributes | `apoli:attribute`, `apoli:conditioned_attribute`, `apoli:multiple` |
 | Passives & Fluid Physics | `apoli:night_vision` (`strength`), `apoli:invisibility`, `apoli:effect_immunity`, `apoli:fire_immunity`, `apoli:walk_on_fluid`, `apoli:lava_born` (`swim`, `sight`, `lava_immune`, `speed`), `apoli:ignore_water`, `apoli:entity_glow`, `apoli:disable_regen`, `yggdrasil_origins:nature` (`notice`) |
 | Periodic & State | `apoli:action_over_time`, `apoli:burn`, `apoli:damage_over_time`, `apoli:cooldown`, `apoli:resource` |
-| Active (ability key, `R`) | `apoli:active_self` (`entity_action`, `cooldown`, `condition`, `hud_render`): the key only asks, the server checks the condition and cooldown and runs the action. |
+| Active (ability key, `\`) | `apoli:active_self` (`entity_action`, `cooldown`, `condition`, `hud_render`): the key only asks, the server checks the condition and cooldown and runs the action. |
 | Combat & Damage | `apoli:action_when_hit`, `apoli:attacker_action_when_hit`, `apoli:target_action_on_hit`, `apoli:self_action_on_hit` (`entity_action` on the attacker, `damage_condition`, `target_condition`, `cooldown`, `hud_render`), `apoli:prevent_death`, `apoli:invulnerability`, `apoli:modify_damage_taken`, `apoli:modify_damage_dealt`, `apoli:modify_projectile_damage` |
 | Items, Food & World | `apoli:restrict_armor`, `apoli:prevent_item_use`, `apoli:modify_food`, `apoli:modify_status_effect_duration`, `apoli:modify_status_effect_amplifier`, `apoli:modify_exhaustion`, `apoli:modify_harvest`, `apoli:action_on_block_break` |
 

@@ -79,6 +79,9 @@ public class YggdrasilOriginsConfig {
         "show_nameplate_icons: personal client switch (/yggnameplates) for overhead origin icons before nicknames.",
         "enable_particles: personal client ambient particles (/yggparticles).",
         "show_condition_badges: display [When: ...] condition badges on conditional powers in the Picker & My Origin.",
+        "hide_armor: personal client switch (the button by the player in the inventory): \"off\" (armor shown),",
+        "  \"all\" (hidden on every player, you included) or \"self\" (hidden on you only). Only armor is hidden:",
+        "  origin parts and skins always show. Other players are not affected.",
         "",
         "=== ITEMS, ONBOARDING & COMPATIBILITY ===",
         "remove_vanilla_origins: silence default Origins mod origins if Origins is installed (requires restart).",
@@ -150,6 +153,12 @@ public class YggdrasilOriginsConfig {
      */
     public String partsOverArmor = "allowed";
     /**
+     * Whose armour this client leaves out (the button by the player in the inventory):
+     * {@code "off"}, {@code "all"} (every player, this one included) or {@code "self"} (this
+     * player only). Only armour: origin parts and skins always show. Never sent to the server.
+     */
+    public String hideArmor = "off";
+    /**
      * With Smooth Player Animations: hide race parts on the arms while its bent player model is
      * drawn, because its forearm bends where no part can follow it. Off: they are drawn on the
      * upper arm as usual.
@@ -205,6 +214,7 @@ public class YggdrasilOriginsConfig {
         config.freeOriginChange = normalizeScope(config.freeOriginChange);
         config.graceSeconds = Math.max(0, Math.min(600, config.graceSeconds));
         config.adminPermissionLevel = Math.max(0, Math.min(4, config.adminPermissionLevel));
+        config.hideArmor = org.origins_yggdrasil.yggdrasil_origins.visual.HiddenArmor.parse(config.hideArmor).key();
         config.readme = README;
         config.save();
 

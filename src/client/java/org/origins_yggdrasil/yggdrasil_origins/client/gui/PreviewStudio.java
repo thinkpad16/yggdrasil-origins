@@ -56,6 +56,29 @@ public final class PreviewStudio {
     private PreviewStudio() { }
 
     /**
+     * The stand-in drawn in the wardrobe and the pickers: the local player's skin and layers,
+     * no cape, and always the armour it is asked to preview, whatever armour the player hides.
+     */
+    public static final class Mannequin extends RemotePlayer {
+
+        Mannequin(net.minecraft.client.multiplayer.ClientLevel level, com.mojang.authlib.GameProfile profile) {
+            super(level, profile);
+        }
+
+        @Override
+        public boolean isSpectator() {
+            return false;
+        }
+
+        @Override
+        public boolean isModelPartShown(PlayerModelPart part) {
+            if (part == PlayerModelPart.CAPE) return false;
+            var self = Minecraft.getInstance().player;
+            return self != null && self.isModelPartShown(part);
+        }
+    }
+
+    /**
      * Returns a clean stand-in {@link RemotePlayer} mirroring the local player's skin layers
      * (without capes or armour interference), rebuilding only if the client level changed.
      */
@@ -64,19 +87,7 @@ public final class PreviewStudio {
         if (mc.player == null || mc.level == null) return null;
         RemotePlayer stand = existing;
         if (stand == null || stand.level() != mc.level) {
-            stand = new RemotePlayer(mc.level, mc.player.getGameProfile()) {
-                @Override
-                public boolean isSpectator() {
-                    return false;
-                }
-
-                @Override
-                public boolean isModelPartShown(PlayerModelPart part) {
-                    if (part == PlayerModelPart.CAPE) return false;
-                    var self = mc.player;
-                    return self != null && self.isModelPartShown(part);
-                }
-            };
+            stand = new Mannequin(mc.level, mc.player.getGameProfile());
         }
         stand.setSilent(true);
         var self = mc.player;

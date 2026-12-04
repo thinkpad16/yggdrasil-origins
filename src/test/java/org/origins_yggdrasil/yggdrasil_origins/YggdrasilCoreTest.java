@@ -1223,4 +1223,30 @@ class YggdrasilCoreTest {
             items.resetTags();
         }
     }
+
+    /** The inventory button: hidden on everyone, then on yourself only, then shown; others are never asked. */
+    @Test
+    void hiddenArmourCyclesThroughItsThreeModes() {
+        var none = org.origins_yggdrasil.yggdrasil_origins.visual.HiddenArmor.NONE;
+        var everyone = org.origins_yggdrasil.yggdrasil_origins.visual.HiddenArmor.EVERYONE;
+        var self = org.origins_yggdrasil.yggdrasil_origins.visual.HiddenArmor.SELF;
+        assertEquals(everyone, none.next(), "the first press hides armour on everyone");
+        assertEquals(self, everyone.next(), "the second hides it on yourself only");
+        assertEquals(none, self.next(), "the third shows it again");
+
+        assertFalse(none.hidesOn(true));
+        assertFalse(none.hidesOn(false));
+        assertTrue(everyone.hidesOn(true));
+        assertTrue(everyone.hidesOn(false));
+        assertTrue(self.hidesOn(true));
+        assertFalse(self.hidesOn(false), "other players keep their armour in the self mode");
+
+        for (var mode : org.origins_yggdrasil.yggdrasil_origins.visual.HiddenArmor.values()) {
+            assertEquals(mode, org.origins_yggdrasil.yggdrasil_origins.visual.HiddenArmor.parse(mode.key()));
+        }
+        assertEquals(everyone, org.origins_yggdrasil.yggdrasil_origins.visual.HiddenArmor.parse(" ALL "));
+        assertEquals(none, org.origins_yggdrasil.yggdrasil_origins.visual.HiddenArmor.parse(null));
+        assertEquals(none, org.origins_yggdrasil.yggdrasil_origins.visual.HiddenArmor.parse("sometimes"),
+            "an unknown value shows armour");
+    }
 }

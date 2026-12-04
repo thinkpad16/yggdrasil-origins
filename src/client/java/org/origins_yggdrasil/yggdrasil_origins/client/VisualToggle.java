@@ -79,6 +79,30 @@ public final class VisualToggle {
             }
             dispatcher.register(command);
         });
+
+        // whose armour this client leaves out, as the button by the player picture in the inventory
+        ClientCommandRegistrationCallback.EVENT.register((dispatcher, registry) -> {
+            var command = ClientCommandManager.literal("ygghidearmor")
+                .executes(context -> hideArmor(null));
+            for (var mode : org.origins_yggdrasil.yggdrasil_origins.visual.HiddenArmor.values()) {
+                command.then(ClientCommandManager.literal(mode.key()).executes(context -> hideArmor(mode)));
+            }
+            dispatcher.register(command);
+        });
+    }
+
+    /** Sets whose armour this client hides; {@code null} goes on to the next mode, like the button. */
+    private static int hideArmor(org.origins_yggdrasil.yggdrasil_origins.visual.HiddenArmor mode) {
+        var current = org.origins_yggdrasil.yggdrasil_origins.client.render.ArmorVisibility.mode();
+        var chosen = mode == null ? current.next() : mode;
+        if (chosen != current) org.origins_yggdrasil.yggdrasil_origins.client.render.ArmorVisibility.set(chosen);
+        Minecraft client = Minecraft.getInstance();
+        if (client.player != null) {
+            client.player.displayClientMessage(
+                Component.translatable("gui.yggdrasil_origins.hide_armor." + chosen.key())
+                    .withStyle(ChatFormatting.GREEN), false);
+        }
+        return 1;
     }
 
     /** Sets (or, with {@code null}, reports) which race parts are drawn over armour on this client. */

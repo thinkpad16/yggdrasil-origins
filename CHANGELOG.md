@@ -92,6 +92,12 @@ Work since 1.0.0. Minecraft 1.21.1, Fabric.
   picker and in the Wardrobe alike.
 - Numbers in every ability and origin text are untouched; the pass checked each changed line.
 
+### Controls
+
+- **The active ability key moved from `R` to `\`.** Nothing of the mod is bound to `R` any
+  more. The binding was renamed with it (`key.yggdrasil_origins.active_ability`), so a player who
+  had it on `R` gets `\` too instead of keeping the old key; it can be changed in Controls.
+
 ### Picker
 
 - **"My Origin" opens with `I`, not `L`.** `L` is vanilla's Advancements key, and vanilla hands a
@@ -113,6 +119,18 @@ Work since 1.0.0. Minecraft 1.21.1, Fabric.
 
 ### Looks
 
+- **Hide armour, for your eyes only.** A small button in the bottom-right corner of the player
+  picture in the inventory (and in the creative inventory tab) cycles three modes on click:
+  armour hidden on every player, you included; hidden on you only; shown again. The tooltip
+  says which mode is on and what the next click does; `/ygghidearmor all|self|off` does the
+  same, and the choice is kept in the client config (`hide_armor`).
+  - Only this client draws differently: nothing is sent to the server or to other players.
+  - Only armour goes: origin parts and skins, elytras, heads and pumpkins stay, and race parts
+    a helmet or chestplate would cover show again while it is hidden.
+  - Modded armour goes too: the 3D armour of the RPG series (armour model API), GeckoLib,
+    AzureLib Armor and Fabric armour renderers is drawn inside the vanilla armour layer that is
+    skipped, and armour layers of their own (Create's backtank) are skipped as well.
+  - The wardrobe mannequin still wears the armour it is asked to preview.
 - **Race parts over armour.** Horns, ears, tails, wings, fins, crests, halos and other parts that
   stick out are drawn over a helmet, a chestplate, a carved pumpkin or a skull; hair, headbands and
   small details stay hidden under them. They are drawn after the armour layer, so what lies inside
@@ -494,7 +512,7 @@ Work since 1.0.0. Minecraft 1.21.1, Fabric.
 
 ### Engine
 
-- **`active_self`** power: runs its `entity_action` when the player presses the ability key (R), with
+- **`active_self`** power: runs its `entity_action` when the player presses the ability key (`\`), with
   `cooldown`, `condition` and `hud_render`. The server checks everything; the key only asks.
 - **`self_action_on_hit`** power: runs its `entity_action` on the attacker when their hit lands,
   with `damage_condition`, `target_condition`, `condition`, `cooldown` and `hud_render`. The

@@ -6,8 +6,11 @@
   "client": [
     "ClientFluidWalkMixin",
     "ClientLavaSwimMixin",
+    "ContainerScreenAccess",
     "FirstPersonArmMixin",
     "GlowMixin",
+    "HideArmorLayersMixin",
+    "HideArmorMixin",
     "LavaSightMixin",
     "NightVisionMixin",
     "PlayerNameplateMixin",

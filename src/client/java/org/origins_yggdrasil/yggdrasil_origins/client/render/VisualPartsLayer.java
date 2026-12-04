@@ -128,8 +128,11 @@ public class VisualPartsLayer extends RenderLayer<AbstractClientPlayer, PlayerMo
         float pulse = 0.78F + 0.22F * (0.5F + 0.5F * Mth.sin(age * 0.08F));
 
         // anything on the head covers it: a carved pumpkin or a skull is drawn there just as a
-        // helmet is, and a horn would poke straight through it
-        boolean helmet = !player.getItemBySlot(EquipmentSlot.HEAD).isEmpty();
+        // helmet is, and a horn would poke straight through it. Armour this client hides is not
+        // drawn, so it covers nothing (a pumpkin or a skull still does)
+        var headItem = player.getItemBySlot(EquipmentSlot.HEAD);
+        boolean helmet = !headItem.isEmpty()
+            && (!(headItem.getItem() instanceof ArmorItem) || !ArmorVisibility.hides(player));
         boolean elytra = player.getItemBySlot(EquipmentSlot.CHEST)
             .getItem() instanceof net.minecraft.world.item.ElytraItem;
         // an elytra covers only the back (handled per part below) - not the chest, the
@@ -1329,7 +1332,7 @@ public class VisualPartsLayer extends RenderLayer<AbstractClientPlayer, PlayerMo
     }
 
     private static boolean wearsArmor(AbstractClientPlayer player, EquipmentSlot slot) {
-        return player.getItemBySlot(slot).getItem() instanceof ArmorItem;
+        return ArmorVisibility.wears(player, slot);
     }
 
     private void draw(ModelPart root, PoseStack pose, VertexConsumer consumer, int light, int tint,

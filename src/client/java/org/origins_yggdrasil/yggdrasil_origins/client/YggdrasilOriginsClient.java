@@ -141,6 +141,7 @@ public class YggdrasilOriginsClient implements ClientModInitializer {
             () -> net.minecraft.client.Minecraft.getInstance().isSameThread());
         org.origins_yggdrasil.yggdrasil_origins.visual.VisualSource.bindClient(ClientVisuals::raw);
         VisualToggle.register();
+        org.origins_yggdrasil.yggdrasil_origins.client.gui.HideArmorButton.register();
         ClassScreenKey.register();
         ActiveAbilityKey.register();
         PreviewCommands.register();

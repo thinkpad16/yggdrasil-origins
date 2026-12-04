@@ -10,7 +10,6 @@ import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.entity.HumanoidArm;
-import net.minecraft.world.item.ArmorItem;
 import org.origins_yggdrasil.yggdrasil_origins.client.ClientVisuals;
 import org.origins_yggdrasil.yggdrasil_origins.visual.CosmeticSlot;
 import org.origins_yggdrasil.yggdrasil_origins.visual.SkinCatalog;
@@ -62,7 +61,7 @@ public final class FirstPersonParts {
             ? CustomVisualModels.INSTANCE.get(armSkinId) : null;
         if (armSkin != null && !armSkin.hasSlot(armSlot)) armSkin = null;
         if (profile.parts().isEmpty() && profile.customParts().isEmpty() && armSkin == null) return;
-        boolean chest = player.getItemBySlot(EquipmentSlot.CHEST).getItem() instanceof ArmorItem;
+        boolean chest = ArmorVisibility.wears(player, EquipmentSlot.CHEST);
         int overlay = net.minecraft.client.renderer.entity.LivingEntityRenderer.getOverlayCoords(player, 0.0F);
         ModelPart arm = left ? model.leftArm : model.rightArm;
         int tint = VisualPartsLayer.soften(profile.tint());
