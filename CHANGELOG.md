@@ -2,6 +2,15 @@
 
 All notable changes to Yggdrasil Origins. Dates are the release date, newest first.
 
+## 1.3.1 — 2026-12-04
+
+### Fixes
+
+- **The hide-armour button no longer shows through tooltips.** Its little chestplate and red
+  cross next to the player picture were drawn above the item tooltip layer, so they showed
+  through any tooltip that covered them. They now sit under tooltips and under the item held
+  on the cursor.
+
 ## 1.3.0 — 2026-12-04
 
 ### Balance

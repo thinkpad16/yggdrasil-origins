@@ -28,6 +28,10 @@ public final class HideArmorButton extends AbstractWidget {
     private static final ItemStack ICON = new ItemStack(Items.IRON_CHESTPLATE);
     private static final int CROSS_EVERYONE = 0xFFE5484D;
     private static final int SLASH_SELF = 0xFFF2C14E;
+    /** The button's own depth; its item lands at {@code BASE_Z + 150} = 350. */
+    private static final float BASE_Z = 200.0F;
+    /** The cross, a little over the item: {@code BASE_Z + CROSS_Z} = 360, still under 382 and 400. */
+    private static final float CROSS_Z = 160.0F;
 
     private final AbstractContainerScreen<?> screen;
     private final int offsetX;
@@ -96,8 +100,10 @@ public final class HideArmorButton extends AbstractWidget {
         int y = getY();
         var pose = graphics.pose();
         pose.pushPose();
-        // above the player picture, which is drawn just before the buttons
-        pose.translate(0.0F, 0.0F, 300.0F);
+        // Above the player picture (drawn around z 50), but everything here, the item at +150
+        // and the cross over it included, has to stay under item tooltips (z 400) and the item
+        // held on the cursor (z 382), or it shows through them.
+        pose.translate(0.0F, 0.0F, BASE_Z);
         graphics.fill(x, y, x + SIZE, y + SIZE, 0xC0101010);
         graphics.renderOutline(x, y, SIZE, SIZE, isHoveredOrFocused() ? 0xFFFFFFFF : 0xFF8B8B8B);
         pose.pushPose();
@@ -106,8 +112,8 @@ public final class HideArmorButton extends AbstractWidget {
         graphics.renderFakeItem(ICON, 0, 0);
         pose.popPose();
         if (mode != HiddenArmor.NONE) {
-            // over the item, which is drawn 150 up: hidden on you is one stroke, on everyone a cross
-            pose.translate(0.0F, 0.0F, 250.0F);
+            // just over the item, which is drawn 150 up: hidden on you is one stroke, on everyone a cross
+            pose.translate(0.0F, 0.0F, CROSS_Z);
             int colour = mode == HiddenArmor.EVERYONE ? CROSS_EVERYONE : SLASH_SELF;
             for (int i = 1; i < SIZE - 1; i++) {
                 graphics.fill(x + SIZE - 1 - i, y + i, x + SIZE - i, y + i + 1, colour);

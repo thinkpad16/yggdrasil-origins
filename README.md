@@ -537,7 +537,7 @@ repositories {
 }
 
 dependencies {
-    modImplementation "org.origins_yggdrasil:yggdrasil-origins:1.3.0"
+    modImplementation "org.origins_yggdrasil:yggdrasil-origins:1.3.1"
     // Or soft-depend with modCompileOnly if Yggdrasil Origins is optional
 }
 ```
