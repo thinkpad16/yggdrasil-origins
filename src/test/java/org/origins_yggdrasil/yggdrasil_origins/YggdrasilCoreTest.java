@@ -1214,6 +1214,79 @@ class YggdrasilCoreTest {
     }
 
     /**
+     * The standard parts share one sheet, light parts beside dark ones: each part is measured on
+     * its own, so each takes the picked colour on average instead of mixing with its own colour.
+     */
+    @Test
+    void sheetPartsEachTakeThePickedColour() {
+        int w = 6;
+        int h = 2;
+        int dark = 0xFF303030;
+        int light = 0xFFD0D0D0;
+        int none = 0x00000000;
+        // a dark part (two columns), a gap, a light part (three columns)
+        int[] sheet = {
+            dark, dark, none, light, light, light,
+            dark, dark, none, light, light, light,
+        };
+        float[] means = org.origins_yggdrasil.yggdrasil_origins.visual.SkinRecolour.pieceBrightness(sheet, w, h);
+        float darkLuma = org.origins_yggdrasil.yggdrasil_origins.visual.SkinRecolour.luma(0x30, 0x30, 0x30);
+        float lightLuma = org.origins_yggdrasil.yggdrasil_origins.visual.SkinRecolour.luma(0xD0, 0xD0, 0xD0);
+        assertEquals(darkLuma, means[0], 1e-6F);
+        assertEquals(darkLuma, means[7], 1e-6F);
+        assertEquals(lightLuma, means[3], 1e-6F);
+        assertEquals(1.0F, means[2], "a transparent pixel belongs to no part");
+        int tint = 0x22AA44;
+        assertEquals(tint, org.origins_yggdrasil.yggdrasil_origins.visual.SkinRecolour.pixel(dark & 0xFFFFFF, tint, means[0]),
+            "the dark part takes the colour itself, not a dark mix of it");
+        assertEquals(tint, org.origins_yggdrasil.yggdrasil_origins.visual.SkinRecolour.pixel(light & 0xFFFFFF, tint, means[4]),
+            "and so does the light one");
+    }
+
+    /**
+     * A slot can be taken off: the player's own skin shows there. It needs nothing unlocked, it is
+     * kept through JSON and the attachment, and putting a skin or the standard look back ends it.
+     */
+    @Test
+    void slotsCanBeTakenOff() {
+        VisualStyle worn = new VisualStyle(java.util.Map.of(), "tiefling_01_classic_curved")
+            .withSkinTint(CosmeticSlot.HEAD, 0x3366CC)
+            .withBare(CosmeticSlot.HEAD)
+            .withBare(CosmeticSlot.LEFT_ARM);
+        assertTrue(worn.isBare(CosmeticSlot.HEAD));
+        assertTrue(worn.isBare(CosmeticSlot.LEFT_ARM));
+        assertFalse(worn.isBare(CosmeticSlot.RIGHT_ARM));
+        assertEquals("", worn.slotSkin(CosmeticSlot.HEAD), "a slot taken off wears no skin");
+        assertEquals(VisualStyle.NO_TINT, worn.skinTint(CosmeticSlot.HEAD), "nor its colour");
+        assertEquals("tiefling_01_classic_curved", worn.slotSkin(CosmeticSlot.TORSO), "the other slots stay");
+
+        assertEquals(worn, VisualStyle.fromJson(worn.toJson()), "JSON round trip");
+        assertEquals(worn, VisualStyle.fromStorage(worn.toStorage()), "attachment round trip");
+        assertEquals("head,left_arm", worn.toJson().get("_bare").getAsString());
+
+        assertFalse(worn.withSlot(CosmeticSlot.HEAD, "tiefling_02_other").isBare(CosmeticSlot.HEAD),
+            "a skin put back ends it");
+        assertFalse(worn.withSlot(CosmeticSlot.HEAD, "").isBare(CosmeticSlot.HEAD),
+            "so does the standard look");
+        assertTrue(worn.withSkin("").bare().isEmpty(), "the standard full look puts every slot back");
+
+        VisualStyle allOff = VisualStyle.EMPTY.withAllBare();
+        assertTrue(allOff.isAllBare());
+        assertFalse(allOff.isEmpty(), "taking everything off is a look of its own");
+        assertFalse(allOff.hasSkin());
+        assertEquals(allOff, VisualStyle.fromJson(allOff.toJson()));
+        assertFalse(VisualStyle.EMPTY.withBare(CosmeticSlot.BACK).isEmpty());
+
+        com.google.gson.JsonObject mixed = new com.google.gson.JsonObject();
+        mixed.addProperty("_head", "tiefling_01_classic_curved");
+        mixed.addProperty("_bare", "head,back,wing");
+        VisualStyle read = VisualStyle.fromJson(mixed);
+        assertFalse(read.isBare(CosmeticSlot.HEAD), "a skin in the slot wins over taking it off");
+        assertTrue(read.isBare(CosmeticSlot.BACK));
+        assertEquals(java.util.Set.of(CosmeticSlot.BACK), read.bare(), "words that name no slot are passed over");
+    }
+
+    /**
      * Origins that may not wear plate may still wear rogue armour: RPG Series tags the rogue and
      * assassin sets "melee" along with the warrior's, so the "melee" tag alone does not make a set
      * heavy. Vanilla pieces stand in for the RPG ones: leather for an assassin's coat, chainmail for
@@ -1292,5 +1365,39 @@ class YggdrasilCoreTest {
         assertEquals(none, org.origins_yggdrasil.yggdrasil_origins.visual.HiddenArmor.parse(null));
         assertEquals(none, org.origins_yggdrasil.yggdrasil_origins.visual.HiddenArmor.parse("sometimes"),
             "an unknown value shows armour");
+    }
+
+    @Test
+    void creativeTabHasAScrollForEverySkin() {
+        List<String> grants = org.origins_yggdrasil.yggdrasil_origins.visual.SkinGrant.creativeTabGrants();
+        assertEquals(grants.size(), Set.copyOf(grants).size(), "a creative tab may not list one stack twice");
+        for (SkinCatalog.Entry entry : SkinCatalog.all()) {
+            assertTrue(grants.contains(entry.id()), "no scroll for " + entry.id());
+        }
+        for (String origin : SkinCatalog.origins()) {
+            assertTrue(grants.contains(origin + " random_set"), "no random scroll for " + origin);
+        }
+        for (String grant : grants) {
+            assertNull(org.origins_yggdrasil.yggdrasil_origins.visual.SkinGrant.check(grant),
+                "the creative tab's scroll \"" + grant + "\" would give nothing");
+        }
+    }
+
+    @Test
+    void wardrobeScrollIsTheOpenSlotsPiece() {
+        SkinCatalog.Entry pieces = SkinCatalog.all().stream()
+            .filter(e -> e.hasSlot(CosmeticSlot.HEAD) && !SkinCatalog.isWholeSetOnly(e.id()))
+            .findFirst().orElseThrow();
+        assertEquals(pieces.id(), org.origins_yggdrasil.yggdrasil_origins.visual.SkinGrant.forWardrobe(pieces.id(), null),
+            "Full Sets gives the whole skin");
+        assertEquals(pieces.id() + " head",
+            org.origins_yggdrasil.yggdrasil_origins.visual.SkinGrant.forWardrobe(pieces.id().toUpperCase(), CosmeticSlot.HEAD));
+        for (CosmeticSlot slot : CosmeticSlot.values()) {
+            if (pieces.hasSlot(slot)) continue;
+            assertEquals(pieces.id(), org.origins_yggdrasil.yggdrasil_origins.visual.SkinGrant.forWardrobe(pieces.id(), slot),
+                "a piece the skin lacks gives the whole skin");
+        }
+        assertNull(org.origins_yggdrasil.yggdrasil_origins.visual.SkinGrant.check(
+            org.origins_yggdrasil.yggdrasil_origins.visual.SkinGrant.forWardrobe(pieces.id(), CosmeticSlot.HEAD)));
     }
 }

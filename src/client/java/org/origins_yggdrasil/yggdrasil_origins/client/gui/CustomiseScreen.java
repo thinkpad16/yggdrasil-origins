@@ -15,6 +15,7 @@ import net.minecraft.world.entity.player.Inventory;
 import net.minecraft.world.item.ItemStack;
 import org.lwjgl.glfw.GLFW;
 import org.origins_yggdrasil.yggdrasil_origins.clazz.ClassManager;
+import org.origins_yggdrasil.yggdrasil_origins.item.YggItems;
 import org.origins_yggdrasil.yggdrasil_origins.client.ClientClasses;
 import org.origins_yggdrasil.yggdrasil_origins.client.ClientVisuals;
 import org.origins_yggdrasil.yggdrasil_origins.client.render.CustomVisualModels;
@@ -22,6 +23,7 @@ import org.origins_yggdrasil.yggdrasil_origins.menu.YggMenu;
 import org.origins_yggdrasil.yggdrasil_origins.net.YggPackets;
 import org.origins_yggdrasil.yggdrasil_origins.visual.CosmeticSlot;
 import org.origins_yggdrasil.yggdrasil_origins.visual.SkinCatalog;
+import org.origins_yggdrasil.yggdrasil_origins.visual.SkinGrant;
 import org.origins_yggdrasil.yggdrasil_origins.visual.SkinUnlocks;
 import org.origins_yggdrasil.yggdrasil_origins.visual.VisualPart;
 import org.origins_yggdrasil.yggdrasil_origins.visual.VisualProfile;
@@ -133,9 +135,19 @@ public final class CustomiseScreen extends YggContainerScreen {
         }
     }
 
-    private record SkinCardItem(boolean standard, SkinCatalog.Entry entry) {
+    /** The card payload of "take off": no origin parts and no skin in the slot (every slot in Full Sets). */
+    private static final String BARE_ID = "-";
+    /** Width of the take-a-scroll button an admin sees at the end of a card's bar. */
+    private static final int SCROLL_BUTTON_W = 18;
+    private static final ItemStack SCROLL_ICON = new ItemStack(YggItems.SKIN_SCROLL);
+
+    /**
+     * One card of a grid: a custom skin, the origin's standard look ({@code standard}), or the
+     * slot taken off ({@code bare}, a standard card too: always there, never locked).
+     */
+    private record SkinCardItem(boolean standard, SkinCatalog.Entry entry, boolean bare) {
         String id() {
-            return standard ? "" : entry.id();
+            return bare ? BARE_ID : standard ? "" : entry.id();
         }
 
         boolean unlockedFor(Category cat) {
@@ -177,7 +189,12 @@ public final class CustomiseScreen extends YggContainerScreen {
             return !standard && entry.isLegendary();
         }
 
-        Component title() {
+        Component title(Category cat) {
+            if (bare) {
+                return Component.translatable(cat == Category.FULL_SETS
+                    ? "gui.yggdrasil_origins.customise.skin_bare_all"
+                    : "gui.yggdrasil_origins.customise.skin_bare");
+            }
             return standard
                 ? Component.translatable("gui.yggdrasil_origins.customise.skin_standard")
                 : Component.translatable(entry.translationKey());
@@ -282,6 +299,8 @@ public final class CustomiseScreen extends YggContainerScreen {
     private final List<HitRect> railClearHits = new ArrayList<>();
     private final List<HitRect> filterHits = new ArrayList<>();
     private final List<HitRect> cardHits = new ArrayList<>();
+    /** Admins only: the take-a-scroll button of each card; the payload is the skin id. */
+    private final List<HitRect> scrollHits = new ArrayList<>();
     private final List<HitRect> partTabHits = new ArrayList<>();
     private final List<HitRect> actionHits = new ArrayList<>();
     private HitRect lockedDismissHit;
@@ -290,6 +309,8 @@ public final class CustomiseScreen extends YggContainerScreen {
     private boolean hoveredRailClear;
     private boolean hoveredDefaultSwatch;
     private SkinCardItem hoveredSkinCard;
+    /** The card whose take-a-scroll button is under the mouse. */
+    private SkinCardItem hoveredScrollCard;
     private Category hoveredQuickCat;
     private Category hoveredRailCat;
     private String hoveredStepLabel;
@@ -626,16 +647,18 @@ public final class CustomiseScreen extends YggContainerScreen {
     /** Returns all skin cards (Standard + matching origin skins) for Full Sets or a specific granular slot. */
     private List<SkinCardItem> allCardsFor(Category category) {
         List<SkinCardItem> all = new ArrayList<>();
-        all.add(new SkinCardItem(true, null));
+        all.add(new SkinCardItem(true, null, false));
+        // any slot can be taken off, and in Full Sets every slot at once
+        all.add(new SkinCardItem(true, null, true));
         for (SkinCatalog.Entry entry : originSkins) {
             if (category == Category.FULL_SETS) {
-                all.add(new SkinCardItem(false, entry));
+                all.add(new SkinCardItem(false, entry, false));
             } else if (category.slot != null) {
                 // Whole-Only (indivisible) sets cannot be split into individual slot pieces
                 if (ClientClasses.isWholeSetOnly(entry.id())) continue;
                 CustomVisualModels.CustomPart part = CustomVisualModels.INSTANCE.get(entry.id());
                 if (part != null && part.hasSlot(category.slot)) {
-                    all.add(new SkinCardItem(false, entry));
+                    all.add(new SkinCardItem(false, entry, false));
                 }
             }
         }
@@ -669,7 +692,7 @@ public final class CustomiseScreen extends YggContainerScreen {
 
     private boolean matchesSearch(SkinCardItem item, String q) {
         // q is already folded (YggSearchBox.fold): fold every text it is compared with the same way
-        if (YggSearchBox.fold(item.title().getString()).contains(q)) return true;
+        if (YggSearchBox.fold(item.title(activeCategory).getString()).contains(q)) return true;
         if (item.standard()) return false;
         SkinCatalog.Entry e = item.entry();
         if (("#" + e.index()).contains(q) || Integer.toString(e.index()).equals(q)) return true;
@@ -687,16 +710,21 @@ public final class CustomiseScreen extends YggContainerScreen {
             || (searchQuery != null && !searchQuery.isBlank());
     }
 
+    // the counts are of looks to own: taking a slot off is not one of them
     private int ownedCountFor(Category category) {
         int count = 0;
         for (SkinCardItem item : allCardsFor(category)) {
-            if (item.unlockedFor(category) || item.partialIn(category)) count++;
+            if (!item.bare() && (item.unlockedFor(category) || item.partialIn(category))) count++;
         }
         return count;
     }
 
     private int totalCountFor(Category category) {
-        return allCardsFor(category).size();
+        int count = 0;
+        for (SkinCardItem item : allCardsFor(category)) {
+            if (!item.bare()) count++;
+        }
+        return count;
     }
 
     private int lockedCountFor(Category category) {
@@ -724,7 +752,7 @@ public final class CustomiseScreen extends YggContainerScreen {
             return matchesFullSet(style, skinId);
         }
         if (category.slot != null) {
-            return effectiveSlotSkin(style, category.slot).equals(skinId);
+            return slotCardId(style, category.slot).equals(skinId);
         }
         return false;
     }
@@ -736,12 +764,20 @@ public final class CustomiseScreen extends YggContainerScreen {
             return matchesFullSet(shown, skinId);
         }
         if (category.slot != null) {
-            return effectiveSlotSkin(shown, category.slot).equals(skinId);
+            return slotCardId(shown, category.slot).equals(skinId);
         }
         return false;
     }
 
+    /** The card a slot shows as worn: its skin, {@link #BARE_ID} when taken off, {@code ""} for standard. */
+    private static String slotCardId(VisualStyle st, CosmeticSlot slot) {
+        return st != null && st.isBare(slot) ? BARE_ID : effectiveSlotSkin(st, slot);
+    }
+
     private static boolean matchesFullSet(VisualStyle st, String skinId) {
+        if (BARE_ID.equals(skinId)) return st.isAllBare();
+        // a set (or the standard look) is worn whole only where no slot is taken off
+        if (!st.bare().isEmpty()) return false;
         if (skinId == null || skinId.isEmpty()) {
             for (CosmeticSlot slot : CosmeticSlot.values()) {
                 if (!effectiveSlotSkin(st, slot).isEmpty()) return false;
@@ -763,14 +799,21 @@ public final class CustomiseScreen extends YggContainerScreen {
         return anySlot;
     }
 
-    /** Whether a built-in recolourable part is completely hidden behind custom Blockbench slot skin(s). */
+    /**
+     * Whether a built-in recolourable part is not drawn at all: hidden behind custom Blockbench
+     * slot skin(s), or its slot(s) taken off.
+     */
     private static boolean isPartOverriddenByCustom(VisualStyle st, VisualPart part) {
         if (st == null || part == null) return false;
         if (part.anchor() == VisualPart.Anchor.ARM) {
-            return !effectiveSlotSkin(st, CosmeticSlot.RIGHT_ARM).isEmpty()
-                && !effectiveSlotSkin(st, CosmeticSlot.LEFT_ARM).isEmpty();
+            return slotCovered(st, CosmeticSlot.RIGHT_ARM) && slotCovered(st, CosmeticSlot.LEFT_ARM);
         }
-        return !effectiveSlotSkin(st, part.cosmeticSlot()).isEmpty();
+        return slotCovered(st, part.cosmeticSlot());
+    }
+
+    /** A slot that shows none of the origin's own parts: it wears a custom skin or is taken off. */
+    private static boolean slotCovered(VisualStyle st, CosmeticSlot slot) {
+        return st.isBare(slot) || !effectiveSlotSkin(st, slot).isEmpty();
     }
 
     /** Clears custom skin slot(s) obscuring a built-in part so its standard colour becomes visible. */
@@ -967,6 +1010,10 @@ public final class CustomiseScreen extends YggContainerScreen {
     /** Equips or previews a Full Set (when {@code cat == FULL_SETS}) or a single granular slot piece. */
     private void selectCard(Category cat, String skinId) {
         String clean = skinId == null ? "" : skinId;
+        if (BARE_ID.equals(clean)) {
+            takeOff(cat);
+            return;
+        }
         if (cat == Category.FULL_SETS) {
             if (clean.isEmpty()) {
                 lockedPreview.clear();
@@ -1043,6 +1090,32 @@ public final class CustomiseScreen extends YggContainerScreen {
         }
     }
 
+    /**
+     * Takes a slot off (every slot, from Full Sets): the player's own skin shows there, without
+     * the origin's parts or a custom skin. Needs no unlock, so it is worn at once.
+     */
+    private void takeOff(Category cat) {
+        if (cat == Category.FULL_SETS) {
+            lockedPreview.clear();
+            apply(style.withAllBare());
+            glideCameraTo(24.0F);
+        } else if (cat.slot != null) {
+            // Whole-Only set active: individual slots are locked until the Whole Set is unequipped
+            if (isWholeSetLocked(effectivePreviewStyle())) {
+                UiSounds.locked();
+                return;
+            }
+            lockedPreview.remove(cat.slot);
+            apply(style.withBare(cat.slot));
+            glideCameraTo(defaultYawForSlot(cat.slot));
+        } else {
+            return;
+        }
+        UiSounds.resetSlot();
+        updateDockButtons();
+        relayout = true;
+    }
+
     /** Enters 3D dressing-room try-on preview of the complete set (including locked pieces). */
     private void previewFullSet(String skinId) {
         if (skinId == null || skinId.isEmpty()) return;
@@ -1072,7 +1145,7 @@ public final class CustomiseScreen extends YggContainerScreen {
     /** Right-click quick-clear on any slot in the middle rail or quick-slot bar. */
     private void clearCategorySlot(Category cat) {
         if (cat == Category.FULL_SETS) {
-            boolean hadAnything = !lockedPreview.isEmpty() || style.hasSkin();
+            boolean hadAnything = !lockedPreview.isEmpty() || style.hasSkin() || !style.bare().isEmpty();
             lockedPreview.clear();
             apply(style.withSkin(""));
             if (hadAnything) UiSounds.resetSlot();
@@ -1087,7 +1160,8 @@ public final class CustomiseScreen extends YggContainerScreen {
                 return;
             }
             CosmeticSlot slot = cat.slot;
-            boolean hadAnything = lockedPreview.containsKey(slot) || !style.slotSkin(slot).isEmpty();
+            boolean hadAnything = lockedPreview.containsKey(slot) || !style.slotSkin(slot).isEmpty()
+                || style.isBare(slot);
             lockedPreview.remove(slot);
             apply(style.withSlot(slot, ""));
             if (hadAnything) UiSounds.resetSlot();
@@ -1310,6 +1384,7 @@ public final class CustomiseScreen extends YggContainerScreen {
             }
             List<String> unlocked = new ArrayList<>();
             for (SkinCardItem item : allCardsFor(activeCategory)) {
+                if (item.bare()) continue;
                 if (item.unlockedFor(activeCategory) || item.partialIn(activeCategory)) {
                     unlocked.add(item.id());
                 }
@@ -1524,6 +1599,8 @@ public final class CustomiseScreen extends YggContainerScreen {
             graphics.renderTooltip(font, Component.translatable(selectedSkinSlot != null
                 ? "gui.yggdrasil_origins.customise.swatch_skin_default_tip"
                 : "gui.yggdrasil_origins.customise.swatch_default_tip"), mouseX, mouseY);
+        } else if (hoveredScrollCard != null) {
+            renderTakeScrollTooltip(graphics, hoveredScrollCard, mouseX, mouseY);
         } else if (hoveredSkinCard != null) {
             renderSkinCardTooltip(graphics, hoveredSkinCard, mouseX, mouseY);
         } else if (hoveredQuickCat != null) {
@@ -1558,7 +1635,9 @@ public final class CustomiseScreen extends YggContainerScreen {
             ChatFormatting col = lockedSlot ? ChatFormatting.GOLD
                 : (wholeLocked ? ChatFormatting.LIGHT_PURPLE
                 : (sid.isEmpty() ? ChatFormatting.GRAY : (r != null ? r.chatColor() : ChatFormatting.GREEN)));
-            lines.add(Component.literal(slotDisplayName(sid)).withStyle(col));
+            lines.add((shown.isBare(cat.slot)
+                ? Component.translatable("gui.yggdrasil_origins.customise.slot_bare")
+                : Component.literal(slotDisplayName(sid))).withStyle(col));
             if (wholeLocked) {
                 lines.add(Component.translatable("gui.yggdrasil_origins.customise.whole_slot_locked_tip")
                     .withStyle(ChatFormatting.LIGHT_PURPLE));
@@ -2013,8 +2092,8 @@ public final class CustomiseScreen extends YggContainerScreen {
     private boolean isCategoryActiveOrModified(Category cat) {
         VisualStyle shown = effectivePreviewStyle();
         return switch (cat) {
-            case FULL_SETS -> shown.hasSkin();
-            case HEAD, TORSO, BACK, RIGHT_ARM, LEFT_ARM -> !effectiveSlotSkin(shown, cat.slot).isEmpty();
+            case FULL_SETS -> shown.hasSkin() || !shown.bare().isEmpty();
+            case HEAD, TORSO, BACK, RIGHT_ARM, LEFT_ARM -> slotCovered(shown, cat.slot);
             case COLOURS -> recolourableParts().stream().anyMatch(p -> style.of(p).tint() != VisualStyle.NO_TINT)
                 || anySkinTinted(shown);
         };
@@ -2065,6 +2144,9 @@ public final class CustomiseScreen extends YggContainerScreen {
     }
 
     private String activeLoadoutDisplayName(VisualStyle shown) {
+        if (shown.isAllBare()) {
+            return Component.translatable("gui.yggdrasil_origins.customise.slot_bare").getString();
+        }
         if (matchesFullSet(shown, "")) {
             return Component.translatable("gui.yggdrasil_origins.customise.skin_standard").getString();
         }
@@ -2222,6 +2304,9 @@ public final class CustomiseScreen extends YggContainerScreen {
         return switch (cat) {
             case FULL_SETS -> activeLoadoutDisplayName();
             case HEAD, TORSO, BACK, RIGHT_ARM, LEFT_ARM -> {
+                if (shown.isBare(cat.slot)) {
+                    yield Component.translatable("gui.yggdrasil_origins.customise.slot_bare").getString();
+                }
                 String sid = effectiveSlotSkin(shown, cat.slot);
                 if (!sid.isEmpty()) yield slotDisplayName(sid);
                 int total = totalCountFor(cat);
@@ -2240,9 +2325,11 @@ public final class CustomiseScreen extends YggContainerScreen {
     private void renderRightPanel(GuiGraphics graphics, float in, int mouseX, int mouseY) {
         filterHits.clear();
         cardHits.clear();
+        scrollHits.clear();
         partTabHits.clear();
         actionHits.clear();
         hoveredSkinCard = null;
+        hoveredScrollCard = null;
         hoveredDefaultSwatch = false;
 
         panel(graphics, gridX, bodyTop, gridW, bodyH, in);
@@ -2439,6 +2526,7 @@ public final class CustomiseScreen extends YggContainerScreen {
         float lockDim = wholeLockId.isEmpty() ? 1.0f : 0.48f;
         float effIn = in * lockDim;
         long nowMs = Util.getMillis();
+        boolean takeScrolls = canTakeScrolls();
         graphics.enableScissor(contentLeft, gridTop, contentRight, contentBottom);
         for (int i = 0; i < items.size(); i++) {
             SkinCardItem item = items.get(i);
@@ -2534,7 +2622,10 @@ public final class CustomiseScreen extends YggContainerScreen {
                         int footY = vpY0 + (int) ((vpY1 - vpY0) * 0.92f);
 
                         VisualStyle cardStyle;
-                        if (item.standard()) {
+                        if (item.bare()) {
+                            cardStyle = activeCategory == Category.FULL_SETS
+                                ? style.withAllBare() : style.withSkin("").withBare(activeCategory.slot);
+                        } else if (item.standard()) {
                             cardStyle = style.withSkin("");
                         } else if (activeCategory == Category.FULL_SETS) {
                             cardStyle = VisualStyle.EMPTY.withSkin(item.id());
@@ -2547,7 +2638,8 @@ public final class CustomiseScreen extends YggContainerScreen {
                             : defaultYawForSlot(activeCategory.slot);
                         float cardYaw = baseYaw;
                         if (over) {
-                            String key = activeCategory.key + ":" + (item.standard() ? "__std__" : item.id());
+                            String key = activeCategory.key + ":" + (item.bare() ? "__bare__"
+                                : item.standard() ? "__std__" : item.id());
                             if (!key.equals(hoverCardKey)) {
                                 hoverCardKey = key;
                                 hoverCardSince = nowMs;
@@ -2568,7 +2660,7 @@ public final class CustomiseScreen extends YggContainerScreen {
                     }
                 }
 
-                String cornerTag = item.standard() ? "★" : ("◆ #" + item.entry().index());
+                String cornerTag = item.bare() ? "✕" : item.standard() ? "★" : ("◆ #" + item.entry().index());
                 graphics.drawString(font, cornerTag, vpX0 + 3, vpY0 + 3,
                     withAlpha(rarityRgb, 0.96f * effIn), false);
 
@@ -2647,17 +2739,31 @@ public final class CustomiseScreen extends YggContainerScreen {
                 }
             }
 
-            String nameStr = trimToWidth(item.title().getString(), cardW - 8);
+            String nameStr = trimToWidth(item.title(activeCategory).getString(), cardW - 8);
             int nameY = cy + cardH - barH - titleH + 2;
             int nameRgb = selected ? RGB_ACCENT
                 : (isLeg ? rarityRgb : (unlocked || partial ? RGB_TEXT : RGB_DIM));
             graphics.drawString(font, nameStr, cx + (cardW - font.width(nameStr)) / 2, nameY,
                 withAlpha(nameRgb, effIn), false);
 
+            boolean scrollButton = takeScrolls && !item.standard() && !item.bare();
             int bx0 = cx + 2;
             int by0 = cy + cardH - barH - 2;
-            int bx1 = cx + cardW - 2;
+            int bx1 = cx + cardW - 2 - (scrollButton ? SCROLL_BUTTON_W + 1 : 0);
             int by1 = cy + cardH - 2;
+            if (scrollButton) {
+                int sx0 = bx1 + 1;
+                int sx1 = cx + cardW - 2;
+                HitRect scrollHit = new HitRect(sx0, by0, sx1 - sx0, by1 - by0, i, item.id());
+                boolean overScroll = over && scrollHit.contains(mouseX, mouseY);
+                if (wholeLockId.isEmpty()) scrollHits.add(scrollHit);
+                if (overScroll) hoveredScrollCard = item;
+                graphics.fill(sx0, by0, sx1, by1, withAlpha(overScroll ? 0x3C2C66 : 0x241B40, 0.95f * effIn));
+                graphics.fill(sx0, by0, sx1, by0 + 1, withAlpha(0xB48CFF, (overScroll ? 1.0f : 0.7f) * effIn));
+                if (effIn > 0.5f) {
+                    graphics.renderItem(SCROLL_ICON, sx0 + (sx1 - sx0 - 16) / 2, by0 + (by1 - by0 - 16) / 2);
+                }
+            }
             if (equipped) {
                 graphics.fill(bx0, by0, bx1, by1, withAlpha(RGB_OK_BG, 0.95f * effIn));
                 graphics.fill(bx0, by0, bx1, by0 + 1, withAlpha(RGB_OK, 0.75f * effIn));
@@ -2888,9 +2994,47 @@ public final class CustomiseScreen extends YggContainerScreen {
         graphics.fill(sx, barY, sx + 3, barY + barH, withAlpha(RGB_ACCENT2, 0.65f * a));
     }
 
+    /** The grant of the scroll an admin takes from {@code skinId}'s card in the open category. */
+    private String scrollGrantFor(String skinId) {
+        return SkinGrant.forWardrobe(skinId, activeCategory == Category.FULL_SETS ? null : activeCategory.slot);
+    }
+
+    /** Whether the take-a-scroll buttons show: to an admin, on a server that takes the request. */
+    private static boolean canTakeScrolls() {
+        return ClientClasses.isAdmin() && ClientPlayNetworking.canSend(YggPackets.TakeScroll.TYPE);
+    }
+
+    /** Admins only: asks the server for this card's scroll, of the whole skin or of this slot's piece. */
+    private void takeScroll(String skinId) {
+        if (!canTakeScrolls() || skinId == null || skinId.isEmpty() || BARE_ID.equals(skinId)) return;
+        String slot = activeCategory == Category.FULL_SETS || activeCategory.slot == null
+            ? "" : activeCategory.slot.key();
+        ClientPlayNetworking.send(new YggPackets.TakeScroll(skinId, slot));
+        UiSounds.confirm();
+    }
+
+    private void renderTakeScrollTooltip(GuiGraphics graphics, SkinCardItem item, int mouseX, int mouseY) {
+        List<Component> lines = new ArrayList<>();
+        lines.add(Component.translatable("gui.yggdrasil_origins.customise.take_scroll")
+            .withStyle(ChatFormatting.LIGHT_PURPLE, ChatFormatting.BOLD));
+        lines.add(YggItems.skinScroll(scrollGrantFor(item.id())).getHoverName().copy()
+            .withStyle(ChatFormatting.WHITE));
+        lines.add(Component.translatable("gui.yggdrasil_origins.customise.take_scroll_tip")
+            .withStyle(ChatFormatting.GRAY));
+        List<FormattedCharSequence> wrapped = new ArrayList<>();
+        for (Component line : lines) wrapped.addAll(font.split(line, 220));
+        graphics.renderTooltip(font, wrapped, mouseX, mouseY);
+    }
+
     private void renderSkinCardTooltip(GuiGraphics graphics, SkinCardItem item, int mouseX, int mouseY) {
         List<Component> lines = new ArrayList<>();
-        if (item.standard()) {
+        if (item.bare()) {
+            lines.add(item.title(activeCategory).copy().withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD));
+            lines.add(Component.translatable(activeCategory == Category.FULL_SETS
+                    ? "gui.yggdrasil_origins.customise.skin_bare_all_tip"
+                    : "gui.yggdrasil_origins.customise.slot_bare_tip")
+                .withStyle(ChatFormatting.GRAY));
+        } else if (item.standard()) {
             lines.add(Component.translatable("gui.yggdrasil_origins.customise.skin_standard")
                 .withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD));
             lines.add(Component.translatable(activeCategory == Category.FULL_SETS
@@ -3137,6 +3281,12 @@ public final class CustomiseScreen extends YggContainerScreen {
             if (activeCategory.isSkinGrid()
                     && mouseX >= contentLeft && mouseX <= contentRight
                     && mouseY >= contentTop && mouseY <= contentBottom) {
+                for (HitRect hit : scrollHits) {
+                    if (hit.contains(mouseX, mouseY)) {
+                        takeScroll(hit.payload());
+                        return true;
+                    }
+                }
                 for (HitRect hit : cardHits) {
                     if (hit.contains(mouseX, mouseY)) {
                         selectCard(activeCategory, hit.payload());

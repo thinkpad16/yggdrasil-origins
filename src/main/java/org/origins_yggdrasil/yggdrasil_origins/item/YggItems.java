@@ -1,12 +1,17 @@
 package org.origins_yggdrasil.yggdrasil_origins.item;
 
+import net.fabricmc.fabric.api.itemgroup.v1.FabricItemGroup;
 import net.fabricmc.fabric.api.itemgroup.v1.ItemGroupEvents;
 import net.minecraft.core.Registry;
 import net.minecraft.core.component.DataComponentType;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.network.chat.Component;
 import net.minecraft.network.codec.ByteBufCodecs;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.resources.ResourceLocation;
+import net.minecraft.world.item.CreativeModeTab;
 import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
@@ -23,6 +28,9 @@ public final class YggItems {
     public static final ResourceLocation SKIN_GRANT_ID = id("skin_grant");
     /** The loot function that writes a scroll's grant, or gives it straight away. */
     public static final ResourceLocation SET_SKIN_GRANT_ID = id("set_skin_grant");
+    /** The creative tab with a scroll for every skin (see {@link SkinGrant#creativeTabGrants}). */
+    public static final ResourceKey<CreativeModeTab> SCROLLS_TAB =
+        ResourceKey.create(Registries.CREATIVE_MODE_TAB, id("wardrobe_scrolls"));
 
     public static final Item CLASS_ORB = new ClassOrbItem(
         new Item.Properties().stacksTo(16).rarity(net.minecraft.world.item.Rarity.RARE));
@@ -76,5 +84,15 @@ public final class YggItems {
             entries.accept(skinScroll(SkinGrant.RANDOM_SET));
             entries.accept(skinScroll("legendary random_set"));
         });
+        // filled when a player opens the creative inventory: by then the server's catalog is synced,
+        // so skins a datapack adds are listed too
+        Registry.register(BuiltInRegistries.CREATIVE_MODE_TAB, SCROLLS_TAB, FabricItemGroup.builder()
+            .title(Component.translatable("itemGroup.yggdrasil_origins.wardrobe_scrolls"))
+            .icon(() -> skinScroll(SkinGrant.RANDOM_SET))
+            .displayItems((parameters, output) -> {
+                output.accept(CLASS_ORB);
+                for (String grant : SkinGrant.creativeTabGrants()) output.accept(skinScroll(grant));
+            })
+            .build());
     }
 }

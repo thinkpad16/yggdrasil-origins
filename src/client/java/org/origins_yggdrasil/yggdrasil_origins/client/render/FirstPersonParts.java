@@ -75,6 +75,8 @@ public final class FirstPersonParts {
             pose.popPose();
             return;
         }
+        // an arm taken off is the player's own arm: no origin part on it
+        if (style.isBare(armSlot)) return;
         if (!org.origins_yggdrasil.yggdrasil_origins.power.ClientFlags.visualParts) return;
 
         for (String customId : profile.customParts()) {
@@ -100,8 +102,10 @@ public final class FirstPersonParts {
             if (!root.hasChild(name)) continue;
             ModelPart piece = root.getChild(name);
             VisualStyle.Trim trim = style.of(part);
-            int colour = trim.tint() == VisualStyle.NO_TINT ? tint
-                : VisualPartsLayer.soften(trim.tint());
+            // a colour the player picked is painted into the sheet, as on the body
+            boolean painted = trim.tint() != VisualStyle.NO_TINT;
+            int colour = painted ? 0xFFFFFF : tint;
+            var sheet = painted ? RecolouredSkins.pieces(VisualParts.TEXTURE, trim.tint()) : VisualParts.TEXTURE;
 
             pose.pushPose();
             arm.translateAndRotate(pose);
@@ -117,7 +121,7 @@ public final class FirstPersonParts {
             // the same half scale the third person view draws double-density parts at
             pose.scale(0.5F, 0.5F, 0.5F);
             boolean pivoted = VisualPartsLayer.pivot(pose, piece, part, trim);
-            piece.render(pose, buffers.getBuffer(RenderType.entityCutoutNoCull(VisualParts.TEXTURE)),
+            piece.render(pose, buffers.getBuffer(RenderType.entityCutoutNoCull(sheet)),
                 light, overlay, 0xFF000000 | (colour & 0xFFFFFF));
             if (pivoted) pose.popPose();
             pose.popPose();

@@ -86,6 +86,7 @@ public final class ClassManager {
         PayloadTypeRegistry.playC2S().register(YggPackets.Activate.TYPE, YggPackets.Activate.CODEC);
         PayloadTypeRegistry.playC2S().register(YggPackets.Style.TYPE, YggPackets.Style.CODEC);
         PayloadTypeRegistry.playC2S().register(YggPackets.RequestMenu.TYPE, YggPackets.RequestMenu.CODEC);
+        PayloadTypeRegistry.playC2S().register(YggPackets.TakeScroll.TYPE, YggPackets.TakeScroll.CODEC);
         PayloadTypeRegistry.playS2C().register(YggPackets.Customise.TYPE, YggPackets.Customise.CODEC);
     }
 
@@ -352,6 +353,14 @@ public final class ClassManager {
 
         ServerPlayNetworking.registerGlobalReceiver(YggPackets.Activate.TYPE, (payload, context) ->
             onServerThread(context.server(), () -> activate(context.player())));
+
+        ServerPlayNetworking.registerGlobalReceiver(YggPackets.TakeScroll.TYPE, (payload, context) ->
+            onServerThread(context.server(), () -> {
+                ServerPlayer player = context.player();
+                if (tooOften(player, "take_scroll", 120L)) return;
+                org.origins_yggdrasil.yggdrasil_origins.visual.SkinCommands.takeFromWardrobe(
+                    player, payload.skin(), payload.slot());
+            }));
 
         ServerPlayNetworking.registerGlobalReceiver(YggPackets.Back.TYPE, (payload, context) ->
             onServerThread(context.server(), () -> {
@@ -1095,7 +1104,9 @@ public final class ClassManager {
             "night_vision_strength", cfg.enableNightVisionDimming
                 ? PowerEngine.INSTANCE.nightVisionStrength(player) : 1f,
             "swim_speed", (float) PowerEngine.INSTANCE.swimMultiplier(player),
-            "lava_swim_speed", (float) PowerEngine.INSTANCE.lavaSwimSpeed(player));
+            "lava_swim_speed", (float) PowerEngine.INSTANCE.lavaSwimSpeed(player),
+            // the wardrobe shows its take-a-scroll buttons to players at this permission level
+            "admin_level", (float) cfg.adminPermissionLevel);
         org.origins_yggdrasil.yggdrasil_origins.visual.Visuals.refresh(player);
         var unlocked = org.origins_yggdrasil.yggdrasil_origins.visual.StyleManager.unlockedSkins(player);
         var wholeOnly = org.origins_yggdrasil.yggdrasil_origins.visual.SkinCatalog.effectiveWholeSetOnlyIds();

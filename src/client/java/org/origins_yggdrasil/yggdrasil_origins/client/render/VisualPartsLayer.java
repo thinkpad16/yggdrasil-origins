@@ -12,6 +12,7 @@ import net.minecraft.client.renderer.RenderType;
 import net.minecraft.client.renderer.entity.RenderLayerParent;
 import net.minecraft.client.renderer.entity.layers.RenderLayer;
 import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.resources.ResourceLocation;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.ArmorItem;
@@ -108,6 +109,13 @@ public class VisualPartsLayer extends RenderLayer<AbstractClientPlayer, PlayerMo
         CustomVisualModels.CustomPart backCustom     = resolveSlotPart(allowCustom, style.backSkin(),     CosmeticSlot.BACK,      requiredOrigin);
         CustomVisualModels.CustomPart rightArmCustom = resolveSlotPart(allowCustom, style.rightArmSkin(), CosmeticSlot.RIGHT_ARM, requiredOrigin);
         CustomVisualModels.CustomPart leftArmCustom  = resolveSlotPart(allowCustom, style.leftArmSkin(),  CosmeticSlot.LEFT_ARM,  requiredOrigin);
+        // the origin's own parts go where no custom skin is worn and the slot is not taken off:
+        // a slot taken off shows the player's own skin there
+        boolean headFree     = headCustom == null     && !style.isBare(CosmeticSlot.HEAD);
+        boolean torsoFree    = torsoCustom == null    && !style.isBare(CosmeticSlot.TORSO);
+        boolean backFree     = backCustom == null     && !style.isBare(CosmeticSlot.BACK);
+        boolean rightArmFree = rightArmCustom == null && !style.isBare(CosmeticSlot.RIGHT_ARM);
+        boolean leftArmFree  = leftArmCustom == null  && !style.isBare(CosmeticSlot.LEFT_ARM);
         boolean allowBuiltIn = previewing || org.origins_yggdrasil.yggdrasil_origins.power.ClientFlags.visualParts;
         List<VisualPart> parts = allowBuiltIn ? profile.parts() : List.of();
         List<String> customParts = allowBuiltIn ? profile.customParts() : List.of();
@@ -153,13 +161,14 @@ public class VisualPartsLayer extends RenderLayer<AbstractClientPlayer, PlayerMo
         for (VisualPart part : parts) {
             if (!visible(part, details, helmet, chest) || (elytra && onTheBack(part))) continue;
             if (!worn(style, profile, part)) continue;
-            // Any granular slot covered by a custom Blockbench skin replaces built-in parts on that slot only
-            if (part.anchor() == VisualPart.Anchor.HEAD && headCustom != null) continue;
+            // a custom Blockbench skin in a slot, or the slot taken off, leaves out the built-in
+            // parts of that slot only
+            if (part.anchor() == VisualPart.Anchor.HEAD && !headFree) continue;
             if (part.anchor() == VisualPart.Anchor.BODY) {
-                if (part.cosmeticSlot() == CosmeticSlot.TORSO && torsoCustom != null) continue;
-                if (part.cosmeticSlot() == CosmeticSlot.BACK && backCustom != null) continue;
+                if (part.cosmeticSlot() == CosmeticSlot.TORSO && !torsoFree) continue;
+                if (part.cosmeticSlot() == CosmeticSlot.BACK && !backFree) continue;
             }
-            if (part.anchor() == VisualPart.Anchor.ARM && rightArmCustom != null && leftArmCustom != null) continue;
+            if (part.anchor() == VisualPart.Anchor.ARM && !rightArmFree && !leftArmFree) continue;
             switch (part.anchor()) {
                 case HEAD -> {
                     // the list is in data order, so a head part can follow a body one: the
@@ -174,8 +183,10 @@ public class VisualPartsLayer extends RenderLayer<AbstractClientPlayer, PlayerMo
                         head = true;
                     }
                     var trim = style.of(part);
-                    int ownTint = trim.tint() == VisualStyle.NO_TINT ? tint : soften(trim.tint());
-                    int ownGlow = trim.tint() == VisualStyle.NO_TINT ? glowTint : trim.tint();
+                    // a colour the player picked is painted into the texture: drawn as it is
+                    boolean painted = out.paint(trim.tint());
+                    int ownTint = painted ? 0xFFFFFF : tint;
+                    int ownGlow = painted ? 0xFFFFFF : glowTint;
                     pose.pushPose();
                     shape(pose, part, trim);
                     shaping = part;
@@ -195,8 +206,10 @@ public class VisualPartsLayer extends RenderLayer<AbstractClientPlayer, PlayerMo
                         body = true;
                     }
                     var trim = style.of(part);
-                    int ownTint = trim.tint() == VisualStyle.NO_TINT ? tint : soften(trim.tint());
-                    int ownGlow = trim.tint() == VisualStyle.NO_TINT ? glowTint : trim.tint();
+                    // a colour the player picked is painted into the texture: drawn as it is
+                    boolean painted = out.paint(trim.tint());
+                    int ownTint = painted ? 0xFFFFFF : tint;
+                    int ownGlow = painted ? 0xFFFFFF : glowTint;
                     pose.pushPose();
                     shape(pose, part, trim);
                     shaping = part;
@@ -215,7 +228,7 @@ public class VisualPartsLayer extends RenderLayer<AbstractClientPlayer, PlayerMo
                         body = false;
                     }
                     var trim = style.of(part);
-                    int ownTint = trim.tint() == VisualStyle.NO_TINT ? tint : soften(trim.tint());
+                    int ownTint = out.paint(trim.tint()) ? 0xFFFFFF : tint;
                     shaping = part;
                     shapingTrim = trim;
                     // A slim skin's arm is three pixels wide instead of four, and the whole
@@ -227,7 +240,7 @@ public class VisualPartsLayer extends RenderLayer<AbstractClientPlayer, PlayerMo
                     // the piece rides a pixel further out instead of fighting the sleeve.
                     float narrow = chest ? -1.0F : (slimArms(player) ? 1.0F : 0.0F);
                     narrow /= 16.0F;
-                    if (rightArmCustom == null) {
+                    if (rightArmFree) {
                         pose.pushPose();
                         getParentModel().rightArm.translateAndRotate(pose);
                         pose.translate(narrow, 0.0F, 0.0F);
@@ -235,7 +248,7 @@ public class VisualPartsLayer extends RenderLayer<AbstractClientPlayer, PlayerMo
                         detail(pose, out.props(), light, ownTint, armPiece(part, false));
                         pose.popPose();
                     }
-                    if (leftArmCustom == null) {
+                    if (leftArmFree) {
                         pose.pushPose();
                         getParentModel().leftArm.translateAndRotate(pose);
                         pose.translate(-narrow, 0.0F, 0.0F);
@@ -250,6 +263,7 @@ public class VisualPartsLayer extends RenderLayer<AbstractClientPlayer, PlayerMo
         }
         if (head) pose.popPose();
         if (body) pose.popPose();
+        out.paint(VisualStyle.NO_TINT);
         if (headCustom != null) {
             CustomVisualModels.renderOnPlayer(headCustom, CosmeticSlot.HEAD, getParentModel(),
                 pose, buffers, light, overlay, glowTint, style.skinTint(CosmeticSlot.HEAD), pulse, player, age, limbSwing,
@@ -276,7 +290,7 @@ public class VisualPartsLayer extends RenderLayer<AbstractClientPlayer, PlayerMo
                 limbSwingAmount, partialTick, details, helmet, chest, elytra);
         }
         if (!customParts.isEmpty()) {
-            renderCustomParts(customParts, pose, buffers, light, overlay, glowTint, pulse,
+            renderCustomParts(customParts, style, pose, buffers, light, overlay, glowTint, pulse,
                 player, age, limbSwing, limbSwingAmount, partialTick, details, helmet, chest, elytra);
         }
         shaping = null;
@@ -298,7 +312,7 @@ public class VisualPartsLayer extends RenderLayer<AbstractClientPlayer, PlayerMo
     }
 
     /** Renders data-driven Blockbench visual parts loaded from assets/.../visual_parts/*.json. */
-    private void renderCustomParts(List<String> customParts, PoseStack pose, MultiBufferSource buffers,
+    private void renderCustomParts(List<String> customParts, VisualStyle style, PoseStack pose, MultiBufferSource buffers,
                                    int light, int hurtOverlay, int originTint, float pulse,
                                    AbstractClientPlayer player, float age, float limbSwing,
                                    float limbSwingAmount, float partialTick, boolean details,
@@ -307,9 +321,19 @@ public class VisualPartsLayer extends RenderLayer<AbstractClientPlayer, PlayerMo
         for (String id : customParts) {
             CustomVisualModels.CustomPart part = CustomVisualModels.INSTANCE.get(id);
             if (part == null) continue;
-            CustomVisualModels.renderOnPlayer(part, model, pose, buffers, light, hurtOverlay,
-                originTint, pulse, player, age, limbSwing, limbSwingAmount, partialTick,
-                details, helmet, chest, elytra);
+            if (style.bare().isEmpty()) {
+                CustomVisualModels.renderOnPlayer(part, model, pose, buffers, light, hurtOverlay,
+                    originTint, pulse, player, age, limbSwing, limbSwingAmount, partialTick,
+                    details, helmet, chest, elytra);
+                continue;
+            }
+            // some slots are taken off: the part goes only on the others
+            for (CosmeticSlot slot : CosmeticSlot.values()) {
+                if (style.isBare(slot)) continue;
+                CustomVisualModels.renderOnPlayer(part, slot, model, pose, buffers, light, hurtOverlay,
+                    originTint, VisualStyle.NO_TINT, pulse, player, age, limbSwing, limbSwingAmount,
+                    partialTick, details, helmet, chest, elytra);
+            }
         }
     }
 
@@ -1456,10 +1480,27 @@ public class VisualPartsLayer extends RenderLayer<AbstractClientPlayer, PlayerMo
 
         private MultiBufferSource source;
         private AbstractClientPlayer player;
+        /** The colour the part being drawn was painted by its player, or {@link VisualStyle#NO_TINT}. */
+        private int paint = VisualStyle.NO_TINT;
 
         private void reset(MultiBufferSource source, AbstractClientPlayer player) {
             this.source = source;
             this.player = player;
+            this.paint = VisualStyle.NO_TINT;
+        }
+
+        /**
+         * Draws the next part in {@code tint}, painted into the parts sheet, or in the sheet's own
+         * colours for {@link VisualStyle#NO_TINT}. Gives back whether it is painted: a painted part
+         * is drawn in white, so the colour is exactly the one picked and not mixed with the sheet's.
+         */
+        private boolean paint(int tint) {
+            this.paint = tint;
+            return tint != VisualStyle.NO_TINT;
+        }
+
+        private ResourceLocation sheet() {
+            return paint == VisualStyle.NO_TINT ? VisualParts.TEXTURE : RecolouredSkins.pieces(VisualParts.TEXTURE, paint);
         }
 
         // These are deliberately not cached. A buffer source ends one render type when it is
@@ -1470,7 +1511,7 @@ public class VisualPartsLayer extends RenderLayer<AbstractClientPlayer, PlayerMo
         }
 
         private VertexConsumer props() {
-            return source.getBuffer(RenderType.entityCutoutNoCull(VisualParts.TEXTURE));
+            return source.getBuffer(RenderType.entityCutoutNoCull(sheet()));
         }
 
         /**
@@ -1482,7 +1523,7 @@ public class VisualPartsLayer extends RenderLayer<AbstractClientPlayer, PlayerMo
          * so nothing later can paint over it; the light is handed in full bright instead.
          */
         private VertexConsumer glow() {
-            return source.getBuffer(RenderType.entityCutoutNoCull(VisualParts.TEXTURE));
+            return source.getBuffer(RenderType.entityCutoutNoCull(sheet()));
         }
 
         /** The sheet that holds only the lit details of a part, drawn the same way. */

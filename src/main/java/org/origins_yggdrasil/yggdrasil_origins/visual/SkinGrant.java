@@ -9,6 +9,7 @@ import net.minecraft.server.level.ServerPlayer;
 
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
@@ -96,6 +97,36 @@ public final class SkinGrant {
 
     public static String normalize(String raw) {
         return raw == null ? "" : String.join(" ", tokens(raw));
+    }
+
+    /**
+     * The grant of the scroll an admin takes from the wardrobe: the whole skin, or its piece in
+     * {@code slot}. A skin given only whole, or one without that piece, is given whole.
+     */
+    public static String forWardrobe(String skinId, CosmeticSlot slot) {
+        String id = normalize(skinId);
+        if (slot == null || SkinCatalog.isWholeSetOnly(id)) return id;
+        return SkinCatalog.byId(id).filter(entry -> entry.hasSlot(slot))
+            .map(entry -> id + " " + slot.key())
+            .orElse(id);
+    }
+
+    /**
+     * What the creative tab of Wardrobe Scrolls holds: the random scrolls, then for every origin a
+     * random skin of it and each of its skins whole.
+     */
+    public static List<String> creativeTabGrants() {
+        Set<String> out = new LinkedHashSet<>();
+        out.add("current " + RANDOM_PIECE);
+        out.add("current " + RANDOM_SET);
+        out.add(RANDOM_PIECE);
+        out.add(RANDOM_SET);
+        out.add("legendary " + RANDOM_SET);
+        for (String origin : SkinCatalog.origins()) {
+            out.add(normalize(origin + " " + RANDOM_SET));
+            for (SkinCatalog.Entry entry : SkinCatalog.forOrigin(origin)) out.add(normalize(entry.id()));
+        }
+        return List.copyOf(out);
     }
 
     static List<String> tokens(String raw) {

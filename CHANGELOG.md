@@ -2,6 +2,23 @@
 
 All notable changes to Yggdrasil Origins. Dates are the release date, newest first.
 
+## 1.2.0 — 2026-12-04
+
+### Wardrobe
+
+- **A picked colour is the colour you get.** Painting a standard part no longer mixes the colour
+  into the part's own (a cyan earring painted red used to turn almost black): every pixel keeps
+  its brightness and takes the chosen colour, and each part is measured on its own, so light
+  parts and dark ones alike come out in that colour.
+- **Take a slot off.** Every slot (head, torso, back, each arm) has a **Take off** card: that
+  slot shows your own skin, without your origin's parts, while the other slots stay as they
+  are. Full Sets has **Take all off**. Your origin's body size stays.
+- **Scrolls for admins.** Players at `admin_permission_level` see a scroll button at the end of
+  each skin card: a click puts that skin's Wardrobe Scroll in their inventory — the whole skin
+  in Full Sets, that piece in a slot. The server checks the rights itself.
+- **A creative tab of Wardrobe Scrolls**: the random scrolls, then for every origin a random
+  skin of it and each of its skins whole, datapack skins included.
+
 ## 1.1.0 — 2026-12-04
 
 Everything since 1.0.0. Minecraft 1.21.1, Fabric.

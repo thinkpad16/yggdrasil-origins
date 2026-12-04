@@ -87,6 +87,8 @@ public final class ClientClasses {
     private static final Map<String, String> CHOSEN = new LinkedHashMap<>();
     private static final Map<ResourceLocation, Integer> POWER_SENSE = new LinkedHashMap<>();
     private static final java.util.Set<String> UNLOCKED_SKINS = new java.util.LinkedHashSet<>();
+    /** The server's admin permission level (its {@code admin_permission_level}). */
+    private static volatile int adminLevel = 2;
 
     private ClientClasses() { }
 
@@ -211,6 +213,8 @@ public final class ClientClasses {
                 !flags.has("particles_server") || flags.get("particles_server").getAsBoolean(),
                 !flags.has("skin_particles") || flags.get("skin_particles").getAsBoolean(),
                 !flags.has("nameplate_icons") || flags.get("nameplate_icons").getAsBoolean());
+            adminLevel = numbers.has("admin_level")
+                ? Math.max(0, Math.min(4, Math.round(numbers.get("admin_level").getAsFloat()))) : 2;
             if (prevBodyScaling != org.origins_yggdrasil.yggdrasil_origins.power.ClientFlags.bodyScaling) {
                 var level = net.minecraft.client.Minecraft.getInstance().level;
                 if (level != null) {
@@ -319,6 +323,12 @@ public final class ClientClasses {
 
     public static Optional<ClassInfo> findById(ResourceLocation id) {
         return id == null ? Optional.empty() : Optional.ofNullable(BY_ID.get(id));
+    }
+
+    /** Whether this player is an admin of the server they play on, as its commands see it. */
+    public static boolean isAdmin() {
+        var player = net.minecraft.client.Minecraft.getInstance().player;
+        return player != null && player.hasPermissions(adminLevel);
     }
 
     public static void clear() {

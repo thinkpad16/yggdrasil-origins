@@ -179,6 +179,24 @@ public final class YggPackets {
         }
     }
 
+    /**
+     * Client -> server: an admin takes a skin's Wardrobe Scroll in the wardrobe, for the whole skin
+     * ({@code slot} empty) or for its piece in {@code slot}. The server checks the rights itself.
+     */
+    public record TakeScroll(String skin, String slot) implements CustomPacketPayload {
+
+        public static final Type<TakeScroll> TYPE = new Type<>(id("take_scroll"));
+        public static final StreamCodec<FriendlyByteBuf, TakeScroll> CODEC = StreamCodec.composite(
+            ByteBufCodecs.stringUtf8(MAX_ID_CHARS), TakeScroll::skin,
+            ByteBufCodecs.stringUtf8(32), TakeScroll::slot,
+            TakeScroll::new);
+
+        @Override
+        public Type<? extends CustomPacketPayload> type() {
+            return TYPE;
+        }
+    }
+
     public record Choose(String layer, String clazz) implements CustomPacketPayload {
 
         public static final Type<Choose> TYPE = new Type<>(id("choose"));

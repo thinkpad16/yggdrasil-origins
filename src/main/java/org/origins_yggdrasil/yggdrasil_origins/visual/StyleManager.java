@@ -258,13 +258,11 @@ public final class StyleManager {
             if (!clamped.isDefault()) cleanTrims.put(part, clamped);
         });
 
-        if (cleanTrims.isEmpty() && head.isEmpty() && torso.isEmpty() && back.isEmpty()
-            && rightArm.isEmpty() && leftArm.isEmpty()) {
-            return VisualStyle.EMPTY;
-        }
-        // a skin's colour stays with a slot that still wears a custom skin; a standard slot has none
-        return new VisualStyle(cleanTrims, head, torso, back, rightArm, leftArm, style.skinTints())
-            .skinTintsOnSkins();
+        // a skin's colour stays with a slot that still wears a custom skin; a standard slot has none.
+        // A slot taken off needs no unlock: it only leaves the player's own skin showing there
+        VisualStyle clean = new VisualStyle(cleanTrims, head, torso, back, rightArm, leftArm, style.skinTints(),
+            style.bare()).skinTintsOnSkins();
+        return clean.isEmpty() ? VisualStyle.EMPTY : clean;
     }
 
     private static String findWholeSetCandidate(String head, String torso, String back,

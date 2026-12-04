@@ -19,18 +19,19 @@ import java.util.Optional;
 import java.util.Set;
 
 /**
- * Custom skin textures in the colours players picked for them (see {@link SkinRecolour}). Each
- * texture and colour is made once, on the render thread, and kept while it is in use: the least
- * recently drawn ones are freed past {@link #MOST}. A texture that cannot be read is drawn in its
- * own colours. Everything is dropped when resources reload, so a resource pack's new texture is
- * recoloured afresh.
+ * Textures in the colours players picked for them (see {@link SkinRecolour}): custom skins, and
+ * the sheet of standard parts. Each texture and colour is made once, on the render thread, and
+ * kept while it is in use: the least recently drawn ones are freed past {@link #MOST}. A texture
+ * that cannot be read is drawn in its own colours. Everything is dropped when resources reload,
+ * so a resource pack's new texture is recoloured afresh.
  */
 public final class RecolouredSkins {
 
     private RecolouredSkins() {
     }
 
-    private record Key(ResourceLocation texture, int tint) {
+    /** {@code pieces}: each piece of the sheet is measured on its own, not the sheet as a whole. */
+    private record Key(ResourceLocation texture, int tint, boolean pieces) {
     }
 
     /** Plenty for a full server of players, each with five coloured slots. */
@@ -41,8 +42,20 @@ public final class RecolouredSkins {
 
     /** {@code texture} in {@code tint}, or {@code texture} itself for no colour or when it cannot be made. */
     public static ResourceLocation texture(ResourceLocation texture, int tint) {
+        return made(texture, tint, false);
+    }
+
+    /**
+     * A sheet of many parts in {@code tint}, each part measured on its own so that each takes the
+     * colour, light parts and dark ones alike; {@code texture} itself for no colour or on failure.
+     */
+    public static ResourceLocation pieces(ResourceLocation texture, int tint) {
+        return made(texture, tint, true);
+    }
+
+    private static ResourceLocation made(ResourceLocation texture, int tint, boolean pieces) {
         if (texture == null || tint == VisualStyle.NO_TINT) return texture;
-        Key key = new Key(texture, tint & 0xFFFFFF);
+        Key key = new Key(texture, tint & 0xFFFFFF, pieces);
         ResourceLocation made = MADE.get(key);
         if (made != null) return made;
         if (FAILED.contains(key)) return texture;
@@ -63,42 +76,51 @@ public final class RecolouredSkins {
         try (InputStream in = resource.get().open(); NativeImage source = NativeImage.read(in)) {
             int width = source.getWidth();
             int height = source.getHeight();
-            double lumaSum = 0.0D;
-            int seen = 0;
+            // NativeImage pixels are ABGR; the recolouring reads 0xAARRGGBB
+            int[] argb = new int[width * height];
             for (int y = 0; y < height; y++) {
                 for (int x = 0; x < width; x++) {
                     int abgr = source.getPixelRGBA(x, y);
-                    if (((abgr >>> 24) & 0xFF) <= 16) continue;
-                    lumaSum += SkinRecolour.luma(abgr & 0xFF, (abgr >> 8) & 0xFF, (abgr >> 16) & 0xFF);
-                    seen++;
+                    argb[y * width + x] = (abgr & 0xFF00FF00) | ((abgr & 0xFF) << 16) | ((abgr >> 16) & 0xFF);
                 }
             }
-            float mean = seen == 0 ? 1.0F : (float) (lumaSum / seen);
+            float[] means = key.pieces() ? SkinRecolour.pieceBrightness(argb, width, height) : null;
+            float mean = key.pieces() ? 1.0F : meanBrightness(argb);
             NativeImage out = new NativeImage(width, height, false);
             for (int y = 0; y < height; y++) {
                 for (int x = 0; x < width; x++) {
-                    // NativeImage pixels are ABGR
-                    int abgr = source.getPixelRGBA(x, y);
-                    int alpha = (abgr >>> 24) & 0xFF;
+                    int at = y * width + x;
+                    int alpha = (argb[at] >>> 24) & 0xFF;
                     if (alpha == 0) {
                         out.setPixelRGBA(x, y, 0);
                         continue;
                     }
-                    int rgb = ((abgr & 0xFF) << 16) | (abgr & 0xFF00) | ((abgr >> 16) & 0xFF);
-                    int painted = SkinRecolour.pixel(rgb, key.tint(), mean);
+                    int painted = SkinRecolour.pixel(argb[at] & 0xFFFFFF, key.tint(), means != null ? means[at] : mean);
                     out.setPixelRGBA(x, y, (alpha << 24)
                         | ((painted & 0xFF) << 16) | (painted & 0xFF00) | ((painted >> 16) & 0xFF));
                 }
             }
             ResourceLocation id = ResourceLocation.fromNamespaceAndPath(YggdrasilOrigins.MOD_ID,
                 "recoloured/" + key.texture().getNamespace() + "/" + key.texture().getPath()
-                    + "/" + String.format(Locale.ROOT, "%06x", key.tint()));
+                    + "/" + (key.pieces() ? "pieces_" : "") + String.format(Locale.ROOT, "%06x", key.tint()));
             mc.getTextureManager().register(id, new DynamicTexture(out));
             return id;
         } catch (Exception | LinkageError failed) {
             YggdrasilOrigins.LOGGER.warn("Could not recolour {}: it is drawn in its own colours", key.texture(), failed);
             return null;
         }
+    }
+
+    /** The mean brightness of the visible pixels; 1 when none is. */
+    private static float meanBrightness(int[] argb) {
+        double sum = 0.0D;
+        int seen = 0;
+        for (int c : argb) {
+            if (((c >>> 24) & 0xFF) <= 16) continue;
+            sum += SkinRecolour.luma((c >> 16) & 0xFF, (c >> 8) & 0xFF, c & 0xFF);
+            seen++;
+        }
+        return seen == 0 ? 1.0F : (float) (sum / seen);
     }
 
     /** Frees the least recently drawn colours past {@link #MOST}. */

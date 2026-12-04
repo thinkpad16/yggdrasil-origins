@@ -537,11 +537,11 @@ repositories {
 }
 
 dependencies {
-    modImplementation "org.origins_yggdrasil:yggdrasil-origins:1.1.0"
+    modImplementation "org.origins_yggdrasil:yggdrasil-origins:1.2.0"
     // Or soft-depend with modCompileOnly if Yggdrasil Origins is optional
 }
 ```
-And declare it in your `fabric.mod.json` under `"depends"` (required) or `"suggests"` (optional) as `"yggdrasil_origins": ">=1.1.0"`.
+And declare it in your `fabric.mod.json` under `"depends"` (required) or `"suggests"` (optional) as `"yggdrasil_origins": ">=1.2.0"`.
 
 ### 2. Querying & Modifying Origins, Powers, and Skins (`YggdrasilOriginsApi`)
 ```java

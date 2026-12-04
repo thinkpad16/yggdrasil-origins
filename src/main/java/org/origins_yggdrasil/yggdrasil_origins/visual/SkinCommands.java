@@ -900,25 +900,7 @@ public final class SkinCommands {
     private static int giveScrollData(CommandSourceStack source, Collection<ServerPlayer> targets, int count,
                                       SkinGrantData data) {
         for (ServerPlayer player : targets) {
-            int left = count;
-            while (left > 0) {
-                ItemStack scroll = YggItems.skinScroll(data);
-                int batch = Math.min(left, scroll.getMaxStackSize());
-                scroll.setCount(batch);
-                left -= batch;
-                boolean added = player.getInventory().add(scroll);
-                if (!added || !scroll.isEmpty()) {
-                    ItemEntity dropped = player.drop(scroll, false);
-                    if (dropped != null) {
-                        dropped.setNoPickUpDelay();
-                        dropped.setTarget(player.getUUID());
-                    }
-                }
-            }
-            player.level().playSound(null, player.getX(), player.getY(), player.getZ(),
-                SoundEvents.ITEM_PICKUP, SoundSource.PLAYERS, 0.2F,
-                ((player.getRandom().nextFloat() - player.getRandom().nextFloat()) * 0.7F + 1.0F) * 2.0F);
-            player.containerMenu.broadcastChanges();
+            handOver(player, data, count);
             SkinStorage.logEvent("SCROLL_GIVE", source.getTextName() + " gave " + count + " scroll(s) "
                 + data.summary() + " to " + player.getGameProfile().getName(), false);
         }
@@ -934,6 +916,47 @@ public final class SkinCommands {
                 count, what, targets.size()), true);
         }
         return targets.size();
+    }
+
+    /** Puts {@code count} scrolls giving {@code data} into the player's inventory, or at their feet. */
+    private static void handOver(ServerPlayer player, SkinGrantData data, int count) {
+        int left = count;
+        while (left > 0) {
+            ItemStack scroll = YggItems.skinScroll(data);
+            int batch = Math.min(left, scroll.getMaxStackSize());
+            scroll.setCount(batch);
+            left -= batch;
+            boolean added = player.getInventory().add(scroll);
+            if (!added || !scroll.isEmpty()) {
+                ItemEntity dropped = player.drop(scroll, false);
+                if (dropped != null) {
+                    dropped.setNoPickUpDelay();
+                    dropped.setTarget(player.getUUID());
+                }
+            }
+        }
+        player.level().playSound(null, player.getX(), player.getY(), player.getZ(),
+            SoundEvents.ITEM_PICKUP, SoundSource.PLAYERS, 0.2F,
+            ((player.getRandom().nextFloat() - player.getRandom().nextFloat()) * 0.7F + 1.0F) * 2.0F);
+        player.containerMenu.broadcastChanges();
+    }
+
+    /**
+     * An admin takes one Wardrobe Scroll in the wardrobe: for a whole skin, or for its piece in
+     * {@code slotKey} (see {@link SkinGrant#forWardrobe}). Anyone below the admin permission level,
+     * or a skin the catalog does not have, gets nothing.
+     */
+    public static void takeFromWardrobe(ServerPlayer player, String skinId, String slotKey) {
+        if (!player.hasPermissions(org.origins_yggdrasil.yggdrasil_origins.YggdrasilOrigins.config().adminPermissionLevel)) {
+            return;
+        }
+        if (SkinCatalog.byId(skinId).isEmpty()) return;
+        SkinGrantData data = SkinGrantData.of(SkinGrant.forWardrobe(skinId, CosmeticSlot.parse(slotKey)));
+        handOver(player, data, 1);
+        SkinStorage.logEvent("SCROLL_TAKE", player.getGameProfile().getName() + " took a scroll "
+            + data.summary() + " in the wardrobe", false);
+        player.displayClientMessage(Component.translatable("message.yggdrasil_origins.scroll_taken",
+            YggItems.skinScroll(data).getHoverName()), true);
     }
 
     private static int unlockForCurrentOrigin(CommandSourceStack source, Collection<ServerPlayer> targets,
