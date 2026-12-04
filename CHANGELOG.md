@@ -100,6 +100,11 @@ Work since 1.0.0. Minecraft 1.21.1, Fabric.
 
 ### Picker
 
+- **The encyclopedia lists the paths of one origin.** Its paths page used to list every path of
+  every origin; it now lists the paths of the origin selected among the origins (and the paths
+  any origin can take), and its heading names that origin. It opens on the player's own
+  origin, and going back to the origins selects the one whose paths were shown. Choosing a
+  path in the picker is unchanged.
 - **"My Origin" opens with `I`, not `L`.** `L` is vanilla's Advancements key, and vanilla hands a
   key to one mapping only: depending on the modpack, either the advancements or this screen
   silently never opened. Players who already saved `L` keep it until they change it in Controls.
@@ -130,7 +135,9 @@ Work since 1.0.0. Minecraft 1.21.1, Fabric.
   - Modded armour goes too: the 3D armour of the RPG series (armour model API), GeckoLib,
     AzureLib Armor and Fabric armour renderers is drawn inside the vanilla armour layer that is
     skipped, and armour layers of their own (Create's backtank) are skipped as well.
-  - The wardrobe mannequin still wears the armour it is asked to preview.
+  - Only players in the world lose their armour: armour stands, target dummies, mannequins,
+    NPCs and mobs keep theirs, and so do the wardrobe mannequin and the player previews of
+    other mods.
 - **Race parts over armour.** Horns, ears, tails, wings, fins, crests, halos and other parts that
   stick out are drawn over a helmet, a chestplate, a carved pumpkin or a skull; hair, headbands and
   small details stay hidden under them. They are drawn after the armour layer, so what lies inside

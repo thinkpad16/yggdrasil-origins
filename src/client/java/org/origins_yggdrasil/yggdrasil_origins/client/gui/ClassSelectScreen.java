@@ -161,8 +161,16 @@ public class ClassSelectScreen extends YggContainerScreen {
     private MiniHit emptyResetHit;
     private boolean awaitingLayerSync;
     private boolean awaitingMyOriginSync;
-    /** Which layer the encyclopedia shows: 0 origins, 1 paths (all of them, of every origin), ... */
+    /** Which layer the encyclopedia shows: 0 origins, 1 paths (of {@link #browseOrigin}), ... */
     private int browseLayerIndex;
+    /**
+     * The origin whose paths the encyclopedia shows: the one selected in its list of origins when
+     * the paths were opened, so only the paths that origin can take are listed (and the ones any
+     * origin can take). Null lists the paths of every origin.
+     */
+    private ResourceLocation browseOrigin;
+    /** The list was just swapped for another one: select the row that belongs to it. */
+    private boolean freshList = true;
 
     private ClassSelectScreen(YggMenu menu, Inventory inv, ClientClasses.LayerInfo layer,
                               Component title, Mode mode) {
@@ -230,11 +238,30 @@ public class ClassSelectScreen extends YggContainerScreen {
 
     /** The encyclopedia list of one layer: all its classes, also those of other origins (paths). */
     private static ClientClasses.LayerInfo buildBrowseLayer(int index) {
+        return buildBrowseLayer(index, null);
+    }
+
+    /**
+     * The encyclopedia list of one layer. Past the origins only the classes {@code origin} can
+     * take are listed: its own paths and those of any origin; a null origin lists them all.
+     */
+    private static ClientClasses.LayerInfo buildBrowseLayer(int index, ResourceLocation origin) {
         List<ClientClasses.LayerInfo> layers = ClientClasses.layers();
         if (index < 0 || index >= layers.size()) return null;
         ClientClasses.LayerInfo shown = layers.get(index);
         List<ClientClasses.ClassInfo> all = ClientClasses.catalog(shown.id());
+        if (index > 0 && origin != null) {
+            all = all.stream()
+                .filter(info -> ClientClasses.requires(info.id()).map(origin::equals).orElse(true))
+                .toList();
+        }
         return all.isEmpty() ? null : new ClientClasses.LayerInfo(shown.id(), shown.required(), all);
+    }
+
+    /** The origin this player has chosen, if any. */
+    private static ResourceLocation ownOrigin() {
+        List<ClientClasses.LayerInfo> layers = ClientClasses.layers();
+        return layers.isEmpty() ? null : ClientClasses.chosen(layers.get(0).id()).orElse(null);
     }
 
     /** The next layer the encyclopedia can show after the current one (wrapping), or -1. */
@@ -248,7 +275,19 @@ public class ClassSelectScreen extends YggContainerScreen {
     }
 
     private void browseLayer(int index) {
-        if (buildBrowseLayer(index) == null) return;
+        // coming from My Origin, the encyclopedia starts again from the player's own origin
+        if (mode != Mode.BROWSE) browseOrigin = null;
+        if (index > 0) {
+            // the paths of the origin being looked at: the one selected among the origins
+            if (mode == Mode.BROWSE && browseLayerIndex == 0 && !shown.isEmpty()) {
+                browseOrigin = shown.get(Mth.clamp(picked, 0, shown.size() - 1)).id();
+            } else if (browseOrigin == null) {
+                browseOrigin = ownOrigin();
+            }
+            // an origin no path is for: show them all rather than nothing
+            if (buildBrowseLayer(index, browseOrigin) == null) browseOrigin = null;
+        }
+        if (buildBrowseLayer(index, browseOrigin) == null) return;
         browseLayerIndex = index;
         switchReadOnlyMode(Mode.BROWSE);
     }
@@ -262,12 +301,17 @@ public class ClassSelectScreen extends YggContainerScreen {
             return ClientClasses.layerOf(info.id()).map(ClientClasses.LayerInfo::title).orElse(null);
         }
         if (mode == Mode.BROWSE && browseLayerIndex > 0) {
-            return ClientClasses.requires(info.id())
-                .<Component>map(origin -> Component.translatable("gui.yggdrasil_origins.picker.path_of",
-                    Component.translatable("origin." + origin.getNamespace() + "." + origin.getPath() + ".name")))
-                .orElse(Component.translatable("gui.yggdrasil_origins.picker.path_any"));
+            var needs = ClientClasses.requires(info.id());
+            if (needs.isEmpty()) return Component.translatable("gui.yggdrasil_origins.picker.path_any");
+            // the heading already names the origin whose paths these are
+            if (needs.get().equals(browseOrigin)) return null;
+            return Component.translatable("gui.yggdrasil_origins.picker.path_of", originName(needs.get()));
         }
         return null;
+    }
+
+    private static Component originName(ResourceLocation origin) {
+        return Component.translatable("origin." + origin.getNamespace() + "." + origin.getPath() + ".name");
     }
 
     private boolean isReadOnly() {
@@ -284,6 +328,8 @@ public class ClassSelectScreen extends YggContainerScreen {
         String query = (search == null || !hasSearchAndFilters())
             ? "" : YggSearchBox.fold(search.getValue().trim());
         ClientClasses.ClassInfo previous = shown.isEmpty() ? null : shown.get(Mth.clamp(picked, 0, shown.size() - 1));
+        boolean fresh = freshList;
+        freshList = false;
         shown.clear();
         listChangedAt = Util.getMillis();
         for (ClientClasses.ClassInfo info : layer.classes()) {
@@ -291,10 +337,19 @@ public class ClassSelectScreen extends YggContainerScreen {
             if (query.isEmpty() || matches(info, query)) shown.add(info);
         }
         picked = 0;
-        if (previous != null) {
-            int at = shown.indexOf(previous);
-            if (at >= 0) picked = at;
-        } else if (mode == Mode.PICKER) {
+        int previousAt = previous == null ? -1 : shown.indexOf(previous);
+        if (previousAt >= 0) {
+            picked = previousAt;
+        } else if (mode == Mode.BROWSE && browseLayerIndex == 0 && (previous == null || fresh)) {
+            // the encyclopedia's origins open on the one whose paths were just looked at, else the player's own
+            ResourceLocation wanted = browseOrigin != null ? browseOrigin : ownOrigin();
+            for (int i = 0; wanted != null && i < shown.size(); i++) {
+                if (shown.get(i).id().equals(wanted)) {
+                    picked = i;
+                    break;
+                }
+            }
+        } else if (previous == null && mode == Mode.PICKER) {
             // Pre-select the player's currently chosen origin/path when reopening /ygg gui or stepping back.
             var current = ClientClasses.chosen(layer.id());
             if (current.isPresent()) {
@@ -616,11 +671,12 @@ public class ClassSelectScreen extends YggContainerScreen {
 
     private void switchReadOnlyMode(Mode nextMode) {
         ClientClasses.LayerInfo nextLayer = nextMode == Mode.MINE
-            ? buildMineLayer() : buildBrowseLayer(browseLayerIndex);
+            ? buildMineLayer() : buildBrowseLayer(browseLayerIndex, browseOrigin);
         if (nextLayer == null) return;
         mode = nextMode;
         layer = nextLayer;
         picked = 0;
+        freshList = true;
         impactFilter = -1;
         if (search != null) search.setValue("");
         listScrollTarget = 0;
@@ -918,7 +974,10 @@ public class ClassSelectScreen extends YggContainerScreen {
             case MINE -> Component.translatable("gui.yggdrasil_origins.picker.mine");
             case BROWSE -> browseLayerIndex == 0
                 ? Component.translatable("gui.yggdrasil_origins.picker.encyclopedia")
-                : Component.translatable("gui.yggdrasil_origins.picker.encyclopedia_of", layer.title());
+                : browseOrigin != null
+                    ? Component.translatable("gui.yggdrasil_origins.picker.encyclopedia_of_origin",
+                        layer.title(), originName(browseOrigin))
+                    : Component.translatable("gui.yggdrasil_origins.picker.encyclopedia_of", layer.title());
             case PICKER -> layer.title();
         };
         graphics.drawString(font, heading, 1, 1, withAlpha(0x000000, 0.55f * in), false);

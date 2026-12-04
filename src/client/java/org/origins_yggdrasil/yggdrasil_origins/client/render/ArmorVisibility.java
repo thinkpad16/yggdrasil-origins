@@ -33,11 +33,19 @@ public final class ArmorVisibility {
         YggdrasilOrigins.config().save();
     }
 
-    /** Whether this client leaves out {@code entity}'s armour: only players, never the mannequin. */
+    /**
+     * Whether this client leaves out {@code entity}'s armour. Only the players of this world are
+     * meant: this one, and the others the level counts among its players. Armour stands, target
+     * dummies, mannequins, NPCs and mobs always wear theirs, and so does any stand-in player drawn
+     * in a screen (the wardrobe's mannequin, previews of other mods), which no world counts.
+     */
     public static boolean hides(Entity entity) {
         if (!(entity instanceof Player player) || player instanceof PreviewStudio.Mannequin) return false;
         HiddenArmor mode = mode();
-        return mode != HiddenArmor.NONE && mode.hidesOn(player == Minecraft.getInstance().player);
+        if (mode == HiddenArmor.NONE) return false;
+        Minecraft client = Minecraft.getInstance();
+        if (player == client.player) return mode.hidesOn(true);
+        return mode.hidesOn(false) && client.level != null && client.level.players().contains(player);
     }
 
     /** Whether {@code player} is drawn wearing a piece of armour in {@code slot}. */
