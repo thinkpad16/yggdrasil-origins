@@ -463,7 +463,7 @@ The function turns the rolled item into a Wardrobe Scroll, or gives the skin dir
 | `rarity` / `min_rarity` / `max_rarity` | — | Only skins of that rarity, or in that range (`common` … `legendary`). |
 | `origins` / `exclude` | — | Only skins of these origins / never these origins or skin ids. |
 | `slots` | — | Only pieces for these slots (`head`, `torso`, `back`, `right_arm`, `left_arm`). |
-| `whole_only` | — | `true`: only sets sold whole; `false`: only sets sold by piece. |
+| `whole_only` | — | `true`: only sets given whole; `false`: only sets given by the piece. |
 | `only_missing` | `true` | Pick only what the player does not own yet. |
 | `fallback` | — | Grant given when nothing new is left (for example `"random_piece"`). |
 | `resolve` | `"on_use"` | `on_use` picks when the scroll is read; `on_drop` picks when the loot is rolled, and the tooltip names the skin. |

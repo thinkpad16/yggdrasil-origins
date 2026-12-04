@@ -81,6 +81,19 @@ public record SkinGrantData(Optional<String> grant, List<Weighted> pool, Filter 
             return wholeOnly.isEmpty() || wholeOnly.get() == SkinCatalog.isWholeSetOnly(entry.id());
         }
 
+        /** The filters as the scroll's data names them, for logs: {@code rarity=epic origins=elf}. */
+        public String summary() {
+            List<String> parts = new ArrayList<>();
+            rarity.ifPresent(r -> parts.add("rarity=" + r.key()));
+            minRarity.ifPresent(r -> parts.add("min_rarity=" + r.key()));
+            maxRarity.ifPresent(r -> parts.add("max_rarity=" + r.key()));
+            if (!origins.isEmpty()) parts.add("origins=" + String.join(",", origins));
+            if (!exclude.isEmpty()) parts.add("exclude=" + String.join(",", exclude));
+            if (!slots.isEmpty()) parts.add("slots=" + String.join(",", slots.stream().map(CosmeticSlot::key).toList()));
+            wholeOnly.ifPresent(whole -> parts.add("whole_only=" + whole));
+            return String.join(" ", parts);
+        }
+
         /** The slots a piece may be given in: all of the skin's, or those the filter names. */
         public List<CosmeticSlot> pieceSlots(SkinCatalog.Entry entry) {
             List<CosmeticSlot> out = new ArrayList<>();
@@ -217,7 +230,7 @@ public record SkinGrantData(Optional<String> grant, List<Weighted> pool, Filter 
             }
             out.append(']');
         }
-        if (!filter.isEmpty()) out.append(" filter=").append(filter);
+        if (!filter.isEmpty()) out.append(' ').append(filter.summary());
         if (!onlyMissing) out.append(" only_missing=false");
         fallback.ifPresent(f -> out.append(" fallback=\"").append(f).append('"'));
         boundName.ifPresent(name -> out.append(" bound_to=").append(name));

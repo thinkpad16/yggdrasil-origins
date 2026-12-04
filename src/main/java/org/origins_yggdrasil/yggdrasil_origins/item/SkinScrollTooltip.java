@@ -153,7 +153,7 @@ public final class SkinScrollTooltip {
                     out.add(line("detail.none", ChatFormatting.RED));
                     return preview;
                 }
-                out.add(line("detail.pieces_pool", ChatFormatting.GRAY, preview.choices(), preview.skins().size()));
+                out.add(line("detail.pieces_pool", ChatFormatting.GRAY, preview.choices()));
                 list(preview.skins(), data.filter(), true, owned, listed, out, cut);
                 fresh(preview, data, out);
             }

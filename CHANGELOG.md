@@ -90,6 +90,13 @@ Work since 1.0.0. Minecraft 1.21.1, Fabric.
   apostrophe (ʼ) and the informal "ти" everywhere, as the rest of the file does.
 - **Search ignores apostrophes**: "здоров'я" typed on a keyboard now finds "здоровʼя", in the
   picker and in the Wardrobe alike.
+- **The Wardrobe Scroll's tooltip reads plainly.** A random scroll says you get one of the
+  pieces or skins listed below and how many there are, instead of "pieces to pick from" (you
+  pick nothing: it is random). Its filters say what they do ("Only these origins", "Never
+  gives"), Ukrainian calls rarity "рідкість" as the Wardrobe does, and the advanced tooltip
+  (F3+H) shows the filters as the scroll's data names them (`rarity=epic`) instead of a raw dump.
+- **The last "ви" is gone**: the hide-armor button, the dragonborn's breath and the
+  no-active-ability message say "ти" like everything else, and every Ukrainian apostrophe is ʼ.
 - Numbers in every ability and origin text are untouched; the pass checked each changed line.
 
 ### Controls

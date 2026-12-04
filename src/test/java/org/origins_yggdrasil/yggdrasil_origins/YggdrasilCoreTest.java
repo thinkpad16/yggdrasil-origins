@@ -829,6 +829,50 @@ class YggdrasilCoreTest {
     }
 
     @Test
+    void scrollTooltipReadsAsPlainUkrainian() throws Exception {
+        var scroll = grantData("{grant:'elf random_piece',rarity:'epic'}").getOrThrow();
+        assertEquals("\"elf random_piece\" rarity=epic", scroll.summary(), "F3+H names the filter as the data does");
+
+        JsonObject uk = JsonParser.parseString(Files.readString(
+            Path.of("src/main/resources/assets/yggdrasil_origins/lang/uk_ua.json"))).getAsJsonObject();
+        net.minecraft.locale.Language before = net.minecraft.locale.Language.getInstance();
+        net.minecraft.locale.Language.inject(new net.minecraft.locale.Language() {
+            @Override
+            public String getOrDefault(String key, String fallback) {
+                return uk.has(key) ? uk.get(key).getAsString() : fallback;
+            }
+
+            @Override
+            public boolean has(String key) {
+                return uk.has(key);
+            }
+
+            @Override
+            public boolean isDefaultRightToLeft() {
+                return false;
+            }
+
+            @Override
+            public net.minecraft.util.FormattedCharSequence getVisualOrder(net.minecraft.network.chat.FormattedText text) {
+                return net.minecraft.util.FormattedCharSequence.EMPTY;
+            }
+        });
+        String text;
+        try {
+            List<net.minecraft.network.chat.Component> lines = new java.util.ArrayList<>();
+            org.origins_yggdrasil.yggdrasil_origins.item.SkinScrollTooltip.append(scroll, lines);
+            text = String.join("\n", lines.stream().map(net.minecraft.network.chat.Component::getString).toList());
+        } finally {
+            net.minecraft.locale.Language.inject(before);
+        }
+        System.out.println(text);
+        assertTrue(text.startsWith("Випадковий сувій: "), text);
+        assertTrue(text.contains("Випаде одна з частин нижче (усього: "), "a random piece is not picked by you: " + text);
+        assertTrue(text.contains("Рідкість: Епічний"), "rarity is \"рідкість\", as in the Wardrobe: " + text);
+        assertFalse(text.contains("%s") || text.contains("yggdrasil_origins.") || text.contains("на вибір"), text);
+    }
+
+    @Test
     void randomScrollOfOneOriginAndOneRarity() {
         java.util.function.Function<String, String> originOf = org.origins_yggdrasil.yggdrasil_origins.visual.SkinGrant::originOf;
         assertEquals("elf", originOf.apply("elf random_set"));
