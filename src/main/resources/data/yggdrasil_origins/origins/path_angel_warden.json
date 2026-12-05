@@ -5,6 +5,7 @@
   "order": 28,
   "impact": 1,
   "powers": [
+    "yggdrasil_origins:path_angel_warden_sanctuary",
     "yggdrasil_origins:path_angel_warden_mercy",
     "yggdrasil_origins:path_angel_warden_fragile"
   ],

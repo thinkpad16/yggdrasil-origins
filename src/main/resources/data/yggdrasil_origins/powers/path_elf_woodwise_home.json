@@ -1,23 +1,20 @@
 {
-  "type": "apoli:attribute",
-  "modifiers": [
-    {
-      "id": "yggdrasil_origins:path_elf_woodwise_home_damage",
-      "attribute": "ranged_weapon:damage",
-      "amount": 0.06,
-      "operation": "add_multiplied_total"
-    },
-    {
-      "id": "yggdrasil_origins:path_elf_woodwise_home_distance",
-      "attribute": "combat_roll:distance",
-      "amount": 0.04,
-      "operation": "add_multiplied_base"
-    },
-    {
-      "id": "yggdrasil_origins:path_elf_woodwise_home_evasion_chance",
-      "attribute": "spell_engine:evasion_chance",
-      "amount": 0.04,
-      "operation": "add_multiplied_base"
-    }
-  ]
+  "type": "apoli:modify_damage_dealt",
+  "modifier": {
+    "operation": "multiply_base_additive",
+    "amount": 0.18
+  },
+  "target_condition": {
+    "type": "apoli:any_of",
+    "conditions": [
+      {
+        "type": "apoli:entity_tag",
+        "tag": "minecraft:undead"
+      },
+      {
+        "type": "apoli:entity_tag",
+        "tag": "minecraft:arthropod"
+      }
+    ]
+  }
 }

@@ -1,0 +1,15 @@
+{
+  "type": "apoli:action_over_time",
+  "interval": 40,
+  "hidden": true,
+  "condition": {
+    "type": "apoli:combat_recently",
+    "seconds": 4,
+    "inverted": true
+  },
+  "entity_action": {
+    "type": "apoli:change_resource",
+    "resource": "yggdrasil_origins:path_orc_berserker_rage",
+    "change": -1
+  }
+}

@@ -1,11 +1,11 @@
 {
-  "type": "apoli:attribute",
-  "modifiers": [
-    {
-      "id": "yggdrasil_origins:path_elf_venomstring_hands_rogue_weapon_damage",
-      "attribute": "attributes_ld:rogue_weapon_damage",
-      "amount": 0.03,
-      "operation": "add_multiplied_base"
-    }
-  ]
+  "type": "apoli:modify_projectile_damage",
+  "modifier": {
+    "operation": "multiply_base_additive",
+    "amount": 0.15
+  },
+  "target_condition": {
+    "type": "apoli:status_effect",
+    "effect": "minecraft:poison"
+  }
 }

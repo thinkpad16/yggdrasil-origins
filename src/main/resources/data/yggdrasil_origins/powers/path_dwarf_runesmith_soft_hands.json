@@ -1,0 +1,11 @@
+{
+  "type": "apoli:attribute",
+  "modifiers": [
+    {
+      "id": "yggdrasil_origins:path_dwarf_runesmith_soft_hands_block_break_speed",
+      "attribute": "minecraft:player.block_break_speed",
+      "amount": -0.15,
+      "operation": "add_multiplied_base"
+    }
+  ]
+}

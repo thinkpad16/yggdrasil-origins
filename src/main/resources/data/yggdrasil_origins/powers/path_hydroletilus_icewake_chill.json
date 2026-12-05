@@ -1,0 +1,17 @@
+{
+  "type": "apoli:attribute",
+  "modifiers": [
+    {
+      "id": "yggdrasil_origins:path_hydroletilus_icewake_chill_frost",
+      "attribute": "spell_power:frost",
+      "amount": 0.04,
+      "operation": "add_multiplied_total"
+    },
+    {
+      "id": "yggdrasil_origins:path_hydroletilus_icewake_chill_tenacity",
+      "attribute": "mrpg_lib:tenacity",
+      "amount": 0.08,
+      "operation": "add_multiplied_base"
+    }
+  ]
+}

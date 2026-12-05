@@ -2,9 +2,9 @@
   "type": "apoli:attribute",
   "modifiers": [
     {
-      "id": "yggdrasil_origins:path_angel_warden_fragile_max_health",
+      "id": "yggdrasil_origins:path_angel_warden_fragile_health",
       "attribute": "minecraft:generic.max_health",
-      "amount": -6.0,
+      "amount": -4.0,
       "operation": "add_value"
     }
   ]

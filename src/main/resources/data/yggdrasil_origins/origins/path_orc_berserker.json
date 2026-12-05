@@ -1,0 +1,16 @@
+{
+  "icon": {
+    "id": "minecraft:iron_axe"
+  },
+  "order": 58,
+  "impact": 1,
+  "powers": [
+    "yggdrasil_origins:path_orc_berserker_rage",
+    "yggdrasil_origins:path_orc_berserker_fury",
+    "yggdrasil_origins:path_orc_berserker_frenzy",
+    "yggdrasil_origins:path_orc_berserker_stoke",
+    "yggdrasil_origins:path_orc_berserker_strike",
+    "yggdrasil_origins:path_orc_berserker_cool",
+    "yggdrasil_origins:path_orc_berserker_reckless"
+  ]
+}

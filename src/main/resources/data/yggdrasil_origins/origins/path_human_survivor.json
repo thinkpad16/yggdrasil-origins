@@ -1,0 +1,12 @@
+{
+  "icon": {
+    "id": "minecraft:bread"
+  },
+  "order": 62,
+  "impact": 1,
+  "powers": [
+    "yggdrasil_origins:path_human_survivor_forage",
+    "yggdrasil_origins:path_human_survivor_fed",
+    "yggdrasil_origins:path_human_survivor_starving"
+  ]
+}

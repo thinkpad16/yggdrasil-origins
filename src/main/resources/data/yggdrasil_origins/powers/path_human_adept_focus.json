@@ -1,0 +1,17 @@
+{
+  "type": "apoli:conditioned_attribute",
+  "tick_rate": 5,
+  "condition": {
+    "type": "apoli:combat_recently",
+    "seconds": 8,
+    "inverted": true
+  },
+  "modifiers": [
+    {
+      "id": "yggdrasil_origins:path_human_adept_focus_generic",
+      "attribute": "spell_power:generic",
+      "amount": 0.12,
+      "operation": "add_multiplied_base"
+    }
+  ]
+}

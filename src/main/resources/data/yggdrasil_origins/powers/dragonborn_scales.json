@@ -2,8 +2,8 @@
   "type": "apoli:attribute",
   "modifiers": [
     {
-      "id": "yggdrasil_origins:dragonborn_scales_armor",
-      "attribute": "minecraft:generic.armor",
+      "id": "yggdrasil_origins:dragonborn_scales_damage_reduction",
+      "attribute": "eden_ld:damage_reduction",
       "amount": 4.0,
       "operation": "add_value"
     },

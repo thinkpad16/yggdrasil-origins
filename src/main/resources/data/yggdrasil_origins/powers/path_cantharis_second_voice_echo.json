@@ -1,17 +1,32 @@
 {
-  "type": "apoli:attribute",
-  "modifiers": [
-    {
-      "id": "yggdrasil_origins:path_cantharis_second_voice_echo_arcane",
-      "attribute": "spell_power:arcane",
-      "amount": 0.05,
-      "operation": "add_multiplied_total"
-    },
-    {
-      "id": "yggdrasil_origins:path_cantharis_second_voice_echo_haste",
-      "attribute": "spell_power:haste",
-      "amount": 0.06,
-      "operation": "add_multiplied_base"
+  "type": "apoli:modify_damage_dealt",
+  "modifiers": [],
+  "target_action": {
+    "type": "apoli:random_chance",
+    "chance": 0.15,
+    "action": {
+      "type": "apoli:sequence",
+      "actions": [
+        {
+          "type": "apoli:damage",
+          "fraction_of_damage_taken": 0.35,
+          "damage_type": "minecraft:magic",
+          "ignore_hurt_cooldown": true
+        },
+        {
+          "type": "apoli:spawn_particles",
+          "particle": "minecraft:note",
+          "count": 4,
+          "speed": 0.5,
+          "spread": 0.4
+        },
+        {
+          "type": "apoli:play_sound",
+          "sound": "minecraft:block.amethyst_block.chime",
+          "volume": 1.0,
+          "pitch": 1.3
+        }
+      ]
     }
-  ]
+  }
 }

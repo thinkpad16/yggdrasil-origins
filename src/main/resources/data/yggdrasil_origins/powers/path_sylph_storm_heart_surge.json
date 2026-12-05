@@ -12,10 +12,10 @@
       "operation": "add_multiplied_total"
     },
     {
-      "id": "yggdrasil_origins:path_sylph_storm_heart_surge_lightning",
-      "attribute": "spell_power:lightning",
+      "id": "yggdrasil_origins:path_sylph_storm_heart_surge_critical_chance",
+      "attribute": "spell_power:critical_chance",
       "amount": 0.03,
-      "operation": "add_multiplied_total"
+      "operation": "add_multiplied_base"
     },
     {
       "id": "yggdrasil_origins:path_sylph_storm_heart_surge_haste",

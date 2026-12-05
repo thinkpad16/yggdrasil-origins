@@ -1,0 +1,10 @@
+{
+  "type": "apoli:self_action_on_hit",
+  "cooldown": 10,
+  "hidden": true,
+  "entity_action": {
+    "type": "apoli:change_resource",
+    "resource": "yggdrasil_origins:path_vortan_momentum_tempo",
+    "change": 1
+  }
+}

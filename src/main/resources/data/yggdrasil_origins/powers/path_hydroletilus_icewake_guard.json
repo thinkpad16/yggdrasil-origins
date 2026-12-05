@@ -1,23 +1,31 @@
 {
-  "type": "apoli:attribute",
-  "modifiers": [
-    {
-      "id": "yggdrasil_origins:path_hydroletilus_icewake_guard_0",
-      "attribute": "minecraft:generic.armor",
-      "amount": 2.0,
-      "operation": "add_value"
-    },
-    {
-      "id": "yggdrasil_origins:path_hydroletilus_icewake_guard_1",
-      "attribute": "spell_power:frost",
-      "amount": 0.02,
-      "operation": "add_multiplied_total"
-    },
-    {
-      "id": "yggdrasil_origins:path_hydroletilus_icewake_guard_2",
-      "attribute": "mrpg_lib:tenacity",
-      "amount": 0.08,
-      "operation": "add_multiplied_base"
+  "type": "apoli:active_self",
+  "cooldown": 320,
+  "hud_render": {
+    "should_render": true
+  },
+  "entity_action": {
+    "type": "yggdrasil_origins:breath",
+    "range": 6.0,
+    "angle": 50,
+    "damage": 3.0,
+    "fire_seconds": 0,
+    "exhaustion": 2.0,
+    "damage_type": "minecraft:freeze",
+    "ignite_blocks": false,
+    "particle": "minecraft:snowflake",
+    "secondary_particle": "minecraft:cloud",
+    "sound": "minecraft:entity.player.hurt_freeze",
+    "target_action": {
+      "type": "apoli:apply_effect",
+      "effects": [
+        {
+          "id": "minecraft:slowness",
+          "effect": "minecraft:slowness",
+          "duration": 60,
+          "amplifier": 1
+        }
+      ]
     }
-  ]
+  }
 }

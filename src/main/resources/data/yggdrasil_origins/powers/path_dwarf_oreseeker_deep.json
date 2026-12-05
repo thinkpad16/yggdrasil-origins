@@ -19,8 +19,8 @@
       "operation": "add_multiplied_base"
     },
     {
-      "id": "yggdrasil_origins:path_dwarf_oreseeker_deep_armor",
-      "attribute": "minecraft:generic.armor",
+      "id": "yggdrasil_origins:path_dwarf_oreseeker_deep_damage_reduction",
+      "attribute": "eden_ld:damage_reduction",
       "amount": 2.0,
       "operation": "add_value"
     }

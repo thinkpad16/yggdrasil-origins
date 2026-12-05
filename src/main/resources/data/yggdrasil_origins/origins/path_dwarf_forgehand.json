@@ -6,6 +6,7 @@
   "impact": 1,
   "powers": [
     "yggdrasil_origins:path_dwarf_forgehand_hammer",
+    "yggdrasil_origins:path_dwarf_forgehand_stagger",
     "yggdrasil_origins:path_dwarf_forgehand_weight"
   ],
   "visual": {

@@ -13,7 +13,8 @@
         "entity_type": "minecraft:player"
       }
     },
-    "inverted": true
+    "inverted": true,
+    "count_self": false
   },
   "modifiers": [
     {

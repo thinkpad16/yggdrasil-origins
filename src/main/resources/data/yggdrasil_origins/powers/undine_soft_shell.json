@@ -8,8 +8,8 @@
       "operation": "add_value"
     },
     {
-      "id": "yggdrasil_origins:undine_soft_shell_armor",
-      "attribute": "minecraft:generic.armor",
+      "id": "yggdrasil_origins:undine_soft_shell_damage_reduction",
+      "attribute": "eden_ld:damage_reduction",
       "amount": -2.0,
       "operation": "add_value"
     },

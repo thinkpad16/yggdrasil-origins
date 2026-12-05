@@ -14,8 +14,8 @@
   },
   "modifiers": [
     {
-      "id": "yggdrasil_origins:path_lisovyk_greenwhisper_open_armor",
-      "attribute": "minecraft:generic.armor",
+      "id": "yggdrasil_origins:path_lisovyk_greenwhisper_open_damage_reduction",
+      "attribute": "eden_ld:damage_reduction",
       "amount": -2.0,
       "operation": "add_value"
     },

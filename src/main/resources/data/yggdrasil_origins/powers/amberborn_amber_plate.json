@@ -2,9 +2,9 @@
   "type": "apoli:attribute",
   "modifiers": [
     {
-      "id": "yggdrasil_origins:amberborn_amber_plate_armor",
-      "attribute": "minecraft:generic.armor",
-      "amount": 4.0,
+      "id": "yggdrasil_origins:amberborn_amber_plate_damage_reduction",
+      "attribute": "eden_ld:damage_reduction",
+      "amount": 3.0,
       "operation": "add_value"
     },
     {

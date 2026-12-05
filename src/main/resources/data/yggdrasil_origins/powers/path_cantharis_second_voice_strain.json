@@ -2,15 +2,15 @@
   "type": "apoli:attribute",
   "modifiers": [
     {
-      "id": "yggdrasil_origins:path_cantharis_second_voice_strain_max_health",
+      "id": "yggdrasil_origins:path_cantharis_second_voice_strain_health",
       "attribute": "minecraft:generic.max_health",
-      "amount": -6.0,
+      "amount": -4.0,
       "operation": "add_value"
     },
     {
-      "id": "yggdrasil_origins:path_cantharis_second_voice_strain_wand_damage",
+      "id": "yggdrasil_origins:path_cantharis_second_voice_strain_wand",
       "attribute": "attributes_ld:wand_damage",
-      "amount": -0.15,
+      "amount": -0.1,
       "operation": "add_multiplied_base"
     }
   ]

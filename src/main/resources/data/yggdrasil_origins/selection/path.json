@@ -63,6 +63,10 @@
       "requires": "yggdrasil_origins:orc"
     },
     {
+      "id": "yggdrasil_origins:path_orc_berserker",
+      "requires": "yggdrasil_origins:orc"
+    },
+    {
       "id": "yggdrasil_origins:path_dwarf_oreseeker",
       "requires": "yggdrasil_origins:dwarf"
     },
@@ -99,7 +103,15 @@
       "requires": "yggdrasil_origins:ferrine"
     },
     {
+      "id": "yggdrasil_origins:path_ferrine_juggernaut",
+      "requires": "yggdrasil_origins:ferrine"
+    },
+    {
       "id": "yggdrasil_origins:path_dwarf_forgehand",
+      "requires": "yggdrasil_origins:dwarf"
+    },
+    {
+      "id": "yggdrasil_origins:path_dwarf_runesmith",
       "requires": "yggdrasil_origins:dwarf"
     },
     {
@@ -135,6 +147,10 @@
       "requires": "yggdrasil_origins:werewolf"
     },
     {
+      "id": "yggdrasil_origins:path_werewolf_lone_wolf",
+      "requires": "yggdrasil_origins:werewolf"
+    },
+    {
       "id": "yggdrasil_origins:path_sylph_storm_heart",
       "requires": "yggdrasil_origins:sylph"
     },
@@ -151,6 +167,10 @@
       "requires": "yggdrasil_origins:mara"
     },
     {
+      "id": "yggdrasil_origins:path_mara_nightmare",
+      "requires": "yggdrasil_origins:mara"
+    },
+    {
       "id": "yggdrasil_origins:path_blazing_crown",
       "requires": "yggdrasil_origins:blazing"
     },
@@ -160,6 +180,14 @@
     },
     {
       "id": "yggdrasil_origins:path_human_levy",
+      "requires": "yggdrasil_origins:human"
+    },
+    {
+      "id": "yggdrasil_origins:path_human_adept",
+      "requires": "yggdrasil_origins:human"
+    },
+    {
+      "id": "yggdrasil_origins:path_human_survivor",
       "requires": "yggdrasil_origins:human"
     },
     {

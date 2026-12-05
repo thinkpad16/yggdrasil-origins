@@ -1,0 +1,13 @@
+{
+  "type": "apoli:action_when_hit",
+  "cooldown": 10,
+  "hidden": true,
+  "bientity_action": {
+    "type": "apoli:target_action",
+    "action": {
+      "type": "apoli:change_resource",
+      "resource": "yggdrasil_origins:path_orc_berserker_rage",
+      "change": 2
+    }
+  }
+}

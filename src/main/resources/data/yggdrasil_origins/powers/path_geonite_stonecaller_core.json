@@ -1,11 +1,38 @@
 {
-  "type": "apoli:attribute",
+  "type": "apoli:conditioned_attribute",
+  "tick_rate": 10,
+  "condition": {
+    "type": "apoli:on_block",
+    "block_condition": {
+      "type": "apoli:any_of",
+      "conditions": [
+        {
+          "type": "apoli:in_tag",
+          "tag": "minecraft:base_stone_overworld"
+        },
+        {
+          "type": "apoli:in_tag",
+          "tag": "minecraft:base_stone_nether"
+        },
+        {
+          "type": "apoli:in_tag",
+          "tag": "minecraft:stone_bricks"
+        }
+      ]
+    }
+  },
   "modifiers": [
     {
       "id": "yggdrasil_origins:path_geonite_stonecaller_core_earth",
       "attribute": "spell_power:earth",
-      "amount": 0.08,
+      "amount": 0.14,
       "operation": "add_multiplied_total"
+    },
+    {
+      "id": "yggdrasil_origins:path_geonite_stonecaller_core_haste",
+      "attribute": "spell_power:haste",
+      "amount": 0.1,
+      "operation": "add_multiplied_base"
     }
   ]
 }

@@ -1,17 +1,25 @@
 {
-  "type": "apoli:attribute",
-  "modifiers": [
-    {
-      "id": "yggdrasil_origins:path_serpentfolk_venom_glands_poison",
-      "attribute": "mrpg_lib:poison_chance",
-      "amount": 0.08,
-      "operation": "add_multiplied_base"
-    },
-    {
-      "id": "yggdrasil_origins:path_serpentfolk_venom_glands_dagger",
-      "attribute": "attributes_ld:rogue_weapon_damage",
-      "amount": 0.05,
-      "operation": "add_multiplied_base"
-    }
-  ]
+  "type": "apoli:target_action_on_hit",
+  "cooldown": 80,
+  "chance": 0.2,
+  "target_condition": {
+    "type": "apoli:living"
+  },
+  "entity_action": {
+    "type": "apoli:apply_effect",
+    "effects": [
+      {
+        "id": "minecraft:poison",
+        "effect": "minecraft:poison",
+        "duration": 80,
+        "amplifier": 0
+      },
+      {
+        "id": "minecraft:slowness",
+        "effect": "minecraft:slowness",
+        "duration": 40,
+        "amplifier": 0
+      }
+    ]
+  }
 }

@@ -2,9 +2,9 @@
   "type": "apoli:attribute",
   "modifiers": [
     {
-      "id": "yggdrasil_origins:path_vortan_momentum_price_max_health",
+      "id": "yggdrasil_origins:path_vortan_momentum_price_health",
       "attribute": "minecraft:generic.max_health",
-      "amount": -5.0,
+      "amount": -3.0,
       "operation": "add_value"
     }
   ]

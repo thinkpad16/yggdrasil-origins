@@ -4,13 +4,7 @@
     {
       "id": "yggdrasil_origins:mara_shadow_word_0",
       "attribute": "spell_power:arcane",
-      "amount": 0.15,
-      "operation": "add_multiplied_total"
-    },
-    {
-      "id": "yggdrasil_origins:mara_shadow_word_1",
-      "attribute": "spell_power:soul",
-      "amount": 0.15,
+      "amount": 0.18,
       "operation": "add_multiplied_total"
     },
     {

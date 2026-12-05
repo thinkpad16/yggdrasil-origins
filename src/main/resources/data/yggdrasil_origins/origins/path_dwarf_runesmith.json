@@ -1,0 +1,14 @@
+{
+  "icon": {
+    "id": "minecraft:amethyst_shard"
+  },
+  "order": 64,
+  "impact": 1,
+  "powers": [
+    "yggdrasil_origins:path_dwarf_runesmith_runes",
+    "yggdrasil_origins:path_dwarf_runesmith_flare",
+    "yggdrasil_origins:path_dwarf_runesmith_etch",
+    "yggdrasil_origins:path_dwarf_runesmith_lore",
+    "yggdrasil_origins:path_dwarf_runesmith_soft_hands"
+  ]
+}

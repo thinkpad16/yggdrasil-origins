@@ -6,6 +6,7 @@
   "impact": 1,
   "powers": [
     "yggdrasil_origins:path_serpentfolk_molt_renew",
+    "yggdrasil_origins:path_serpentfolk_molt_cycle",
     "yggdrasil_origins:path_serpentfolk_molt_skin"
   ],
   "visual": {

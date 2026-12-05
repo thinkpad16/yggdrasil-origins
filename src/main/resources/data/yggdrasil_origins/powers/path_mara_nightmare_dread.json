@@ -1,0 +1,42 @@
+{
+  "type": "apoli:target_action_on_hit",
+  "cooldown": 120,
+  "chance": 0.2,
+  "target_condition": {
+    "type": "apoli:living"
+  },
+  "entity_action": {
+    "type": "apoli:sequence",
+    "actions": [
+      {
+        "type": "apoli:apply_effect",
+        "effects": [
+          {
+            "id": "minecraft:weakness",
+            "effect": "minecraft:weakness",
+            "duration": 60,
+            "amplifier": 0
+          },
+          {
+            "id": "minecraft:slowness",
+            "effect": "minecraft:slowness",
+            "duration": 60,
+            "amplifier": 0
+          },
+          {
+            "id": "minecraft:darkness",
+            "effect": "minecraft:darkness",
+            "duration": 60,
+            "amplifier": 0
+          }
+        ]
+      },
+      {
+        "type": "apoli:play_sound",
+        "sound": "minecraft:entity.phantom.ambient",
+        "volume": 0.7,
+        "pitch": 0.6
+      }
+    ]
+  }
+}

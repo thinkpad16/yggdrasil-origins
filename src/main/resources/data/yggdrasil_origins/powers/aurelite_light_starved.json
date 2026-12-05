@@ -13,6 +13,37 @@
         "type": "apoli:status_effect",
         "effect": "minecraft:night_vision",
         "inverted": true
+      },
+      {
+        "type": "apoli:all_of",
+        "inverted": true,
+        "conditions": [
+          {
+            "type": "apoli:power",
+            "power": "yggdrasil_origins:path_aurelite_lightbearer_drink"
+          },
+          {
+            "type": "apoli:equipped_item",
+            "equipment_slot": "offhand",
+            "item_condition": {
+              "type": "apoli:any_of",
+              "conditions": [
+                {
+                  "type": "apoli:ingredient",
+                  "ingredient": {
+                    "item": "minecraft:lantern"
+                  }
+                },
+                {
+                  "type": "apoli:ingredient",
+                  "ingredient": {
+                    "item": "minecraft:soul_lantern"
+                  }
+                }
+              ]
+            }
+          }
+        ]
       }
     ]
   },
@@ -30,15 +61,15 @@
       "operation": "add_multiplied_total"
     },
     {
-      "id": "yggdrasil_origins:aurelite_light_starved_armor",
-      "attribute": "minecraft:generic.armor",
+      "id": "yggdrasil_origins:aurelite_light_starved_damage_reduction",
+      "attribute": "eden_ld:damage_reduction",
       "amount": -3.0,
       "operation": "add_value"
     },
     {
       "id": "yggdrasil_origins:aurelite_light_starved_movement_speed",
       "attribute": "minecraft:generic.movement_speed",
-      "amount": -0.10,
+      "amount": -0.1,
       "operation": "add_multiplied_base"
     }
   ]

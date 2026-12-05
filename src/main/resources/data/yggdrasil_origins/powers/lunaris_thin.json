@@ -8,9 +8,9 @@
       "operation": "add_value"
     },
     {
-      "id": "yggdrasil_origins:lunaris_thin_armor",
-      "attribute": "minecraft:generic.armor",
-      "amount": -2,
+      "id": "yggdrasil_origins:lunaris_thin_damage_reduction",
+      "attribute": "eden_ld:damage_reduction",
+      "amount": -2.0,
       "operation": "add_value"
     }
   ]

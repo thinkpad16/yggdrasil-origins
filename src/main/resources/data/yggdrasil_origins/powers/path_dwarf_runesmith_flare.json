@@ -1,0 +1,40 @@
+{
+  "type": "apoli:action_when_hit",
+  "cooldown": 20,
+  "condition": {
+    "type": "apoli:resource",
+    "resource": "yggdrasil_origins:path_dwarf_runesmith_runes",
+    "comparison": ">=",
+    "compare_to": 3
+  },
+  "bientity_action": {
+    "type": "apoli:target_action",
+    "action": {
+      "type": "apoli:sequence",
+      "actions": [
+        {
+          "type": "apoli:set_resource",
+          "resource": "yggdrasil_origins:path_dwarf_runesmith_runes",
+          "value": 0
+        },
+        {
+          "type": "apoli:absorb",
+          "amount": 5.0
+        },
+        {
+          "type": "apoli:spawn_particles",
+          "particle": "minecraft:enchant",
+          "count": 24,
+          "speed": 0.3,
+          "spread": 0.6
+        },
+        {
+          "type": "apoli:play_sound",
+          "sound": "minecraft:block.amethyst_block.resonate",
+          "volume": 1.0,
+          "pitch": 0.8
+        }
+      ]
+    }
+  }
+}

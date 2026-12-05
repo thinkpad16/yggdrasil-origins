@@ -6,6 +6,7 @@
   "impact": 1,
   "powers": [
     "yggdrasil_origins:path_blazing_crown_burn",
+    "yggdrasil_origins:path_blazing_crown_spark",
     "yggdrasil_origins:path_blazing_crown_spent"
   ],
   "visual": {

@@ -50,6 +50,9 @@ import java.util.function.Predicate;
  * {@code modifiers} add to those numbers while their entity condition holds for the owner, e.g. a
  * path that breathes hotter or a cold that chokes the flame:
  * <pre>{"condition": {"type": "apoli:in_snow"}, "damage": -2, "range": -1.5}</pre>
+ * <p>
+ * {@code target_action}, if given, runs on every creature the cone reaches, after its damage: a
+ * frost breath that slows, a plague breath that poisons.
  */
 final class Breath {
 
@@ -81,6 +84,8 @@ final class Breath {
         SoundEvent sound = json.has("sound")
             ? BuiltInRegistries.SOUND_EVENT.get(ResourceLocation.parse(json.get("sound").getAsString()))
             : null;
+        Actions.Action onTarget = json.has("target_action") ? Actions.parse(json.get("target_action")) : null;
+        if (json.has("target_action") && onTarget == null) return null;
         List<Modifier> modifiers = new ArrayList<>();
         if (json.has("modifiers")) {
             for (JsonElement element : json.getAsJsonArray("modifiers")) {
@@ -98,13 +103,13 @@ final class Breath {
             for (Modifier modifier : modifiers) {
                 if (modifier.when().test(owner)) n = n.plus(modifier.add());
             }
-            breathe(level, owner, n, damageType, igniteBlocks, flame, breath, sound);
+            breathe(level, owner, n, damageType, igniteBlocks, flame, breath, sound, onTarget);
         };
     }
 
     private static void breathe(ServerLevel level, ServerPlayer owner, Numbers n, ResourceLocation damageType,
                                 boolean igniteBlocks, ParticleOptions flame, ParticleOptions breath,
-                                SoundEvent sound) {
+                                SoundEvent sound, Actions.Action onTarget) {
         float range = Mth.clamp(n.range(), 1.0F, 16.0F);
         float halfAngle = Mth.clamp(n.angle(), 5.0F, 170.0F) * 0.5F * Mth.DEG_TO_RAD;
         float damage = Math.max(0.0F, n.damage());
@@ -127,6 +132,7 @@ final class Breath {
             if (fireSeconds > 0.0F && target.isAlive() && !target.fireImmune()) {
                 target.igniteForSeconds(fireSeconds);
             }
+            if (onTarget != null && target.isAlive()) onTarget.accept(owner, target);
         }
 
         if (igniteBlocks && level.getGameRules().getBoolean(GameRules.RULE_MOBGRIEFING) && owner.mayBuild()) {

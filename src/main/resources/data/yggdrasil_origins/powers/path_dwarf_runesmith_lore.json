@@ -1,0 +1,11 @@
+{
+  "type": "apoli:attribute",
+  "modifiers": [
+    {
+      "id": "yggdrasil_origins:path_dwarf_runesmith_lore_earth",
+      "attribute": "spell_power:earth",
+      "amount": 0.1,
+      "operation": "add_multiplied_total"
+    }
+  ]
+}

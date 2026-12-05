@@ -6,6 +6,10 @@
   "impact": 1,
   "powers": [
     "yggdrasil_origins:path_vortan_momentum_tempo",
+    "yggdrasil_origins:path_vortan_momentum_flow",
+    "yggdrasil_origins:path_vortan_momentum_peak",
+    "yggdrasil_origins:path_vortan_momentum_build",
+    "yggdrasil_origins:path_vortan_momentum_fade",
     "yggdrasil_origins:path_vortan_momentum_price"
   ]
 }

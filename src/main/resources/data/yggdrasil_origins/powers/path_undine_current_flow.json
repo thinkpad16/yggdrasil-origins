@@ -1,17 +1,30 @@
 {
-  "type": "apoli:attribute",
-  "modifiers": [
-    {
-      "id": "yggdrasil_origins:path_undine_current_flow_evasion_chance",
-      "attribute": "spell_engine:evasion_chance",
-      "amount": 0.08,
-      "operation": "add_multiplied_base"
-    },
-    {
-      "id": "yggdrasil_origins:path_undine_current_flow_distance",
-      "attribute": "combat_roll:distance",
-      "amount": 0.04,
-      "operation": "add_multiplied_base"
+  "type": "apoli:action_when_hit",
+  "cooldown": 160,
+  "bientity_action": {
+    "type": "apoli:target_action",
+    "action": {
+      "type": "apoli:sequence",
+      "actions": [
+        {
+          "type": "apoli:apply_effect",
+          "effects": [
+            {
+              "id": "minecraft:speed",
+              "effect": "minecraft:speed",
+              "duration": 50,
+              "amplifier": 1
+            }
+          ]
+        },
+        {
+          "type": "apoli:spawn_particles",
+          "particle": "minecraft:splash",
+          "count": 16,
+          "speed": 0.1,
+          "spread": 0.5
+        }
+      ]
     }
-  ]
+  }
 }

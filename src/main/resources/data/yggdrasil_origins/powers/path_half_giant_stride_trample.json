@@ -1,0 +1,27 @@
+{
+  "type": "apoli:conditioned_attribute",
+  "tick_rate": 5,
+  "condition": {
+    "type": "apoli:sprinting"
+  },
+  "modifiers": [
+    {
+      "id": "yggdrasil_origins:path_half_giant_stride_trample_knockback",
+      "attribute": "minecraft:generic.attack_knockback",
+      "amount": 0.6,
+      "operation": "add_value"
+    },
+    {
+      "id": "yggdrasil_origins:path_half_giant_stride_trample_knockback_resistance",
+      "attribute": "minecraft:generic.knockback_resistance",
+      "amount": 0.2,
+      "operation": "add_value"
+    },
+    {
+      "id": "yggdrasil_origins:path_half_giant_stride_trample_warrior",
+      "attribute": "attributes_ld:warrior_weapon_damage",
+      "amount": 0.06,
+      "operation": "add_multiplied_base"
+    }
+  ]
+}

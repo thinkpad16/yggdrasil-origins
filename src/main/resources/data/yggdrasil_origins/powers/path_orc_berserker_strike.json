@@ -1,0 +1,10 @@
+{
+  "type": "apoli:self_action_on_hit",
+  "cooldown": 10,
+  "hidden": true,
+  "entity_action": {
+    "type": "apoli:change_resource",
+    "resource": "yggdrasil_origins:path_orc_berserker_rage",
+    "change": 1
+  }
+}

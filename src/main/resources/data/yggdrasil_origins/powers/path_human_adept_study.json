@@ -1,0 +1,11 @@
+{
+  "type": "apoli:attribute",
+  "modifiers": [
+    {
+      "id": "yggdrasil_origins:path_human_adept_study_haste",
+      "attribute": "spell_power:haste",
+      "amount": 0.05,
+      "operation": "add_multiplied_base"
+    }
+  ]
+}

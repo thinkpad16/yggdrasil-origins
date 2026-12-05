@@ -4,13 +4,13 @@
     {
       "id": "yggdrasil_origins:lisovyk_green_word_0",
       "attribute": "spell_power:earth",
-      "amount": 0.14,
+      "amount": 0.16,
       "operation": "add_multiplied_total"
     },
     {
-      "id": "yggdrasil_origins:lisovyk_green_word_1",
-      "attribute": "spell_power:nature",
-      "amount": 0.12,
+      "id": "yggdrasil_origins:lisovyk_green_word_healing",
+      "attribute": "spell_power:healing",
+      "amount": 0.08,
       "operation": "add_multiplied_total"
     }
   ]

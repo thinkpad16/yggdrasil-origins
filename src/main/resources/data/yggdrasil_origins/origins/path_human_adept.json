@@ -1,0 +1,12 @@
+{
+  "icon": {
+    "id": "minecraft:writable_book"
+  },
+  "order": 61,
+  "impact": 1,
+  "powers": [
+    "yggdrasil_origins:path_human_adept_focus",
+    "yggdrasil_origins:path_human_adept_study",
+    "yggdrasil_origins:path_human_adept_soft"
+  ]
+}

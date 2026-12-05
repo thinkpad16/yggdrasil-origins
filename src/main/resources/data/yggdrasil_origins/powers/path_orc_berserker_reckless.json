@@ -1,0 +1,18 @@
+{
+  "type": "apoli:conditioned_attribute",
+  "tick_rate": 5,
+  "condition": {
+    "type": "apoli:resource",
+    "resource": "yggdrasil_origins:path_orc_berserker_rage",
+    "comparison": ">=",
+    "compare_to": 3
+  },
+  "modifiers": [
+    {
+      "id": "yggdrasil_origins:path_orc_berserker_reckless_damage_taken",
+      "attribute": "spell_engine:damage_taken",
+      "amount": 0.08,
+      "operation": "add_multiplied_base"
+    }
+  ]
+}

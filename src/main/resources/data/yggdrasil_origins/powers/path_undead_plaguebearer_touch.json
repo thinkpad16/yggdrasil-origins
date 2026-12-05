@@ -1,11 +1,43 @@
 {
-  "type": "apoli:attribute",
-  "modifiers": [
-    {
-      "id": "yggdrasil_origins:path_undead_plaguebearer_touch_soul",
-      "attribute": "spell_power:soul",
-      "amount": 0.05,
-      "operation": "add_multiplied_total"
+  "type": "apoli:active_self",
+  "cooldown": 400,
+  "hud_render": {
+    "should_render": true
+  },
+  "entity_action": {
+    "type": "yggdrasil_origins:breath",
+    "range": 5.0,
+    "angle": 70,
+    "damage": 2.0,
+    "fire_seconds": 0,
+    "exhaustion": 2.0,
+    "damage_type": "minecraft:magic",
+    "ignite_blocks": false,
+    "particle": "minecraft:sneeze",
+    "secondary_particle": "minecraft:mycelium",
+    "sound": "minecraft:entity.zombie.infect",
+    "target_action": {
+      "type": "apoli:apply_effect",
+      "effects": [
+        {
+          "id": "minecraft:poison",
+          "effect": "minecraft:poison",
+          "duration": 120,
+          "amplifier": 1
+        },
+        {
+          "id": "minecraft:weakness",
+          "effect": "minecraft:weakness",
+          "duration": 120,
+          "amplifier": 0
+        },
+        {
+          "id": "minecraft:hunger",
+          "effect": "minecraft:hunger",
+          "duration": 120,
+          "amplifier": 0
+        }
+      ]
     }
-  ]
+  }
 }

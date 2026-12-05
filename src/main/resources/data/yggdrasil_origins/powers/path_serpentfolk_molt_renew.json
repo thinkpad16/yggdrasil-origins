@@ -1,17 +1,63 @@
 {
-  "type": "apoli:attribute",
-  "modifiers": [
-    {
-      "id": "yggdrasil_origins:path_serpentfolk_molt_renew_tenacity",
-      "attribute": "mrpg_lib:tenacity",
-      "amount": 0.12,
-      "operation": "add_multiplied_base"
-    },
-    {
-      "id": "yggdrasil_origins:path_serpentfolk_molt_renew_resistance",
-      "attribute": "spell_power:resistance.generic",
-      "amount": 0.08,
-      "operation": "add_multiplied_base"
+  "type": "apoli:action_when_hit",
+  "cooldown": 20,
+  "condition": {
+    "type": "apoli:all_of",
+    "conditions": [
+      {
+        "type": "apoli:relative_health",
+        "comparison": "<",
+        "compare_to": 0.4
+      },
+      {
+        "type": "apoli:power_active",
+        "power": "yggdrasil_origins:path_serpentfolk_molt_cycle"
+      }
+    ]
+  },
+  "bientity_action": {
+    "type": "apoli:target_action",
+    "action": {
+      "type": "apoli:sequence",
+      "actions": [
+        {
+          "type": "apoli:trigger_cooldown",
+          "power": "yggdrasil_origins:path_serpentfolk_molt_cycle"
+        },
+        {
+          "type": "apoli:clear_effect",
+          "effects": [
+            "minecraft:slowness",
+            "minecraft:weakness",
+            "minecraft:mining_fatigue",
+            "minecraft:blindness",
+            "minecraft:hunger",
+            "minecraft:darkness",
+            "minecraft:nausea"
+          ]
+        },
+        {
+          "type": "apoli:heal",
+          "amount": 4.0
+        },
+        {
+          "type": "apoli:apply_effect",
+          "effects": [
+            {
+              "id": "minecraft:speed",
+              "effect": "minecraft:speed",
+              "duration": 80,
+              "amplifier": 1
+            }
+          ]
+        },
+        {
+          "type": "apoli:play_sound",
+          "sound": "minecraft:entity.armadillo.scute_drop",
+          "volume": 1.0,
+          "pitch": 1.0
+        }
+      ]
     }
-  ]
+  }
 }

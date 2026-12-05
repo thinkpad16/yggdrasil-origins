@@ -1,0 +1,11 @@
+{
+  "icon": {
+    "id": "minecraft:phantom_membrane"
+  },
+  "order": 60,
+  "impact": 1,
+  "powers": [
+    "yggdrasil_origins:path_mara_nightmare_dread",
+    "yggdrasil_origins:path_mara_nightmare_sleepless"
+  ]
+}

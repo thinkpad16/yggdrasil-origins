@@ -1,0 +1,39 @@
+{
+  "type": "apoli:active_self",
+  "cooldown": 1800,
+  "hud_render": {
+    "should_render": true
+  },
+  "condition": {
+    "type": "apoli:daytime",
+    "inverted": true
+  },
+  "entity_action": {
+    "type": "apoli:sequence",
+    "actions": [
+      {
+        "type": "apoli:apply_effect",
+        "effects": [
+          {
+            "id": "minecraft:strength",
+            "effect": "minecraft:strength",
+            "duration": 160,
+            "amplifier": 0
+          },
+          {
+            "id": "minecraft:speed",
+            "effect": "minecraft:speed",
+            "duration": 160,
+            "amplifier": 0
+          }
+        ]
+      },
+      {
+        "type": "apoli:play_sound",
+        "sound": "minecraft:entity.wolf.howl",
+        "volume": 1.5,
+        "pitch": 0.8
+      }
+    ]
+  }
+}

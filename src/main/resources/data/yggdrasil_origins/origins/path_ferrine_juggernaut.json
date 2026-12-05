@@ -1,0 +1,12 @@
+{
+  "icon": {
+    "id": "minecraft:anvil"
+  },
+  "order": 59,
+  "impact": 1,
+  "powers": [
+    "yggdrasil_origins:path_ferrine_juggernaut_charge",
+    "yggdrasil_origins:path_ferrine_juggernaut_brace",
+    "yggdrasil_origins:path_ferrine_juggernaut_furnace"
+  ]
+}

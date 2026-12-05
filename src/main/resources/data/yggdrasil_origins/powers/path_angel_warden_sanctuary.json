@@ -1,0 +1,51 @@
+{
+  "type": "apoli:active_self",
+  "cooldown": 1200,
+  "hud_render": {
+    "should_render": true
+  },
+  "entity_action": {
+    "type": "apoli:sequence",
+    "actions": [
+      {
+        "type": "apoli:clear_effect",
+        "effects": [
+          "minecraft:poison",
+          "minecraft:wither",
+          "minecraft:weakness",
+          "minecraft:slowness",
+          "minecraft:blindness",
+          "minecraft:mining_fatigue"
+        ]
+      },
+      {
+        "type": "apoli:absorb",
+        "amount": 6.0
+      },
+      {
+        "type": "apoli:apply_effect",
+        "effects": [
+          {
+            "id": "minecraft:regeneration",
+            "effect": "minecraft:regeneration",
+            "duration": 80,
+            "amplifier": 1
+          }
+        ]
+      },
+      {
+        "type": "apoli:spawn_particles",
+        "particle": "minecraft:end_rod",
+        "count": 24,
+        "speed": 0.05,
+        "spread": 0.7
+      },
+      {
+        "type": "apoli:play_sound",
+        "sound": "minecraft:block.beacon.power_select",
+        "volume": 0.8,
+        "pitch": 1.4
+      }
+    ]
+  }
+}

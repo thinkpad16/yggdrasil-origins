@@ -1,9 +1,11 @@
 {
   "type": "apoli:attribute",
-  "modifier": {
-    "id": "yggdrasil_origins:aurelite_no_shadow_soul",
-    "attribute": "spell_power:soul",
-    "amount": -0.55,
-    "operation": "add_multiplied_total"
-  }
+  "modifiers": [
+    {
+      "id": "yggdrasil_origins:aurelite_no_shadow_arcane",
+      "attribute": "spell_power:arcane",
+      "amount": -0.35,
+      "operation": "add_multiplied_total"
+    }
+  ]
 }

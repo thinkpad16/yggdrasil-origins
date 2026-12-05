@@ -6,6 +6,7 @@
   "impact": 1,
   "powers": [
     "yggdrasil_origins:path_undead_reaper_harvest",
+    "yggdrasil_origins:path_undead_reaper_sight",
     "yggdrasil_origins:path_undead_reaper_dull"
   ]
 }

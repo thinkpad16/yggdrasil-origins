@@ -1,0 +1,36 @@
+{
+  "type": "apoli:attacker_action_when_hit",
+  "cooldown": 160,
+  "condition": {
+    "type": "apoli:equipped_item",
+    "equipment_slot": "offhand",
+    "item_condition": {
+      "type": "apoli:ingredient",
+      "ingredient": {
+        "tag": "rpg_series:archetype/defense_weapon"
+      }
+    }
+  },
+  "entity_action": {
+    "type": "apoli:sequence",
+    "actions": [
+      {
+        "type": "apoli:apply_effect",
+        "effects": [
+          {
+            "id": "minecraft:weakness",
+            "effect": "minecraft:weakness",
+            "duration": 80,
+            "amplifier": 0
+          }
+        ]
+      },
+      {
+        "type": "apoli:play_sound",
+        "sound": "minecraft:item.shield.block",
+        "volume": 0.8,
+        "pitch": 1.2
+      }
+    ]
+  }
+}

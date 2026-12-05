@@ -6,6 +6,7 @@
   "impact": 1,
   "powers": [
     "yggdrasil_origins:path_hydroletilus_deep_shell_plate",
+    "yggdrasil_origins:path_hydroletilus_deep_shell_clamp",
     "yggdrasil_origins:path_hydroletilus_deep_shell_drag"
   ]
 }

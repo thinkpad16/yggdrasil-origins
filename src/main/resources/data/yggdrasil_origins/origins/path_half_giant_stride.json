@@ -6,6 +6,7 @@
   "impact": 1,
   "powers": [
     "yggdrasil_origins:path_half_giant_stride_stride",
+    "yggdrasil_origins:path_half_giant_stride_trample",
     "yggdrasil_origins:path_half_giant_stride_heavy"
   ]
 }

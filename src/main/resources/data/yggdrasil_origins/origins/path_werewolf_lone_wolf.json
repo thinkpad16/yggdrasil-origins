@@ -1,0 +1,12 @@
+{
+  "icon": {
+    "id": "minecraft:bone"
+  },
+  "order": 63,
+  "impact": 1,
+  "powers": [
+    "yggdrasil_origins:path_werewolf_lone_wolf_howl",
+    "yggdrasil_origins:path_werewolf_lone_wolf_alone",
+    "yggdrasil_origins:path_werewolf_lone_wolf_outcast"
+  ]
+}

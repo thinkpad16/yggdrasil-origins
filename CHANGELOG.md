@@ -2,6 +2,104 @@
 
 All notable changes to Yggdrasil Origins. Dates are the release date, newest first.
 
+## 1.7.0 — 2026-12-06
+
+### Damage reduction instead of armour
+
+- **The server has no vanilla armour.** RPG armour gives Eden's damage reduction: up to 80% for
+  the best set, 90% with everything a player can stack. Origins and paths now give
+  `eden_ld:damage_reduction` as well, never vanilla armour points.
+- **An origin and its path add at most 5% together**, counted as if every condition held at
+  once. A new test fails the build if any pair goes over, and another if a power still gives
+  vanilla armour.
+- Origins: Orc 4% (was armour +5), Dragonborn 4%, Amberborn 3%, Zaliznyak 3%, Lisovyk 3%,
+  Dwarf 2%, Horyn 2% (+1% crouched), Angel-Blooded 1%. Penalties: Undead, Molfar, Rusalka and
+  Vodianyk -2%; Elf, Halfling and Mavka -1%; Berehynia -3% in darkness.
+- Paths: The Wall +2%, Bulwark +2% standing still, Forgehand +2%, Oreseeker +2% underground,
+  Rootbound +2% on soil, Emberguard +3% while burning, Deep Shell +3%, Pearl Shell +3% under
+  water, Levy and Bond +2% with another player near. Penalties: Stonecaller -3%, Furnace -2%,
+  Green Whisper -2% in the open, Current -2%, Molt -1%.
+
+### Spells
+
+- Soul, nature and lightning have almost no spells in the RPG Series, so bonuses there did
+  close to nothing. They move to schools with real spells:
+  - **Undead**: frost +12% (was soul), and at night frost +6%.
+  - **Mara**: arcane +18% (was arcane and soul +15%).
+  - **Lisovyk**: earth +16% and healing +8% (was earth +14%, nature +12%).
+  - **Horyn**: Verdant gives healing received +8% (was nature +5%).
+  - **Povitrulia**: Spark gives spell critical chance +5% (was lightning +13%). Windlens and
+    Heart of the Storm give spell crit +2% and +3% instead of lightning.
+  - **Angel-Blooded** loses its soul +5%.
+  - **Berehynia**: Alien Dark costs arcane -35%. Its soul -55% cost nothing.
+
+### Paths: each one with a mechanic of its own
+
+Paths that were only numbers are rebuilt. Ids stay the same, so every chosen path stays chosen.
+Six paths now have an ability on the active key (`\`); nobody has more than one.
+
+- **Undead / Reaper**: creatures below 50% health also glow for him through walls.
+- **Undead / Plaguebearer**: **Plague Breath** on the key: a 70° cone, 2 magic damage,
+  Poison II, Weakness and Hunger for 6 s, every 20 s. The rogue and axe penalty is -12% (was -18%).
+- **Elf / Woodwise**: +18% damage to undead and arthropods, arrows included. Costs 4 HP and
+  10% tenacity.
+- **Elf / Venomstring**: arrows deal +15% to poisoned targets; poison chance +10%. Costs 3 HP.
+- **Blazing / Crown of Flame**: +15% damage to burning targets, and burning chance +12%.
+- **Blazing / Pyromancer**: costs 6 HP (was 8).
+- **Horyn / Stonecaller**: standing on stone, earth +14% and spell haste +10%.
+- **Kharakternyk / Momentum**: hits fill a Tempo bar (0–5) that drains out of combat. At 2:
+  attack speed +6%, movement +5%. At 5: another +6% attack speed, knuckles +8%, evasion +4%.
+  Costs 3 HP (was 5).
+- **Dwarf / Forgehand**: hammer and mace hits have a 25% chance to stagger (Slowness III and
+  Weakness, 1.5 s).
+- **Berehynia / Lightbearer**: with a lantern in the off hand, healing +18%, healing received
+  +10%, movement +4%, and darkness no longer weakens her.
+- **Berehynia / Guard's Shield**: with a shield, whoever hits her gets Weakness for 4 s.
+- **Serpentfolk / Molt**: hit below 40% health, he sheds his skin: harmful effects cleared,
+  4 HP back, Speed II for 4 s. Once every 90 s.
+- **Serpentfolk / Venom Glands**: a 20% chance on hit to poison and slow.
+- **Half-Giant / Giant's Stride**: walks up full blocks; at a sprint, more attack knockback,
+  knockback resistance and warrior weapon damage +6%.
+- **Molfar / Spirit Walk** (was Tide): **Spirit Step** on the key: a jump to a nearby spot with
+  Invisibility and Speed for 4 s, every 40 s. Costs 2 HP and 8% magic resistance.
+- **Angel-Blooded / Warden**: **Sanctuary** on the key: clears curses, 6 absorption,
+  Regeneration II for 4 s, every 60 s. Healing +8%; costs 4 HP (was 6).
+- **Mavka / Second Voice**: 15% of hits and spells ring again for 35% of their damage as magic.
+  Arcane +5%; costs 4 HP and 10% wand damage.
+- **Halfling / Slinger**: +25% projectile damage to targets at 95% health or more.
+- **Vodianyk / Deep Shell**: **Clam Up** on the key: Resistance II and Slowness II for 4 s,
+  every 45 s.
+- **Vodianyk / Ice Wake**: **Frost Breath** on the key: a 50° cone, 3 freezing damage,
+  Slowness II for 3 s, every 16 s. Frost +4%, tenacity +8%.
+- **Rusalka / Current**: a hit gives Speed II for 2.5 s. Costs 6 HP (was 8).
+- **Amberborn / Amber Trap** (was Resin Set): whoever hits him gets Slowness II for 2.5 s.
+- **Lisovyk / Rootbound**: on grass, dirt, moss or mud, damage reduction +2% and knockback
+  resistance; out of combat there, 1 HP every 3 s.
+- **Mara / The Shroud**: +35% damage while invisible — the first strike from the dark.
+
+### New paths
+
+- **Orc / Berserker**: Rage (0–6) grows with every hit dealt and taken. At 3: attack speed +6%,
+  movement +5%, but damage taken +8%. At 6: warrior weapon damage +10%, lifesteal +6%.
+- **Zaliznyak / Juggernaut**: at a sprint, damage taken -12%, knockback resistance +30%, attack
+  knockback +0.8 and warrior weapon damage +8%. Gets hungry 30% faster.
+- **Mara / Nightmare**: a 20% chance on hit to fill the target with dread: Weakness, Slowness
+  and Darkness for 3 s. Gets hungry 25% faster.
+- **Human / Adept**: after 8 s out of combat, all spell power +12% for the opening spell; spell
+  haste +5%. Costs 2 HP and 10% warrior weapon damage.
+- **Human / Survivor**: food feeds 20% more; well fed, healing received +12% and tenacity +10%;
+  starving, slower steps and swings.
+- **Werewolf / Lone Wolf**: **Moon Howl** on the key, at night only: Strength and Speed for 8 s,
+  every 90 s. With no other player within 24 blocks, crit chance +4% and rogue weapon damage +6%.
+  Costs 2 HP and 10% healing received.
+- **Dwarf / Runesmith**: each hit taken lights a rune; the third makes them flare into 5
+  absorption. Earth +10%. Digs 15% slower.
+
+### Fixes
+
+- **Levy** counted the player himself as the player nearby: its bonus was always on and its
+  penalty never applied. It now counts other players only.
+
 ## 1.6.0 — 2026-12-06
 
 ### Balance

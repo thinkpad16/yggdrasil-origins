@@ -2,9 +2,9 @@
   "type": "apoli:attribute",
   "modifiers": [
     {
-      "id": "yggdrasil_origins:path_blazing_pyromancer_kindling_max_health",
+      "id": "yggdrasil_origins:path_blazing_pyromancer_kindling_health",
       "attribute": "minecraft:generic.max_health",
-      "amount": -8.0,
+      "amount": -6.0,
       "operation": "add_value"
     }
   ]

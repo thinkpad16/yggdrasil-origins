@@ -14,10 +14,10 @@
       "operation": "add_multiplied_total"
     },
     {
-      "id": "yggdrasil_origins:path_sylph_windlens_aloft_lightning",
-      "attribute": "spell_power:lightning",
-      "amount": 0.03,
-      "operation": "add_multiplied_total"
+      "id": "yggdrasil_origins:path_sylph_windlens_aloft_critical_chance",
+      "attribute": "spell_power:critical_chance",
+      "amount": 0.02,
+      "operation": "add_multiplied_base"
     },
     {
       "id": "yggdrasil_origins:path_sylph_windlens_aloft_velocity",

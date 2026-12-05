@@ -1,0 +1,45 @@
+{
+  "type": "apoli:modify_damage_dealt",
+  "modifiers": [],
+  "damage_condition": {
+    "type": "apoli:attacker_item",
+    "item_condition": {
+      "type": "apoli:any_of",
+      "conditions": [
+        {
+          "type": "apoli:ingredient",
+          "ingredient": {
+            "tag": "rpg_series:weapon_type/hammer"
+          }
+        },
+        {
+          "type": "apoli:ingredient",
+          "ingredient": {
+            "tag": "rpg_series:weapon_type/mace"
+          }
+        }
+      ]
+    }
+  },
+  "target_action": {
+    "type": "apoli:random_chance",
+    "chance": 0.25,
+    "action": {
+      "type": "apoli:apply_effect",
+      "effects": [
+        {
+          "id": "minecraft:slowness",
+          "effect": "minecraft:slowness",
+          "duration": 30,
+          "amplifier": 2
+        },
+        {
+          "id": "minecraft:weakness",
+          "effect": "minecraft:weakness",
+          "duration": 30,
+          "amplifier": 0
+        }
+      ]
+    }
+  }
+}

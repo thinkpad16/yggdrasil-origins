@@ -2,9 +2,9 @@
   "type": "apoli:attribute",
   "modifiers": [
     {
-      "id": "yggdrasil_origins:undead_rotten_body_armor",
-      "attribute": "minecraft:generic.armor",
-      "amount": -2,
+      "id": "yggdrasil_origins:undead_rotten_body_damage_reduction",
+      "attribute": "eden_ld:damage_reduction",
+      "amount": -2.0,
       "operation": "add_value"
     },
     {

@@ -2,8 +2,8 @@
   "type": "apoli:attribute",
   "modifiers": [
     {
-      "id": "yggdrasil_origins:ferrine_ironhide_armor",
-      "attribute": "minecraft:generic.armor",
+      "id": "yggdrasil_origins:ferrine_ironhide_damage_reduction",
+      "attribute": "eden_ld:damage_reduction",
       "amount": 3.0,
       "operation": "add_value"
     },

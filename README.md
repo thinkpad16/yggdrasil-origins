@@ -40,11 +40,12 @@ All mixins target **vanilla Minecraft classes only**, never third-party mods. Co
 
 ## Feature Overview
 
-### 1. 25 Built-In Origins & 51 Specialization Paths (76 Total Definitions, 335 Powers)
+### 1. 25 Built-In Origins & 58 Specialization Paths (83 Total Definitions, 379 Powers)
 - **Two layered selection steps** (`yggdrasil_origins:origin` -> `yggdrasil_origins:path`, plus optional Step 3 Wardrobe):
   - **Human** is a pure vanilla baseline (0 powers, 0 hitbox/visual changes).
   - **24 fantasy & folklore origins** spanning Impact Tiers `0` (None), `1` (Low), `2` (Medium), and `3` (High), including **Tiefling** (now with crisp lava walking, 3D lava swimming, lava immunity, and lava sight), **Blazing**, **Elf**, **Dwarf**, **Werewolf**, **Undead**, **Angel-Blooded**, **Vodianyk**, **Mavka**, **Rusalka**, **Horyn**, **Povitrulia**, **Berehynia**, **Zaliznyak**, **Kharakternyk**, **Molfar**, **Orc**, **Halfling**, **Dragonborn**, **Half-Giant**, **Serpentfolk**, **Amberborn**, **Lisovyk**, and **Mara**.
-  - **51 specialization paths** tied to their parent origins via `"requires"`, plus neutral **No Path** (`yggdrasil_origins:path_free`).
+  - **58 specialization paths** tied to their parent origins via `"requires"`, plus neutral **No Path** (`yggdrasil_origins:path_free`). Each path is built around a mechanic of its own: stacking Tempo or Rage bars, runes that flare into a shield, retorts on whoever hits you, ambush strikes, breaths and other abilities on the active key.
+  - **Damage reduction instead of armour:** origins and paths give Eden's `eden_ld:damage_reduction` (the server's RPG armour gives up to 80%), never vanilla armour points. An origin and its path together add at most 5%, and a test keeps it that way.
 - **Automatic Condition Badges in Picker & My Origin (`I`):**
   - Every ability card displays its polarity badge (`+` gain, `-` cost, `~` mixed/trade-off) alongside an automatically detected **condition pill** (e.g., `When: Night`, `When: Sunlight`, `When: In water`, `When: Allies nearby`, `When: Alone`, `When: Low HP`, `When: Offhand shield`, etc.) parsed straight from the power's Apoli condition JSON — working automatically for datapack powers too.
   - In **My Origin (`I`)**, conditional powers currently active on your character also display a live pulsing **`ACTIVE`** badge.
@@ -92,7 +93,7 @@ All mixins target **vanilla Minecraft classes only**, never third-party mods. Co
 |---|---|---|
 | **`I`** | Open **My Origin** hub & **Origins Encyclopedia**; press again to close (leaves vanilla's `L` Advancements and Origins' `O` alone) | `/yggclass` |
 | **`J`** | Open the **Wardrobe** directly; press again to close | `/yggcustomise` |
-| **`\`** | Use an **active ability** from a datapack (`apoli:active_self`). The Dragonborn breath fires on a melee hit instead | — |
+| **`\`** | Use your path's **active ability** (`apoli:active_self`): Plague Breath, Frost Breath, Clam Up, Spirit Step, Sanctuary or Moon Howl. A player never has more than one. The Dragonborn breath fires on a melee hit instead | — |
 | *Unbound* (rebindable in Controls) | Toggle 3D origin visual parts on this client | `/yggvisuals [on\|off]` |
 | *None* | Which race parts this client draws over armour | `/yggarmorparts [all\|allowed\|none]` |
 | Button by the player picture in the inventory | Hide armour on this client: on everyone, on you only, or nobody | `/ygghidearmor [all\|self\|off]` |
@@ -537,7 +538,7 @@ repositories {
 }
 
 dependencies {
-    modImplementation "org.origins_yggdrasil:yggdrasil-origins:1.6.0"
+    modImplementation "org.origins_yggdrasil:yggdrasil-origins:1.7.0"
     // Or soft-depend with modCompileOnly if Yggdrasil Origins is optional
 }
 ```
@@ -681,9 +682,10 @@ Every power shipped with the mod is checked by the tests against this engine, so
 
 | Mod ID | Attribute Namespace | Attributes Used |
 |---|---|---|
-| `spell_power` | `spell_power:` | `fire`, `frost`, `water`, `earth`, `air`, `arcane`, `healing`, `soul`, `nature`, `lightning`, `haste`, `critical_chance`, `critical_damage`, `generic`, `resistance.generic` |
+| `spell_power` | `spell_power:` | `fire`, `frost`, `water`, `earth`, `air`, `arcane`, `healing`, `haste`, `critical_chance`, `critical_damage`, `generic`, `resistance.generic` (soul, nature and lightning have almost no spells in the RPG Series, so the built-in origins do not use them) |
 | `spell_engine` | `spell_engine:` | `damage_taken`, `healing_taken`, `evasion_chance` |
-| `mrpg_lib` | `mrpg_lib:` | `lifesteal_modifier`, `spell_vampire`, `tenacity`, `poison_chance`, `armor_piercing`, `damage_reflect_modifier`, etc. |
+| `mrpg_lib` | `mrpg_lib:` | `lifesteal_modifier`, `spell_vampire`, `tenacity`, `poison_chance`, `burning_chance`, `armor_piercing`, `damage_reflect_modifier`, etc. |
+| `eden_ld` | `eden_ld:` | `damage_reduction` (percent points; without Eden installed these lines are skipped with a warning) |
 | `attributes_ld` | `attributes_ld:` | `claymore_damage`, `hammer_damage`, `mace_damage`, `axe_damage`, `dagger_damage`, `glaive_damage`, `spear_damage`, `sickle_damage`, `knuckles_damage`, `stave_damage`, `wand_damage`, `warrior_weapon_damage`, `rogue_weapon_damage`, `paladin_weapon_damage`, `archer_melee_damage`, `shield_bonus` |
 | `combat_roll` | `combat_roll:` | `distance`, `count`, `recharge` |
 | `ranged_weapon_api` | `ranged_weapon:` | `damage`, `haste`, `pull_time`, `velocity` |
@@ -693,14 +695,14 @@ Every power shipped with the mod is checked by the tests against this engine, so
 **Operation Guidelines:**
 - `spell_power:<school>` and `ranged_weapon:damage` / `velocity` / `pull_time`: use **`add_multiplied_total`**.
 - `spell_power:generic`, `haste`, `critical_chance`, `spell_engine:*`, `mrpg_lib:*`, `critical_strike:*`, `attributes_ld:*`: use **`add_multiplied_base`**.
-- Vanilla flat stats (`max_health`, `armor`, `knockback_resistance`, `safe_fall_distance`, `oxygen_bonus`): use **`add_value`**.
+- Vanilla flat stats (`max_health`, `knockback_resistance`, `safe_fall_distance`, `step_height`, `attack_knockback`, `oxygen_bonus`) and `eden_ld:damage_reduction`: use **`add_value`**.
 
 ---
 
 ## Localization & Translation
 
 Every player-facing string is a translation key in `assets/yggdrasil_origins/lang/`:
-- Ships complete **English (`en_us.json`)** and **Ukrainian (`uk_ua.json`)** translations (**1,838 keys each**, enforced at 100% parity by `checkOrigins`).
+- Ships complete **English (`en_us.json`)** and **Ukrainian (`uk_ua.json`)** translations (**1,936 keys each**, enforced at 100% parity by `checkOrigins`).
 - Custom datapack namespaces resolve automatically:
   - `origin.<namespace>.<id>.name` / `.description` / `.gives` / `.pays`
   - `power.<namespace>.<id>.name` / `.description`

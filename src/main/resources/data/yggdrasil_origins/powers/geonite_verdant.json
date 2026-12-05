@@ -1,9 +1,11 @@
 {
   "type": "apoli:attribute",
-  "modifier": {
-    "id": "yggdrasil_origins:geonite_verdant_nature",
-    "attribute": "spell_power:nature",
-    "amount": 0.05,
-    "operation": "add_multiplied_total"
-  }
+  "modifiers": [
+    {
+      "id": "yggdrasil_origins:geonite_verdant_healing_taken",
+      "attribute": "spell_engine:healing_taken",
+      "amount": 0.08,
+      "operation": "add_multiplied_base"
+    }
+  ]
 }

@@ -550,7 +550,7 @@ class YggdrasilCoreTest {
                 checked++;
             }
         }
-        assertEquals(76, checked, "Expected 76 shipped origin/path definitions");
+        assertEquals(83, checked, "Expected 83 shipped origin/path definitions");
     }
 
     @Test
@@ -1484,12 +1484,13 @@ class YggdrasilCoreTest {
         Map.entry("wand_damage", Set.of("wand")),
         Map.entry("bard_weapon_damage", Set.of("rapier")));
 
-    @Test
-    void noOriginOrPathScalesOneWeaponTwice() throws Exception {
-        Path data = Path.of("src/main/resources/data/yggdrasil_origins");
-        assertTrue(Files.isDirectory(data), "the test reads the data from the project directory");
+    private static final Path DATA = Path.of("src/main/resources/data/yggdrasil_origins");
+
+    /** Every origin's own power list, by origin id; the paths are origins too. */
+    private static Map<String, List<String>> powersOfOrigins() throws Exception {
+        assertTrue(Files.isDirectory(DATA), "the test reads the data from the project directory");
         Map<String, List<String>> powersOf = new TreeMap<>();
-        try (var files = Files.list(data.resolve("origins"))) {
+        try (var files = Files.list(DATA.resolve("origins"))) {
             for (Path file : files.filter(f -> f.toString().endsWith(".json")).toList()) {
                 JsonObject origin = JsonParser.parseString(Files.readString(file)).getAsJsonObject();
                 List<String> powers = new ArrayList<>();
@@ -1502,44 +1503,109 @@ class YggdrasilCoreTest {
                 powersOf.put(file.getFileName().toString().replace(".json", ""), powers);
             }
         }
-        List<String> clashes = new ArrayList<>();
-        int builds = 0;
+        return powersOf;
+    }
+
+    /** What a player can be: every origin alone, and every origin with each of its paths. */
+    private static List<List<String>> builds(Map<String, List<String>> powersOf) {
+        List<List<String>> builds = new ArrayList<>();
         for (String origin : powersOf.keySet()) {
             if (origin.startsWith("path_")) continue;
-            List<List<String>> combos = new ArrayList<>();
-            combos.add(List.of(origin));
+            builds.add(List.of(origin));
             for (String path : powersOf.keySet()) {
                 // a path belongs to the origin whose id follows "path_": path_half_giant_stride -> half_giant
                 if (path.startsWith("path_" + origin + "_")
                     && powersOf.keySet().stream().noneMatch(o -> !o.startsWith("path_") && o.length() > origin.length()
                         && path.startsWith("path_" + o + "_"))) {
-                    combos.add(List.of(origin, path));
+                    builds.add(List.of(origin, path));
                 }
-            }
-            for (List<String> combo : combos) {
-                builds++;
-                Map<String, Set<String>> byWeapon = new TreeMap<>();
-                for (String id : combo) {
-                    for (String power : powersOf.get(id)) {
-                        Path file = data.resolve("powers").resolve(power + ".json");
-                        assertTrue(Files.isRegularFile(file), power);
-                        Set<String> attributes = new TreeSet<>();
-                        weaponAttributes(JsonParser.parseString(Files.readString(file)), attributes);
-                        for (String attribute : attributes) {
-                            Set<String> weapons = WEAPON_ATTRIBUTES.get(attribute);
-                            assertNotNull(weapons, power + ": attributes_ld:" + attribute
-                                + " is not mapped to its weapons in WEAPON_ATTRIBUTES");
-                            for (String weapon : weapons) byWeapon.computeIfAbsent(weapon, w -> new TreeSet<>()).add(attribute);
-                        }
-                    }
-                }
-                byWeapon.forEach((weapon, attributes) -> {
-                    if (attributes.size() > 1) clashes.add(String.join("+", combo) + ": " + weapon + " <- " + attributes);
-                });
             }
         }
-        assertTrue(builds > 20, "found the origins and their paths");
+        return builds;
+    }
+
+    private static JsonObject power(String power) throws Exception {
+        Path file = DATA.resolve("powers").resolve(power + ".json");
+        assertTrue(Files.isRegularFile(file), power);
+        return JsonParser.parseString(Files.readString(file)).getAsJsonObject();
+    }
+
+    @Test
+    void noOriginOrPathScalesOneWeaponTwice() throws Exception {
+        Map<String, List<String>> powersOf = powersOfOrigins();
+        List<List<String>> builds = builds(powersOf);
+        List<String> clashes = new ArrayList<>();
+        for (List<String> combo : builds) {
+            Map<String, Set<String>> byWeapon = new TreeMap<>();
+            for (String id : combo) {
+                for (String power : powersOf.get(id)) {
+                    Set<String> attributes = new TreeSet<>();
+                    weaponAttributes(power(power), attributes);
+                    for (String attribute : attributes) {
+                        Set<String> weapons = WEAPON_ATTRIBUTES.get(attribute);
+                        assertNotNull(weapons, power + ": attributes_ld:" + attribute
+                            + " is not mapped to its weapons in WEAPON_ATTRIBUTES");
+                        for (String weapon : weapons) byWeapon.computeIfAbsent(weapon, w -> new TreeSet<>()).add(attribute);
+                    }
+                }
+            }
+            byWeapon.forEach((weapon, attributes) -> {
+                if (attributes.size() > 1) clashes.add(String.join("+", combo) + ": " + weapon + " <- " + attributes);
+            });
+        }
+        assertTrue(builds.size() > 20, "found the origins and their paths");
         assertTrue(clashes.isEmpty(), () -> "one weapon scaled by two attributes:\n  " + String.join("\n  ", clashes));
+    }
+
+    /**
+     * The server has no vanilla armour: RPG armour gives Eden's damage reduction, up to 80% for the
+     * best set and 90% with everything a player can stack. An origin and its path together may add
+     * at most 5 of those points, counted as if every condition held at once.
+     */
+    @Test
+    void anOriginAndItsPathAddAtMostFivePercentDamageReduction() throws Exception {
+        Map<String, List<String>> powersOf = powersOfOrigins();
+        List<String> over = new ArrayList<>();
+        for (List<String> combo : builds(powersOf)) {
+            double total = 0;
+            for (String id : combo) {
+                for (String power : powersOf.get(id)) {
+                    List<Double> amounts = new ArrayList<>();
+                    amountsOf(power(power), "eden_ld:damage_reduction", amounts);
+                    for (double amount : amounts) if (amount > 0) total += amount;
+                }
+            }
+            if (total > 5.0 + 1e-9) over.add(String.join("+", combo) + ": " + total);
+        }
+        assertTrue(over.isEmpty(), () -> "more than 5% damage reduction:\n  " + String.join("\n  ", over));
+    }
+
+    @Test
+    void noPowerGivesVanillaArmor() throws Exception {
+        List<String> found = new ArrayList<>();
+        try (var files = Files.list(DATA.resolve("powers"))) {
+            for (Path file : files.filter(f -> f.toString().endsWith(".json")).toList()) {
+                String power = file.getFileName().toString().replace(".json", "");
+                List<Double> amounts = new ArrayList<>();
+                amountsOf(power(power), "minecraft:generic.armor", amounts);
+                if (!amounts.isEmpty()) found.add(power);
+            }
+        }
+        assertTrue(found.isEmpty(), () -> "vanilla armor instead of eden_ld:damage_reduction: " + found);
+    }
+
+    /** Every amount a power's JSON gives to one attribute, at any depth. */
+    private static void amountsOf(com.google.gson.JsonElement element, String attribute, List<Double> out) {
+        if (element.isJsonObject()) {
+            JsonObject object = element.getAsJsonObject();
+            if (object.has("attribute") && object.get("attribute").isJsonPrimitive()
+                && attribute.equals(object.get("attribute").getAsString()) && object.has("amount")) {
+                out.add(object.get("amount").getAsDouble());
+            }
+            object.entrySet().forEach(e -> amountsOf(e.getValue(), attribute, out));
+        } else if (element.isJsonArray()) {
+            element.getAsJsonArray().forEach(e -> amountsOf(e, attribute, out));
+        }
     }
 
     /** Collects every Attributes_LD weapon damage attribute a power's JSON touches, at any depth. */

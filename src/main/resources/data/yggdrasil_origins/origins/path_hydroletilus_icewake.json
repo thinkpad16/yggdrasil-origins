@@ -6,6 +6,7 @@
   "impact": 1,
   "powers": [
     "yggdrasil_origins:path_hydroletilus_icewake_guard",
+    "yggdrasil_origins:path_hydroletilus_icewake_chill",
     "yggdrasil_origins:path_hydroletilus_icewake_cold"
   ],
   "visual": {
