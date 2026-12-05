@@ -59,7 +59,7 @@ All mixins target **vanilla Minecraft classes only**, never third-party mods. Co
 - **5 granular cosmetic slots + Full Sets & Colours:**
   - `Full Sets`, `Head`, `Body (Front)`, `Back`, `Right Arm`, `Left Arm`, and `Colours` (hotkey **`J`**, `/ygg customise`, or Step 3 after choosing an origin).
   - Independent first-person right/left arm rendering (`FirstPersonParts`), armor-aware visibility, live 3D studio preview (drag to orbit, scroll to zoom, `F` flip, `Space` pause, `A` armor/elytra preview, `Tab` compare with saved look, `Ctrl+Z` / `Ctrl+Y` undo/redo).
-- **Colours for skins too:** the `Colours` tab paints the standard origin parts and every custom skin you wear, one colour per slot (`Head`, `Body`, `Back`, and both arms together). A skin is recoloured by brightness, glowing details included: its pattern and shading stay, only the hue changes; `×` gives it back its own colours. The colour belongs to the slot, is saved with the look and is seen by everyone. Whole-Only sets are shown as made.
+- **Colours for skins too:** the `Colours` tab paints the standard origin parts and every custom skin you wear, one colour per slot (`Head`, `Body`, `Back`, and both arms together). A skin is recoloured by brightness, glowing details included: its pattern and shading stay, only the hue changes; `×` gives it back its own colours. Any colour can be picked: the palette has three sliders, hue, saturation and brightness, with the colour's `#RRGGBB` code beside them, and the origin's own colours stay one click away above it. The colour belongs to the slot, is saved with the look and is seen by everyone. Whole-Only sets are shown as made.
 - **Piece-by-Piece Unlocking (`skin_id@slot`):**
   - Grant or revoke an entire set OR one individual piece at a time (`head`, `torso`, `back`, `right_arm`, `left_arm`, `next`, `random`). Collecting every slot of a set automatically promotes it to a completed Full Set.
 - **Indivisible Whole-Only Sets (`whole_set_only`):**
@@ -537,7 +537,7 @@ repositories {
 }
 
 dependencies {
-    modImplementation "org.origins_yggdrasil:yggdrasil-origins:1.4.0"
+    modImplementation "org.origins_yggdrasil:yggdrasil-origins:1.5.0"
     // Or soft-depend with modCompileOnly if Yggdrasil Origins is optional
 }
 ```

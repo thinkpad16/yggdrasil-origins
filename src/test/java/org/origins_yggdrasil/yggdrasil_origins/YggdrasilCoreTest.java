@@ -1431,4 +1431,23 @@ class YggdrasilCoreTest {
         assertNull(org.origins_yggdrasil.yggdrasil_origins.visual.SkinGrant.check(
             org.origins_yggdrasil.yggdrasil_origins.visual.SkinGrant.forWardrobe(pieces.id(), CosmeticSlot.HEAD)));
     }
+
+    @Test
+    void paletteSlidersReachEveryColourAndGiveItBack() {
+        java.util.Random rng = new java.util.Random(7L);
+        int[] fixed = {0x000000, 0xFFFFFF, 0x808080, 0xFF0000, 0x00FF00, 0x0000FF, 0xFFFF00, 0x00FFFF,
+            0xFF00FF, 0x9E1B32, 0x2C1628, 0xD9C3B0, 0x010203, 0xFEFDFC};
+        for (int i = 0; i < fixed.length + 20000; i++) {
+            int rgb = i < fixed.length ? fixed[i] : rng.nextInt(0x1000000);
+            float[] hsv = org.origins_yggdrasil.yggdrasil_origins.visual.Hsv.fromRgb(rgb);
+            for (float c : hsv) assertTrue(c >= 0.0F && c <= 1.0F, () -> Integer.toHexString(rgb));
+            assertEquals(rgb, org.origins_yggdrasil.yggdrasil_origins.visual.Hsv.toRgb(hsv[0], hsv[1], hsv[2]),
+                () -> String.format("#%06X", rgb));
+        }
+        // the hue slider's two ends are both red, and out-of-range sliders stay in the colour range
+        assertEquals(0xFF0000, org.origins_yggdrasil.yggdrasil_origins.visual.Hsv.toRgb(0.0F, 1.0F, 1.0F));
+        assertEquals(0xFF0000, org.origins_yggdrasil.yggdrasil_origins.visual.Hsv.toRgb(1.0F, 1.0F, 1.0F));
+        assertEquals(0xFFFFFF, org.origins_yggdrasil.yggdrasil_origins.visual.Hsv.toRgb(0.5F, -1.0F, 2.0F));
+        assertEquals(0x000000, org.origins_yggdrasil.yggdrasil_origins.visual.Hsv.toRgb(0.5F, 1.0F, -1.0F));
+    }
 }

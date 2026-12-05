@@ -22,6 +22,7 @@ import org.origins_yggdrasil.yggdrasil_origins.client.render.CustomVisualModels;
 import org.origins_yggdrasil.yggdrasil_origins.menu.YggMenu;
 import org.origins_yggdrasil.yggdrasil_origins.net.YggPackets;
 import org.origins_yggdrasil.yggdrasil_origins.visual.CosmeticSlot;
+import org.origins_yggdrasil.yggdrasil_origins.visual.Hsv;
 import org.origins_yggdrasil.yggdrasil_origins.visual.SkinCatalog;
 import org.origins_yggdrasil.yggdrasil_origins.visual.SkinGrant;
 import org.origins_yggdrasil.yggdrasil_origins.visual.SkinUnlocks;
@@ -77,26 +78,9 @@ public final class CustomiseScreen extends YggContainerScreen {
     private static final int RGB_PARTIAL    = 0x5AD2E8;
     private static final int RGB_PARTIAL_BG = 0x163847;
 
-    private static final int HUES = 12;
-    private static final int SHADES = 4;
-    private static final int[] PALETTE = buildPalette();
-
-    private static int[] buildPalette() {
-        int[] out = new int[1 + HUES * SHADES + HUES];
-        int at = 0;
-        out[at++] = VisualStyle.NO_TINT;
-        for (int shade = 0; shade < SHADES; shade++) {
-            float value = 1.0F - shade * 0.22F;
-            float sat = shade == 0 ? 0.38F : 0.72F;
-            for (int hue = 0; hue < HUES; hue++) {
-                out[at++] = Mth.hsvToRgb(hue / (float) HUES, sat, value);
-            }
-        }
-        for (int step = 0; step < HUES; step++) {
-            int grey = Math.round(240 - step * (225f / (HUES - 1)));
-            out[at++] = (grey << 16) | (grey << 8) | grey;
-        }
-        return out;
+    /** A colour the dice can give: any hue, never washed out to white nor sunk into black. */
+    private static int randomTint(java.util.Random rng) {
+        return Hsv.toRgb(rng.nextFloat(), 0.35F + rng.nextFloat() * 0.55F, 0.45F + rng.nextFloat() * 0.55F);
     }
 
     // ---------------------------------------------------------------- Dota slot rail
@@ -284,6 +268,11 @@ public final class CustomiseScreen extends YggContainerScreen {
     private int swatchSize = 13;
     private int swatchCols = 12;
     private int swatchGridY = 0;
+    /** Hue, saturation and brightness sliders in place of a fixed set of colours. */
+    private final HsvPicker picker = new HsvPicker();
+    /** Where the "no colour" swatch beside the palette was drawn; off screen when it was not. */
+    private int defaultSwatchX = -1000;
+    private int defaultSwatchY = -1000;
 
     // Interactive widgets & hitboxes
     private YggSearchBox skinSearch;
@@ -1292,20 +1281,36 @@ public final class CustomiseScreen extends YggContainerScreen {
      * in a slot - never part shapes, sizes, or which skins are equipped.
      */
     private void paintSelectedPart(int tint) {
-        VisualStyle shown = effectivePreviewStyle();
-        if (isWholeSetLocked(shown)) return;
-        if (selectedSkinSlot != null) {
-            if (!skinColourSlots(shown).contains(selectedSkinSlot)) return;
-            compareSaved = false;
-            apply(paintSkin(style, shown, selectedSkinSlot, tint));
-            UiSounds.swatch();
-            return;
-        }
-        if (selectedPart == null || !selectedPart.recolourable()) return;
-        if (isPartOverriddenByCustom(shown, selectedPart)) return;
-        compareSaved = false;
-        apply(style.with(selectedPart, VisualStyle.Trim.DEFAULT.withTint(tint).clamped(selectedPart)));
+        VisualStyle next = paintedSelected(tint);
+        if (next == null) return;
+        apply(next);
         UiSounds.swatch();
+    }
+
+    /**
+     * {@link #paintSelectedPart} while a palette slider is pulled: the preview follows every step,
+     * but the whole pull is one undo step (taken when it was pressed) and makes no sound.
+     */
+    private void paintSelectedPartLive(int tint) {
+        VisualStyle next = paintedSelected(tint);
+        if (next == null || next.equals(style)) return;
+        compareSaved = false;
+        style = next;
+        pushPreview();
+        updateDockButtons();
+    }
+
+    /** The look with ONLY the selected tab in {@code tint}, or null when that tab cannot be painted now. */
+    private VisualStyle paintedSelected(int tint) {
+        VisualStyle shown = effectivePreviewStyle();
+        if (isWholeSetLocked(shown)) return null;
+        if (selectedSkinSlot != null) {
+            if (!skinColourSlots(shown).contains(selectedSkinSlot)) return null;
+            return paintSkin(style, shown, selectedSkinSlot, tint);
+        }
+        if (selectedPart == null || !selectedPart.recolourable()) return null;
+        if (isPartOverriddenByCustom(shown, selectedPart)) return null;
+        return style.with(selectedPart, VisualStyle.Trim.DEFAULT.withTint(tint).clamped(selectedPart));
     }
 
     private void apply(VisualStyle next) {
@@ -1420,14 +1425,14 @@ public final class CustomiseScreen extends YggContainerScreen {
             if (isPartOverriddenByCustom(shown, part)) continue;
             int tint = !ownPalette.isEmpty() && rng.nextInt(3) > 0
                 ? ownPalette.get(rng.nextInt(ownPalette.size()))
-                : PALETTE[1 + rng.nextInt(PALETTE.length - 1)];
+                : randomTint(rng);
             rolled = rolled.with(part, VisualStyle.Trim.DEFAULT.withTint(tint).clamped(part));
             anyRolled = true;
         }
         for (CosmeticSlot tab : skinColourSlots(shown)) {
             int tint = !ownPalette.isEmpty() && rng.nextInt(3) > 0
                 ? ownPalette.get(rng.nextInt(ownPalette.size()))
-                : PALETTE[1 + rng.nextInt(PALETTE.length - 1)];
+                : randomTint(rng);
             rolled = paintSkin(rolled, shown, tab, tint);
             anyRolled = true;
         }
@@ -2329,7 +2334,7 @@ public final class CustomiseScreen extends YggContainerScreen {
             }
             case COLOURS -> !looks.isEmpty()
                 ? Component.translatable("gui.yggdrasil_origins.customise.looks_count", looks.size()).getString()
-                : String.valueOf(PALETTE.length);
+                : Component.translatable("gui.yggdrasil_origins.customise.palette.subtitle").getString();
         };
     }
 
@@ -2877,6 +2882,10 @@ public final class CustomiseScreen extends YggContainerScreen {
 
     private void renderColoursPanel(GuiGraphics graphics, float in, int mouseX, int mouseY) {
         gridScrollMax = 0f;
+        // drawn again below only when the selected tab can take a colour
+        if (!picker.dragging()) picker.hide();
+        defaultSwatchX = -1000;
+        defaultSwatchY = -1000;
         int x = contentLeft + 2;
         int w = contentRight - contentLeft - 4;
         int y = contentTop;
@@ -2976,12 +2985,28 @@ public final class CustomiseScreen extends YggContainerScreen {
 
         sectionRule(graphics, x, y, x + w, "gui.yggdrasil_origins.customise.group_colour", in);
         y += 11;
-        for (int i = 0; i < PALETTE.length; i++) {
-            int sx = x + (i % swatchCols) * swatchSize;
-            int sy = y + (i / swatchCols) * swatchSize;
-            if (sy + swatchSize > contentBottom) break;
-            drawSwatch(graphics, sx, sy, PALETTE[i], in, mouseX, mouseY);
-        }
+        // "no colour", then the colour worn now and its code, then the sliders
+        int tint = selectedTint();
+        int s = swatchSize - 2;
+        defaultSwatchX = x;
+        defaultSwatchY = y;
+        drawSwatch(graphics, x, y, VisualStyle.NO_TINT, in, mouseX, mouseY);
+        int chipX = x + swatchSize + 3;
+        int chipW = s * 2;
+        graphics.fill(chipX, y, chipX + chipW, y + s,
+            withAlpha(tint == VisualStyle.NO_TINT ? RGB_CARD : tint, in));
+        graphics.renderOutline(chipX - 1, y - 1, chipW + 2, s + 2, withAlpha(RGB_EDGE, in));
+        String code = tint == VisualStyle.NO_TINT
+            ? Component.translatable(selectedSkinSlot != null
+                ? "gui.yggdrasil_origins.customise.swatch_skin_default_tip"
+                : "gui.yggdrasil_origins.customise.swatch_default_tip").getString()
+            : String.format(Locale.ROOT, "#%06X", tint);
+        int codeX = chipX + chipW + 6;
+        graphics.drawString(font, trimToWidth(code, x + w - codeX), codeX, y + (s - 8) / 2 + 1,
+            withAlpha(tint == VisualStyle.NO_TINT ? RGB_DIM : RGB_TEXT, in), false);
+        y += swatchSize + 4;
+        picker.follow(tint);
+        picker.render(graphics, font, x, y, w, contentBottom, in, RGB_DIM, mouseX, mouseY);
     }
 
     private void drawSwatch(GuiGraphics graphics, int x, int y, int colour, float in, int mouseX, int mouseY) {
@@ -3520,21 +3545,26 @@ public final class CustomiseScreen extends YggContainerScreen {
             }
             y += swatchSize + 8;
         }
-        y += 11;
-        for (int i = 0; i < PALETTE.length; i++) {
-            int sx = x + (i % swatchCols) * swatchSize;
-            int sy = y + (i / swatchCols) * swatchSize;
-            if (sy + swatchSize > contentBottom) break;
-            if (mouseX >= sx && mouseX <= sx + s && mouseY >= sy && mouseY <= sy + s) {
-                paintSelectedPart(PALETTE[i]);
-                return true;
-            }
+        if (mouseX >= defaultSwatchX && mouseX <= defaultSwatchX + s
+                && mouseY >= defaultSwatchY && mouseY <= defaultSwatchY + s) {
+            paintSelectedPart(VisualStyle.NO_TINT);
+            return true;
+        }
+        if (picker.press(mouseX, mouseY)) {
+            // one undo step and one click for the whole pull; the drag repaints without either
+            paintSelectedPart(picker.rgb());
+            return true;
         }
         return false;
     }
 
     @Override
     public boolean mouseDragged(double mouseX, double mouseY, int button, double dragX, double dragY) {
+        if (button == 0 && picker.dragging()) {
+            picker.drag(mouseX);
+            paintSelectedPartLive(picker.rgb());
+            return true;
+        }
         if (button == 0 && draggingScroll) {
             dragScrollbar(mouseY);
             return true;
@@ -3554,6 +3584,7 @@ public final class CustomiseScreen extends YggContainerScreen {
         if (button == 0) {
             draggingStage = false;
             draggingScroll = false;
+            picker.release();
         }
         return dispatchWidgetMouseReleased(mouseX, mouseY, button);
     }

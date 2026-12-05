@@ -2,6 +2,18 @@
 
 All notable changes to Yggdrasil Origins. Dates are the release date, newest first.
 
+## 1.5.0 — 2026-12-05
+
+### Wardrobe
+
+- **A palette instead of a fixed set of colours.** The Colours tab now has three sliders, hue,
+  saturation and brightness, so any colour can be picked for origin parts and skins; each bar
+  shows what it would give with the other two as they stand. The colour worn is shown with its
+  `#RRGGBB` code, `×` still gives back the default colours, and the origin's own colours stay
+  above the palette.
+  - The preview follows the slider while it is pulled, and one pull is one undo step.
+  - The dice pick from any colour too, not only from the old set.
+
 ## 1.4.0 — 2026-12-04
 
 ### Balance
