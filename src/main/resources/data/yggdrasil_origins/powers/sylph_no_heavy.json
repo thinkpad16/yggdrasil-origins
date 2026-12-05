@@ -8,21 +8,9 @@
       "operation": "add_multiplied_base"
     },
     {
-      "id": "yggdrasil_origins:sylph_no_heavy_claymore_damage",
-      "attribute": "attributes_ld:claymore_damage",
-      "amount": -0.36,
-      "operation": "add_multiplied_base"
-    },
-    {
-      "id": "yggdrasil_origins:sylph_no_heavy_mace_damage",
-      "attribute": "attributes_ld:mace_damage",
-      "amount": -0.36,
-      "operation": "add_multiplied_base"
-    },
-    {
       "id": "yggdrasil_origins:sylph_no_heavy_warrior_weapon_damage",
       "attribute": "attributes_ld:warrior_weapon_damage",
-      "amount": -0.25,
+      "amount": -0.3,
       "operation": "add_multiplied_base"
     },
     {

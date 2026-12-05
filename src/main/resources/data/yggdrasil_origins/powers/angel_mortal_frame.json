@@ -4,7 +4,7 @@
     {
       "id": "yggdrasil_origins:angel_mortal_frame_0",
       "attribute": "spell_power:haste",
-      "amount": -0.25,
+      "amount": -0.15,
       "operation": "add_multiplied_base"
     },
     {

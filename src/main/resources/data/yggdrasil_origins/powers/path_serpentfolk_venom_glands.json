@@ -9,7 +9,7 @@
     },
     {
       "id": "yggdrasil_origins:path_serpentfolk_venom_glands_dagger",
-      "attribute": "attributes_ld:dagger_damage",
+      "attribute": "attributes_ld:rogue_weapon_damage",
       "amount": 0.05,
       "operation": "add_multiplied_base"
     }

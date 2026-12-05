@@ -4,7 +4,7 @@
     {
       "id": "yggdrasil_origins:path_angel_warden_mercy_healing",
       "attribute": "spell_power:healing",
-      "amount": 0.2,
+      "amount": 0.15,
       "operation": "add_multiplied_total"
     },
     {

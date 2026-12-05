@@ -537,7 +537,7 @@ repositories {
 }
 
 dependencies {
-    modImplementation "org.origins_yggdrasil:yggdrasil-origins:1.5.0"
+    modImplementation "org.origins_yggdrasil:yggdrasil-origins:1.6.0"
     // Or soft-depend with modCompileOnly if Yggdrasil Origins is optional
 }
 ```
@@ -700,7 +700,7 @@ Every power shipped with the mod is checked by the tests against this engine, so
 ## Localization & Translation
 
 Every player-facing string is a translation key in `assets/yggdrasil_origins/lang/`:
-- Ships complete **English (`en_us.json`)** and **Ukrainian (`uk_ua.json`)** translations (**1,652 keys each**, enforced at 100% parity by `checkOrigins`).
+- Ships complete **English (`en_us.json`)** and **Ukrainian (`uk_ua.json`)** translations (**1,838 keys each**, enforced at 100% parity by `checkOrigins`).
 - Custom datapack namespaces resolve automatically:
   - `origin.<namespace>.<id>.name` / `.description` / `.gives` / `.pays`
   - `power.<namespace>.<id>.name` / `.description`

@@ -3,7 +3,7 @@
   "modifier": {
     "id": "yggdrasil_origins:undead_soul_magic_soul",
     "attribute": "spell_power:soul",
-    "amount": 0.05,
+    "amount": 0.12,
     "operation": "add_multiplied_total"
   }
 }

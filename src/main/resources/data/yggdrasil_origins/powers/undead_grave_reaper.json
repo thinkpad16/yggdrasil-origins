@@ -2,21 +2,15 @@
   "type": "apoli:attribute",
   "modifiers": [
     {
-      "id": "yggdrasil_origins:undead_grave_reaper_sickle_damage",
-      "attribute": "attributes_ld:sickle_damage",
-      "amount": 0.065,
-      "operation": "add_multiplied_base"
-    },
-    {
       "id": "yggdrasil_origins:undead_grave_reaper_rogue_weapon_damage",
       "attribute": "attributes_ld:rogue_weapon_damage",
-      "amount": 0.05,
+      "amount": 0.15,
       "operation": "add_multiplied_base"
     },
     {
       "id": "yggdrasil_origins:undead_grave_reaper_axe_damage",
       "attribute": "attributes_ld:axe_damage",
-      "amount": 0.045,
+      "amount": 0.08,
       "operation": "add_multiplied_base"
     }
   ]

@@ -4,7 +4,7 @@
     {
       "id": "yggdrasil_origins:path_dwarf_forgehand_hammer_hammer_damage",
       "attribute": "attributes_ld:hammer_damage",
-      "amount": 0.12,
+      "amount": 0.08,
       "operation": "add_multiplied_base"
     },
     {

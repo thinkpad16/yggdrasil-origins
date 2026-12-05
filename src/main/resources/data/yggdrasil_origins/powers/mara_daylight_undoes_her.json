@@ -18,7 +18,7 @@
     {
       "id": "yggdrasil_origins:mara_daylight_undoes_her_0",
       "attribute": "spell_power:arcane",
-      "amount": -0.5,
+      "amount": -0.25,
       "operation": "add_multiplied_total"
     },
     {

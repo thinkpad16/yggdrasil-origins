@@ -9,7 +9,7 @@
     {
       "id": "yggdrasil_origins:mara_night_born_0",
       "attribute": "spell_power:arcane",
-      "amount": 0.02,
+      "amount": 0.06,
       "operation": "add_multiplied_total"
     },
     {

@@ -18,7 +18,7 @@
     {
       "id": "yggdrasil_origins:werewolf_sun_weary_rogue_weapon_damage",
       "attribute": "attributes_ld:rogue_weapon_damage",
-      "amount": -0.23,
+      "amount": -0.12,
       "operation": "add_multiplied_base"
     },
     {

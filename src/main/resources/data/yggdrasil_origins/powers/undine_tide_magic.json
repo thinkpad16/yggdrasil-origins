@@ -4,7 +4,7 @@
     {
       "id": "yggdrasil_origins:undine_tide_magic_water",
       "attribute": "spell_power:water",
-      "amount": 0.08,
+      "amount": 0.15,
       "operation": "add_multiplied_total"
     }
   ]

@@ -4,8 +4,14 @@
     {
       "id": "yggdrasil_origins:dragonborn_draconic_blood_fire",
       "attribute": "spell_power:fire",
-      "amount": 0.05,
+      "amount": 0.12,
       "operation": "add_multiplied_total"
+    },
+    {
+      "id": "yggdrasil_origins:dragonborn_draconic_blood_warrior_weapon_damage",
+      "attribute": "attributes_ld:warrior_weapon_damage",
+      "amount": 0.08,
+      "operation": "add_multiplied_base"
     }
   ]
 }

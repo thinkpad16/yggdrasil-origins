@@ -18,7 +18,7 @@
     {
       "id": "yggdrasil_origins:lunaris_sun_wilt_healing",
       "attribute": "spell_power:healing",
-      "amount": -0.65,
+      "amount": -0.35,
       "operation": "add_multiplied_total"
     },
     {

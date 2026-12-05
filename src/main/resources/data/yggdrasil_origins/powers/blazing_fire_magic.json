@@ -4,7 +4,7 @@
     {
       "id": "yggdrasil_origins:blazing_fire_magic_fire",
       "attribute": "spell_power:fire",
-      "amount": 0.04,
+      "amount": 0.15,
       "operation": "add_multiplied_total"
     },
     {

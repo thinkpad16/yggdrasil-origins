@@ -4,13 +4,13 @@
     {
       "id": "yggdrasil_origins:hydroletilus_frost_magic_frost",
       "attribute": "spell_power:frost",
-      "amount": 0.08,
+      "amount": 0.12,
       "operation": "add_multiplied_total"
     },
     {
       "id": "yggdrasil_origins:hydroletilus_frost_magic_water",
       "attribute": "spell_power:water",
-      "amount": 0.05,
+      "amount": 0.1,
       "operation": "add_multiplied_total"
     }
   ]

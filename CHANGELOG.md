@@ -2,6 +2,89 @@
 
 All notable changes to Yggdrasil Origins. Dates are the release date, newest first.
 
+## 1.6.0 — 2026-12-06
+
+### Balance
+
+- **One weapon, one bonus.** An origin and its path no longer give the same weapon two
+  different damage bonuses, or two penalties, that multiply each other. The Orc's warrior
+  weapon and axe bonuses both landed on double axes; the Zaliznyak's claymore bonus stacked on
+  its warrior bonus; the Half-Giant's claymores and maces took three at once. Now each weapon
+  takes at most one class or weapon-type bonus from an origin and its path together.
+  - A new test fails the build if two of them ever meet on one weapon again.
+- **Every origin is measured against the RPG Series gear in the pack**, where one armour piece
+  gives +5–15% to a class weapon or a spell school. The strongest melee origins come down; the
+  weakest casters, healers and rogues come up. Three origins get a new conditional power.
+
+#### Heavy melee
+
+- **Orc**: warrior weapon damage +25% (was +37%, and the +12% to axes is gone). Bloodlust
+  starts below 35% health (was 20%) and gives +12% warrior weapon damage (was +10%).
+- **Zaliznyak**: warrior weapon damage +22% (was +29%, plus +29% claymores and +19% axes,
+  both gone). Armor piercing +20% (was +16%).
+- **Half-Giant**: warrior weapon and hammer damage +20%, spears +12%. These replace eight
+  overlapping bonuses of +11–13%.
+- **Dwarf**: axe and hammer damage +20% (was axes +18%, warrior weapons and hammers +15%).
+  - The Forgehand path gives maces +12% and hammers +8% (was +12% each).
+- **Horyn**: hammers +20% (was +23%), warrior weapons +16% (was +19%).
+- **Amberborn**: paladin weapon damage +20% (was +16%, plus +14% to maces). With a shield it
+  gives +8% (was +10%).
+- **Berehynia**: paladin weapon damage +18% (was +17%, plus +17% maces and +13% claymores).
+  With a shield it gives +8% (was +9%). Healing spell power +15% (was +13%).
+  - The Lightbearer path costs 12% paladin weapon damage instead of 20% warrior weapon damage.
+- **Dragonborn**: fire spell power +12% (was +5%), plus a new +8% to warrior weapon damage;
+  +8 HP (was +11).
+
+#### Rogues
+
+- **Werewolf**: Claws give +15% rogue weapon and knuckles damage (was +3% daggers).
+  - At night it gets +8% rogue weapon damage (was +5%); in direct sun it loses 12% (was 23%).
+  - Healing received -15% (was -23%).
+- **Undead**: rogue weapon damage +15% and axes +8% (was sickles +6.5%, rogue weapons +5%,
+  axes +4.5%). Soul spell power +12% (was +5%). Healing received -35% (was -49%); armor -2
+  (was -3).
+  - New, **Hour of the Dead**: at night, +8% rogue weapon damage, +6% soul spell power and
+    +5% movement speed.
+  - The Plaguebearer path no longer takes a separate sickle penalty on top of the rogue one.
+- **Serpentfolk**: rogue weapon damage +14% (was +5%, plus +5% daggers); -8 HP (was -12).
+  - New, **Sun-Warmed**: in direct sunlight, +6% attack speed and spell haste.
+  - The Venom Glands path gives +5% rogue weapon damage instead of daggers.
+- **Mara**: arcane and soul spell power +15% (was +8% and +5%), daggers +8% (was +5%).
+  - Out of the sun she gets arcane +6% (was +2%); in direct sun she loses 25% (was 50%).
+
+#### Ranged
+
+- **Elf**: ranged damage +15% (was +12%), ranged haste +7% (was +6%); -6 HP (was -9).
+  - The heavy-weapon penalty is warrior weapons -30% and hammers -35%. It was four
+    overlapping penalties of up to -45%.
+- **Halfling**: ranged damage +12% (was +7%), daggers +10% (was +5%); tenacity +15% (was +23%).
+  - The big-weapon penalty is warrior weapons -27% and hammers -30%.
+- **Povitrulia**: air and lightning spell power +13% (was +5%), ranged damage +10% (was +6%).
+  - The heavy-iron penalty is warrior weapons -30% and hammers -36%.
+- **Vodianyk**: spears +18% (was +10%), glaives +15% (was +8%), frost +12% (was +8%), water
+  +10% (was +5%). -2 HP (was -4); on land movement speed -12% (was -18%).
+  - New, **Tidal Strike**: in water or in the rain, +10% spear and glaive damage and +6%
+    frost spell power.
+
+#### Casters and healers
+
+- **Blazing**: fire spell power +15% (was +4%).
+  - The Pyromancer path gives +10% while burning or in the Nether (was +5%).
+- **Tiefling**: arcane +12% (was +6%), fire +10% (was +5%), knuckles +18% (was +20%).
+- **Kharakternyk**: knuckles +25% (was +30%).
+- **Mavka**: healing spell power +18% (was +14%), arcane +8% (was +3%).
+  - The steel penalty is warrior weapons -25% and hammers -30%.
+- **Lisovyk**: earth +14% (was +8%), nature +12% (was +5%), axes +16% (was +14%).
+  - The separate claymore penalty is gone; the paladin weapon penalty already covers claymores.
+- **Molfar**: healing spell power +20% (was +16%); in direct sun it loses 35% (was 65%).
+  -4 HP and armor -2 (was -6 and -3).
+- **Rusalka**: water spell power +15% (was +8%). Out of water, spell haste -10% and healing
+  -8% (was -18% and -15%).
+- **Angel-Blooded**: healing spell power +28% (was +31%), spell haste -15% (was -25%).
+  - The weapon penalty of -21% now hits warrior weapons, hammers, rogue weapons, axes and
+    spears once each.
+  - The Warden path gives healing +15% (was +20%).
+
 ## 1.5.0 — 2026-12-05
 
 ### Wardrobe

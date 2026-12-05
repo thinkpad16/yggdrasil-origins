@@ -4,7 +4,7 @@
     {
       "id": "yggdrasil_origins:halfling_brave_tenacity",
       "attribute": "mrpg_lib:tenacity",
-      "amount": 0.23,
+      "amount": 0.15,
       "operation": "add_multiplied_base"
     },
     {

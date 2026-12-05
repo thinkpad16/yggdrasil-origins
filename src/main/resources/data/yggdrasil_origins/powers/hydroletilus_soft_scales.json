@@ -4,7 +4,7 @@
     {
       "id": "yggdrasil_origins:hydroletilus_soft_scales_0",
       "attribute": "minecraft:generic.max_health",
-      "amount": -4.0,
+      "amount": -2,
       "operation": "add_value"
     },
     {

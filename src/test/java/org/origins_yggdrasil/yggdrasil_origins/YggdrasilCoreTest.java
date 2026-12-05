@@ -18,8 +18,12 @@ import org.origins_yggdrasil.yggdrasil_origins.visual.VisualStyle;
 
 import java.nio.file.Files;
 import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
+import java.util.TreeMap;
+import java.util.TreeSet;
 import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
@@ -1449,5 +1453,108 @@ class YggdrasilCoreTest {
         assertEquals(0xFF0000, org.origins_yggdrasil.yggdrasil_origins.visual.Hsv.toRgb(1.0F, 1.0F, 1.0F));
         assertEquals(0xFFFFFF, org.origins_yggdrasil.yggdrasil_origins.visual.Hsv.toRgb(0.5F, -1.0F, 2.0F));
         assertEquals(0x000000, org.origins_yggdrasil.yggdrasil_origins.visual.Hsv.toRgb(0.5F, 1.0F, -1.0F));
+    }
+
+    /**
+     * The weapon attributes of Attributes_LD and the weapons each one reaches through its item
+     * tags. A weapon matched by two of them is multiplied by both, so it is listed here to catch
+     * an origin that hands one weapon two bonuses (or two penalties) at once.
+     */
+    private static final Map<String, Set<String>> WEAPON_ATTRIBUTES = Map.ofEntries(
+        Map.entry("warrior_weapon_damage", Set.of("glaive", "double_axe", "claymore", "mace", "sword")),
+        Map.entry("axe_damage", Set.of("axe", "double_axe")),
+        Map.entry("berserker_weapon_damage", Set.of("berserker_axe", "double_axe")),
+        Map.entry("paladin_weapon_damage", Set.of("claymore", "mace", "hammer")),
+        Map.entry("claymore_damage", Set.of("claymore")),
+        Map.entry("mace_damage", Set.of("mace")),
+        Map.entry("hammer_damage", Set.of("hammer")),
+        Map.entry("glaive_damage", Set.of("glaive")),
+        Map.entry("sword_damage", Set.of("sword")),
+        Map.entry("tundra_hunter_weapon_damage", Set.of("sword")),
+        Map.entry("rogue_weapon_damage", Set.of("dagger", "sickle")),
+        Map.entry("deadeye_weapon_damage", Set.of("dagger", "sickle")),
+        Map.entry("dagger_damage", Set.of("dagger")),
+        Map.entry("sickle_damage", Set.of("sickle")),
+        Map.entry("archer_melee_damage", Set.of("spear")),
+        Map.entry("war_archer_weapon_damage", Set.of("axe", "spear")),
+        Map.entry("spear_damage", Set.of("spear")),
+        Map.entry("knuckles_damage", Set.of("knuckles")),
+        Map.entry("forcemaster_weapon_damage", Set.of("knuckles")),
+        Map.entry("stave_damage", Set.of("stave")),
+        Map.entry("wand_damage", Set.of("wand")),
+        Map.entry("bard_weapon_damage", Set.of("rapier")));
+
+    @Test
+    void noOriginOrPathScalesOneWeaponTwice() throws Exception {
+        Path data = Path.of("src/main/resources/data/yggdrasil_origins");
+        assertTrue(Files.isDirectory(data), "the test reads the data from the project directory");
+        Map<String, List<String>> powersOf = new TreeMap<>();
+        try (var files = Files.list(data.resolve("origins"))) {
+            for (Path file : files.filter(f -> f.toString().endsWith(".json")).toList()) {
+                JsonObject origin = JsonParser.parseString(Files.readString(file)).getAsJsonObject();
+                List<String> powers = new ArrayList<>();
+                if (origin.has("powers")) {
+                    origin.getAsJsonArray("powers").forEach(p -> {
+                        String ref = p.getAsString();
+                        if (ref.startsWith("yggdrasil_origins:")) powers.add(ref.substring("yggdrasil_origins:".length()));
+                    });
+                }
+                powersOf.put(file.getFileName().toString().replace(".json", ""), powers);
+            }
+        }
+        List<String> clashes = new ArrayList<>();
+        int builds = 0;
+        for (String origin : powersOf.keySet()) {
+            if (origin.startsWith("path_")) continue;
+            List<List<String>> combos = new ArrayList<>();
+            combos.add(List.of(origin));
+            for (String path : powersOf.keySet()) {
+                // a path belongs to the origin whose id follows "path_": path_half_giant_stride -> half_giant
+                if (path.startsWith("path_" + origin + "_")
+                    && powersOf.keySet().stream().noneMatch(o -> !o.startsWith("path_") && o.length() > origin.length()
+                        && path.startsWith("path_" + o + "_"))) {
+                    combos.add(List.of(origin, path));
+                }
+            }
+            for (List<String> combo : combos) {
+                builds++;
+                Map<String, Set<String>> byWeapon = new TreeMap<>();
+                for (String id : combo) {
+                    for (String power : powersOf.get(id)) {
+                        Path file = data.resolve("powers").resolve(power + ".json");
+                        assertTrue(Files.isRegularFile(file), power);
+                        Set<String> attributes = new TreeSet<>();
+                        weaponAttributes(JsonParser.parseString(Files.readString(file)), attributes);
+                        for (String attribute : attributes) {
+                            Set<String> weapons = WEAPON_ATTRIBUTES.get(attribute);
+                            assertNotNull(weapons, power + ": attributes_ld:" + attribute
+                                + " is not mapped to its weapons in WEAPON_ATTRIBUTES");
+                            for (String weapon : weapons) byWeapon.computeIfAbsent(weapon, w -> new TreeSet<>()).add(attribute);
+                        }
+                    }
+                }
+                byWeapon.forEach((weapon, attributes) -> {
+                    if (attributes.size() > 1) clashes.add(String.join("+", combo) + ": " + weapon + " <- " + attributes);
+                });
+            }
+        }
+        assertTrue(builds > 20, "found the origins and their paths");
+        assertTrue(clashes.isEmpty(), () -> "one weapon scaled by two attributes:\n  " + String.join("\n  ", clashes));
+    }
+
+    /** Collects every Attributes_LD weapon damage attribute a power's JSON touches, at any depth. */
+    private static void weaponAttributes(com.google.gson.JsonElement element, Set<String> out) {
+        if (element.isJsonObject()) {
+            JsonObject object = element.getAsJsonObject();
+            if (object.has("attribute") && object.get("attribute").isJsonPrimitive()) {
+                String attribute = object.get("attribute").getAsString();
+                if (attribute.startsWith("attributes_ld:") && attribute.endsWith("_damage")) {
+                    out.add(attribute.substring("attributes_ld:".length()));
+                }
+            }
+            object.entrySet().forEach(e -> weaponAttributes(e.getValue(), out));
+        } else if (element.isJsonArray()) {
+            element.getAsJsonArray().forEach(e -> weaponAttributes(e, out));
+        }
     }
 }

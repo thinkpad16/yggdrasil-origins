@@ -4,7 +4,7 @@
     {
       "id": "yggdrasil_origins:aurelite_radiance_healing",
       "attribute": "spell_power:healing",
-      "amount": 0.13,
+      "amount": 0.15,
       "operation": "add_multiplied_total"
     },
     {

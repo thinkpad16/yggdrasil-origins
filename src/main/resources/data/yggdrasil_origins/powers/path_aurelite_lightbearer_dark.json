@@ -8,9 +8,9 @@
       "operation": "add_value"
     },
     {
-      "id": "yggdrasil_origins:path_aurelite_lightbearer_dark_warrior_weapon_damage",
-      "attribute": "attributes_ld:warrior_weapon_damage",
-      "amount": -0.2,
+      "id": "yggdrasil_origins:path_aurelite_lightbearer_dark_paladin_weapon_damage",
+      "attribute": "attributes_ld:paladin_weapon_damage",
+      "amount": -0.12,
       "operation": "add_multiplied_base"
     }
   ]

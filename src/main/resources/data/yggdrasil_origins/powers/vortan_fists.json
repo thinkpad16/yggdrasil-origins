@@ -4,7 +4,7 @@
     {
       "id": "yggdrasil_origins:vortan_fists_knuckles_damage",
       "attribute": "attributes_ld:knuckles_damage",
-      "amount": 0.3,
+      "amount": 0.25,
       "operation": "add_multiplied_base"
     },
     {

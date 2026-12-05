@@ -21,7 +21,7 @@
     {
       "id": "yggdrasil_origins:werewolf_night_hunter_rogue_weapon_damage",
       "attribute": "attributes_ld:rogue_weapon_damage",
-      "amount": 0.05,
+      "amount": 0.08,
       "operation": "add_multiplied_base"
     }
   ]

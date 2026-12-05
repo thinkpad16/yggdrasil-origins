@@ -27,6 +27,7 @@ attributes_ld:sickle_damage
 attributes_ld:spear_damage
 attributes_ld:stave_damage
 attributes_ld:wand_damage
+attributes_ld:war_archer_weapon_damage
 attributes_ld:warrior_weapon_damage
 combat_roll:count
 combat_roll:distance

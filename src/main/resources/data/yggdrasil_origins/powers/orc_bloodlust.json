@@ -4,13 +4,13 @@
   "condition": {
     "type": "apoli:relative_health",
     "comparison": "<",
-    "compare_to": 0.2
+    "compare_to": 0.35
   },
   "modifiers": [
     {
       "id": "yggdrasil_origins:orc_bloodlust_warrior_weapon_damage",
       "attribute": "attributes_ld:warrior_weapon_damage",
-      "amount": 0.1,
+      "amount": 0.12,
       "operation": "add_multiplied_base"
     },
     {
