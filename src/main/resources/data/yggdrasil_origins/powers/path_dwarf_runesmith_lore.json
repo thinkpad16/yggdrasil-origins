@@ -4,7 +4,7 @@
     {
       "id": "yggdrasil_origins:path_dwarf_runesmith_lore_earth",
       "attribute": "spell_power:earth",
-      "amount": 0.1,
+      "amount": 0.067,
       "operation": "add_multiplied_total"
     }
   ]

@@ -19,6 +19,10 @@
       "requires": "yggdrasil_origins:undead"
     },
     {
+      "id": "yggdrasil_origins:path_undead_lich",
+      "requires": "yggdrasil_origins:undead"
+    },
+    {
       "id": "yggdrasil_origins:path_elf_cold_head",
       "requires": "yggdrasil_origins:elf"
     },

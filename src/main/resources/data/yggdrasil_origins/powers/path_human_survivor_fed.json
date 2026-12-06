@@ -1,23 +1,33 @@
 {
-  "type": "apoli:conditioned_attribute",
-  "tick_rate": 20,
-  "condition": {
-    "type": "apoli:food_level",
-    "comparison": ">=",
-    "compare_to": 18
-  },
-  "modifiers": [
-    {
-      "id": "yggdrasil_origins:path_human_survivor_fed_healing_taken",
-      "attribute": "spell_engine:healing_taken",
-      "amount": 0.12,
-      "operation": "add_multiplied_base"
+  "type": "apoli:multiple",
+  "tenacity": {
+    "type": "apoli:conditioned_attribute",
+    "tick_rate": 20,
+    "condition": {
+      "type": "apoli:food_level",
+      "comparison": ">=",
+      "compare_to": 18
     },
-    {
-      "id": "yggdrasil_origins:path_human_survivor_fed_tenacity",
-      "attribute": "mrpg_lib:tenacity",
-      "amount": 0.1,
-      "operation": "add_multiplied_base"
+    "modifiers": [
+      {
+        "id": "yggdrasil_origins:path_human_survivor_fed_tenacity",
+        "attribute": "mrpg_lib:tenacity",
+        "amount": 0.1,
+        "operation": "add_multiplied_base"
+      }
+    ]
+  },
+  "regeneration": {
+    "type": "apoli:action_over_time",
+    "interval": 20,
+    "condition": {
+      "type": "apoli:food_level",
+      "comparison": ">=",
+      "compare_to": 18
+    },
+    "entity_action": {
+      "type": "apoli:heal",
+      "fraction_of_max_health": 0.03
     }
-  ]
+  }
 }

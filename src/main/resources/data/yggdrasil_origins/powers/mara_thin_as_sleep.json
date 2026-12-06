@@ -4,8 +4,8 @@
     {
       "id": "yggdrasil_origins:mara_thin_as_sleep_0",
       "attribute": "minecraft:generic.max_health",
-      "amount": -8.0,
-      "operation": "add_value"
+      "amount": -0.25,
+      "operation": "add_multiplied_base"
     }
   ]
 }

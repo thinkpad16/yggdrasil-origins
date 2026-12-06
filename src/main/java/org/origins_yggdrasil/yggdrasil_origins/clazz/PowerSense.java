@@ -38,6 +38,13 @@ public final class PowerSense {
         "ignore_water", "entity_glow", "invisibility", "status_effect", "prevent_death", "active_self",
         "self_action_on_hit");
 
+    /**
+     * Reactions to a hit. One with a cooldown bar is a passive ability that took the place of an
+     * active one, and helps the player like the active one did.
+     */
+    private static final Set<String> REACTIONS = Set.of(
+        "action_when_hit", "attacker_action_when_hit", "target_action_on_hit");
+
     /** Power types that cost the player whatever their numbers say. */
     private static final Set<String> ALWAYS_COST = Set.of(
         "burn", "disable_regen", "prevent_item_use", "restrict_armor");
@@ -80,7 +87,7 @@ public final class PowerSense {
         // Priority order: pick the most informative condition tag when a power has compound checks
         String[] priority = {
             "night", "sun", "dark", "bright", "shade", "sky",
-            "water", "dry", "lava", "snow", "storm", "fire", "nether",
+            "water", "dry", "rain", "lava", "snow", "storm", "fire", "nether",
             "pack", "alone", "low_hp", "high_hp", "nearby",
             "shield", "stand_still", "sneak", "sprint", "air", "terrain",
             "gear", "combat", "effect", "conditional"
@@ -165,7 +172,7 @@ public final class PowerSense {
                 if (fluid.contains("lava")) out.add("lava");
                 else out.add(inv ? "dry" : "water");
             }
-            case "in_rain" -> out.add(inv ? "dry" : "water");
+            case "in_rain" -> out.add(inv ? "dry" : "rain");
             case "in_snow" -> out.add("snow");
             case "in_thunderstorm" -> out.add("storm");
             case "on_fire" -> out.add("fire");
@@ -248,7 +255,7 @@ public final class PowerSense {
             note(tally, attributeSense(json));
         } else if (json.has("operation") && json.has("amount")) {
             note(tally, valueSense(type, json.get("amount").getAsDouble()));
-        } else if (ALWAYS_GAIN.contains(type)) {
+        } else if (ALWAYS_GAIN.contains(type) || (REACTIONS.contains(type) && json.has("hud_render"))) {
             note(tally, GAIN);
         } else if (ALWAYS_COST.contains(type)) {
             note(tally, COST);

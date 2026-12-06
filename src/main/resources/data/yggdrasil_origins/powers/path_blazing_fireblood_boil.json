@@ -4,13 +4,13 @@
     {
       "id": "yggdrasil_origins:path_blazing_fireblood_boil_max_health",
       "attribute": "minecraft:generic.max_health",
-      "amount": -4.0,
-      "operation": "add_value"
+      "amount": -0.1,
+      "operation": "add_multiplied_base"
     },
     {
-      "id": "yggdrasil_origins:path_blazing_fireblood_boil_burning_time",
-      "attribute": "minecraft:generic.burning_time",
-      "amount": 0.5,
+      "id": "yggdrasil_origins:path_blazing_fireblood_boil_healing_taken",
+      "attribute": "spell_engine:healing_taken",
+      "amount": -0.1,
       "operation": "add_multiplied_base"
     }
   ]

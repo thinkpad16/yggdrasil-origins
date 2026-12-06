@@ -2,17 +2,11 @@
   "type": "apoli:conditioned_attribute",
   "tick_rate": 20,
   "condition": {
-    "type": "apoli:entity_in_radius",
+    "type": "apoli:class_in_radius",
+    "class": "yggdrasil_origins:human",
     "radius": 7,
     "comparison": ">=",
     "compare_to": 1,
-    "bientity_condition": {
-      "type": "apoli:target_condition",
-      "condition": {
-        "type": "apoli:entity_type",
-        "entity_type": "minecraft:player"
-      }
-    },
     "count_self": false
   },
   "modifiers": [

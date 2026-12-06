@@ -4,8 +4,8 @@
     {
       "id": "yggdrasil_origins:sylph_gossamer_max_health",
       "attribute": "minecraft:generic.max_health",
-      "amount": -8.0,
-      "operation": "add_value"
+      "amount": -0.25,
+      "operation": "add_multiplied_base"
     }
   ]
 }

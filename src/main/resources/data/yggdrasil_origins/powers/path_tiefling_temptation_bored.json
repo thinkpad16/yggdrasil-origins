@@ -35,14 +35,14 @@
     {
       "id": "yggdrasil_origins:path_tiefling_temptation_bored_healing_taken",
       "attribute": "spell_engine:healing_taken",
-      "amount": -0.15,
+      "amount": -0.1,
       "operation": "add_multiplied_base"
     },
     {
       "id": "yggdrasil_origins:path_tiefling_temptation_bored_max_health",
       "attribute": "minecraft:generic.max_health",
-      "amount": -4.0,
-      "operation": "add_value"
+      "amount": -0.1,
+      "operation": "add_multiplied_base"
     }
   ]
 }

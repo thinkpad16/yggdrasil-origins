@@ -11,6 +11,6 @@
   },
   "self_action": {
     "type": "apoli:heal",
-    "fraction_of_damage": 0.1
+    "fraction_of_damage": 0.07
   }
 }

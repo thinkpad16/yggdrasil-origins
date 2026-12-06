@@ -1,13 +1,5 @@
 {
-  "type": "apoli:conditioned_attribute",
-  "tick_rate": 10,
-  "condition": {
-    "type": "apoli:on_block",
-    "block_condition": {
-      "type": "apoli:in_tag",
-      "tag": "minecraft:dirt"
-    }
-  },
+  "type": "apoli:attribute",
   "modifiers": [
     {
       "id": "yggdrasil_origins:path_lisovyk_rootbound_hold_damage_reduction",
@@ -18,7 +10,7 @@
     {
       "id": "yggdrasil_origins:path_lisovyk_rootbound_hold_knockback_resistance",
       "attribute": "minecraft:generic.knockback_resistance",
-      "amount": 0.4,
+      "amount": 0.3,
       "operation": "add_value"
     }
   ]

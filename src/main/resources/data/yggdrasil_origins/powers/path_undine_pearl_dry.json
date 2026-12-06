@@ -10,6 +10,10 @@
         "inverted": true
       },
       {
+        "type": "apoli:in_rain",
+        "inverted": true
+      },
+      {
         "type": "apoli:status_effect",
         "effect": "minecraft:water_breathing",
         "inverted": true
@@ -20,13 +24,13 @@
     {
       "id": "yggdrasil_origins:path_undine_pearl_dry_speed",
       "attribute": "minecraft:generic.movement_speed",
-      "amount": -0.05,
+      "amount": -0.03,
       "operation": "add_multiplied_base"
     },
     {
       "id": "yggdrasil_origins:path_undine_pearl_dry_taken",
       "attribute": "spell_engine:damage_taken",
-      "amount": 0.05,
+      "amount": 0.03,
       "operation": "add_multiplied_base"
     }
   ]

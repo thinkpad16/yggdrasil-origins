@@ -2,24 +2,12 @@
   "type": "apoli:action_over_time",
   "interval": 60,
   "condition": {
-    "type": "apoli:all_of",
-    "conditions": [
-      {
-        "type": "apoli:on_block",
-        "block_condition": {
-          "type": "apoli:in_tag",
-          "tag": "minecraft:dirt"
-        }
-      },
-      {
-        "type": "apoli:combat_recently",
-        "seconds": 5,
-        "inverted": true
-      }
-    ]
+    "type": "apoli:combat_recently",
+    "seconds": 5,
+    "inverted": true
   },
   "entity_action": {
     "type": "apoli:heal",
-    "amount": 1.0
+    "fraction_of_max_health": 0.04
   }
 }

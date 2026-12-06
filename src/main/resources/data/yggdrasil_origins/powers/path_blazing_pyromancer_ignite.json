@@ -1,0 +1,8 @@
+{
+  "type": "apoli:target_action_on_hit",
+  "cooldown": 60,
+  "entity_action": {
+    "type": "apoli:set_on_fire",
+    "duration": 3
+  }
+}

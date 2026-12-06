@@ -1,24 +1,17 @@
 {
-  "type": "apoli:conditioned_attribute",
-  "tick_rate": 10,
-  "condition": {
-    "type": "apoli:any_of",
-    "conditions": [
-      {
-        "type": "apoli:on_fire"
-      },
-      {
-        "type": "apoli:dimension",
-        "dimension": "minecraft:the_nether"
-      }
-    ]
-  },
+  "type": "apoli:attribute",
   "modifiers": [
     {
       "id": "yggdrasil_origins:path_blazing_pyromancer_whitehot_fire",
       "attribute": "spell_power:fire",
-      "amount": 0.1,
+      "amount": 0.15,
       "operation": "add_multiplied_total"
+    },
+    {
+      "id": "yggdrasil_origins:path_blazing_pyromancer_whitehot_haste",
+      "attribute": "spell_power:haste",
+      "amount": 0.06,
+      "operation": "add_multiplied_base"
     }
   ]
 }

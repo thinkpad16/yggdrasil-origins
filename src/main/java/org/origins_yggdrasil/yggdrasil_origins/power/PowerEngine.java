@@ -66,10 +66,14 @@ public final class PowerEngine {
     /** How noticeable the player is: <1 means noticed later, >1 means sooner. */
     private record Notice(double multiplier) implements B { }
 
-    /** Reaction to a hit taken: an action on self or on the attacker. */
+    /**
+     * Reaction to a hit taken: an action on self or on the attacker. With {@code shown} the
+     * cooldown lives with the active ones ({@link PowerState}), so the HUD shows when it is ready;
+     * otherwise it is a quiet rate limit.
+     */
     private record WhenHit(Predicate<DamageSource> damage, Predicate<ServerPlayer> self,
                            Predicate<LivingEntity> target, int cooldown,
-                           Actions.Action action, boolean toAttacker) implements B { }
+                           Actions.Action action, boolean toAttacker, boolean shown) implements B { }
 
     /** Reaction to a hit dealt: an action on the target. */
     /** {@code chance} is rolled before the cooldown, so a miss does not use the cooldown up. */
@@ -417,7 +421,12 @@ public final class PowerEngine {
                     json.has("entity_action") ? json.get("entity_action") : json.get("bientity_action"));
                 if (action == null) return null;
                 int cooldown = json.has("cooldown") ? json.get("cooldown").getAsInt() : 0;
-                return List.of(new WhenHit(damage, cond, target, cooldown, action, toAttacker));
+                if (rendersHud(json) && cooldown > 0) {
+                    // a passive that fires when hit, with its readiness on the HUD like an active one
+                    return List.of(new WhenHit(damage, cond, target, cooldown, action, toAttacker, true),
+                        new Cool(cooldown), new Hud());
+                }
+                return List.of(new WhenHit(damage, cond, target, cooldown, action, toAttacker, false));
             }
             case "target_action_on_hit": {
                 Predicate<LivingEntity> target = Conditions.living(json.get("target_condition"));
@@ -1149,7 +1158,9 @@ public final class PowerEngine {
             if (instance == null) continue;
             if (on) {
                 AttributeModifier existing = instance.getModifier(mod.id());
-                if (existing == null || existing.amount() != mod.amount()) {
+                // the operation counts too: a flat bonus that became a percentage keeps its id
+                if (existing == null || existing.amount() != mod.amount()
+                        || existing.operation() != mod.operation()) {
                     instance.addOrUpdateTransientModifier(
                         new AttributeModifier(mod.id(), mod.amount(), mod.operation()));
                 }
@@ -1226,7 +1237,13 @@ public final class PowerEngine {
                 if (hit.toAttacker() && attacker == null) continue;
                 LivingEntity recipient = hit.toAttacker() ? attacker : player;
                 if (hit.target() != null && !hit.target().test(recipient)) continue;
-                if (rateLimited(player, id, hit.cooldown())) continue;
+                if (hit.shown()) {
+                    if (broken.contains(id) || !PowerState.ready(player, id)) continue;
+                    // the cooldown starts first: damage the action deals itself cannot set it off again
+                    PowerState.triggerCooldown(player, id);
+                } else if (rateLimited(player, id, hit.cooldown())) {
+                    continue;
+                }
                 actionsRun++;
                 try {
                     hit.action().accept(player, recipient);

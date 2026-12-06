@@ -10,8 +10,8 @@
     {
       "id": "yggdrasil_origins:halfling_small_max_health",
       "attribute": "minecraft:generic.max_health",
-      "amount": -5.0,
-      "operation": "add_value"
+      "amount": -0.2,
+      "operation": "add_multiplied_base"
     },
     {
       "id": "yggdrasil_origins:halfling_small_damage_reduction",

@@ -1,0 +1,17 @@
+{
+  "type": "apoli:conditioned_attribute",
+  "tick_rate": 10,
+  "condition": {
+    "type": "apoli:combat_recently",
+    "seconds": 5,
+    "inverted": true
+  },
+  "modifiers": [
+    {
+      "id": "yggdrasil_origins:path_elf_woodwise_trail_speed",
+      "attribute": "minecraft:generic.movement_speed",
+      "amount": 0.12,
+      "operation": "add_multiplied_base"
+    }
+  ]
+}

@@ -2,10 +2,10 @@
   "type": "apoli:attribute",
   "modifiers": [
     {
-      "id": "yggdrasil_origins:path_elf_venomstring_thin_health",
-      "attribute": "minecraft:generic.max_health",
-      "amount": -3.0,
-      "operation": "add_value"
+      "id": "yggdrasil_origins:path_elf_venomstring_thin_speed",
+      "attribute": "minecraft:generic.movement_speed",
+      "amount": -0.1,
+      "operation": "add_multiplied_base"
     }
   ]
 }

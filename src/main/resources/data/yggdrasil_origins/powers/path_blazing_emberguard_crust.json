@@ -1,9 +1,5 @@
 {
-  "type": "apoli:conditioned_attribute",
-  "tick_rate": 10,
-  "condition": {
-    "type": "apoli:on_fire"
-  },
+  "type": "apoli:attribute",
   "modifiers": [
     {
       "id": "yggdrasil_origins:path_blazing_emberguard_crust_damage_reduction",
@@ -20,7 +16,7 @@
     {
       "id": "yggdrasil_origins:path_blazing_emberguard_crust_warrior_weapon_damage",
       "attribute": "attributes_ld:warrior_weapon_damage",
-      "amount": 0.12,
+      "amount": 0.1,
       "operation": "add_multiplied_base"
     }
   ]

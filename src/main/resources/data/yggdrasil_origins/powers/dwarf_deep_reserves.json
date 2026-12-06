@@ -4,8 +4,8 @@
     {
       "id": "yggdrasil_origins:dwarf_deep_reserves_max_health",
       "attribute": "minecraft:generic.max_health",
-      "amount": 4.0,
-      "operation": "add_value"
+      "amount": 0.2,
+      "operation": "add_multiplied_base"
     }
   ]
 }

@@ -13,13 +13,13 @@
     {
       "id": "yggdrasil_origins:path_werewolf_pack_run_rogue",
       "attribute": "attributes_ld:rogue_weapon_damage",
-      "amount": 0.01,
+      "amount": 0.04,
       "operation": "add_multiplied_base"
     },
     {
       "id": "yggdrasil_origins:path_werewolf_pack_run_warrior",
       "attribute": "attributes_ld:warrior_weapon_damage",
-      "amount": 0.01,
+      "amount": 0.04,
       "operation": "add_multiplied_base"
     }
   ]

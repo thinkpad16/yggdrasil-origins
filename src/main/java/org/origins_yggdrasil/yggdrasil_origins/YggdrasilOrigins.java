@@ -112,6 +112,13 @@ public class YggdrasilOrigins implements ModInitializer {
 
         ServerTickEvents.END_SERVER_TICK.register(PowerEngine.INSTANCE::tick);
 
+        // raised minions: their time and foes, whom they may bite, and none left over from a save
+        ServerTickEvents.END_SERVER_TICK.register(org.origins_yggdrasil.yggdrasil_origins.power.Minions::tick);
+        ServerTickEvents.END_SERVER_TICK.register(org.origins_yggdrasil.yggdrasil_origins.power.Shields::tick);
+        ServerLivingEntityEvents.ALLOW_DAMAGE.register(org.origins_yggdrasil.yggdrasil_origins.power.Minions::allowDamage);
+        net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents.ENTITY_LOAD.register((entity, world) ->
+            org.origins_yggdrasil.yggdrasil_origins.power.Minions.onLoad(entity));
+
         // fire & lava immunity: cancel the damage itself
         ServerLivingEntityEvents.ALLOW_DAMAGE.register((entity, source, amount) -> {
             if (!(entity instanceof ServerPlayer player)) return true;
@@ -128,6 +135,7 @@ public class YggdrasilOrigins implements ModInitializer {
             if (entity instanceof ServerPlayer victim) {
                 PowerEngine.INSTANCE.onDamaged(victim, source, taken);
             }
+            org.origins_yggdrasil.yggdrasil_origins.power.Minions.afterDamage(entity, source);
             if (source.getEntity() instanceof ServerPlayer attacker && attacker != entity && taken > 0.0F) {
                 PowerEngine.INSTANCE.onDealt(attacker, entity, source);
                 boolean projectile = source.getDirectEntity() != null && source.getDirectEntity() != attacker;
@@ -233,6 +241,7 @@ public class YggdrasilOrigins implements ModInitializer {
             org.origins_yggdrasil.yggdrasil_origins.scroll.ScrollLedger.stop();
             org.origins_yggdrasil.yggdrasil_origins.scroll.ScrollGuard.clear();
             PowerEngine.INSTANCE.clearRuntimeState();
+            org.origins_yggdrasil.yggdrasil_origins.power.Minions.clear();
             ClassManager.clearServerState();
             org.origins_yggdrasil.yggdrasil_origins.visual.Visuals.clear();
             org.origins_yggdrasil.yggdrasil_origins.power.HudSync.clear();

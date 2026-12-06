@@ -281,6 +281,9 @@ public final class CustomiseScreen extends YggContainerScreen {
     private YggButton applyBtn;
     private YggButton revertBtn;
     private YggButton closeBtn;
+    /** A showcase's arrows: the skins of the origin before or after the one shown. */
+    private YggButton prevOriginBtn;
+    private YggButton nextOriginBtn;
     private final List<HitRect> stepHits = new ArrayList<>();
     private final List<HitRect> studioHits = new ArrayList<>();
     private final List<HitRect> quickSlotHits = new ArrayList<>();
@@ -421,6 +424,65 @@ public final class CustomiseScreen extends YggContainerScreen {
             }
         }
         return null;
+    }
+
+    /** Every origin a showcase can turn to: the ones with skins of their own, in the picker's order. */
+    private static List<ClientClasses.ClassInfo> showcaseOrigins() {
+        List<ClientClasses.ClassInfo> out = new ArrayList<>();
+        Set<String> seen = new java.util.HashSet<>();
+        for (var layer : ClientClasses.layers()) {
+            for (var info : layer.classes()) {
+                String path = info.id().getPath();
+                if (seen.add(path) && !SkinCatalog.forOrigin(path).isEmpty()) out.add(info);
+            }
+        }
+        return out;
+    }
+
+    /** The origin {@code step} places away from the one shown (1 the next, -1 the one before); null if none. */
+    private ClientClasses.ClassInfo showcaseNeighbour(int step) {
+        List<ClientClasses.ClassInfo> all = showcaseOrigins();
+        if (all.size() < 2) return null;
+        String current = showcaseOrigin != null ? showcaseOrigin : ClientClasses.currentOriginPath();
+        int at = 0;
+        for (int i = 0; i < all.size(); i++) {
+            if (all.get(i).id().getPath().equals(current)) at = i;
+        }
+        return all.get(Math.floorMod(at + step, all.size()));
+    }
+
+    /**
+     * A showcase turns to another origin: its body, its skins and nothing tried on. The player's own
+     * origin is shown as their own again (and can hand over to the real wardrobe); nothing is saved.
+     */
+    private void turnShowcase(int step) {
+        ClientClasses.ClassInfo next = showcaseNeighbour(step);
+        if (!showcase || next == null) return;
+        String path = next.id().getPath();
+        showcaseOrigin = path.equals(ClientClasses.currentOriginPath()) ? null : path;
+        lockedPreview.clear();
+        history.clear();
+        redoStack.clear();
+        focusSkin = null;
+        focusSlot = null;
+        focusScrollTo = null;
+        focusBaseline = null;
+        shownSkin = null;
+        shownSlot = null;
+        activeCategory = Category.FULL_SETS;
+        searchQuery = "";
+        gridScroll = 0f;
+        gridScrollTarget = 0f;
+        ClientVisuals.preview(null);
+        ClientVisuals.previewStyle(null);
+        reloadData(true);
+        UiSounds.tab();
+        relayout = true;
+    }
+
+    private boolean overShowcaseArrow(double mouseX, double mouseY) {
+        return prevOriginBtn != null && prevOriginBtn.isMouseOver(mouseX, mouseY)
+            || nextOriginBtn != null && nextOriginBtn.isMouseOver(mouseX, mouseY);
     }
 
     /** A showcase of the player's own origin can hand over to the real wardrobe, on the same skin. */
@@ -1083,6 +1145,26 @@ public final class CustomiseScreen extends YggContainerScreen {
         revertBtn.setTooltip(Tooltip.create(
             Component.translatable("gui.yggdrasil_origins.customise.revert_hint")));
         addRenderableWidget(revertBtn);
+
+        prevOriginBtn = null;
+        nextOriginBtn = null;
+        ClientClasses.ClassInfo before = showcase ? showcaseNeighbour(-1) : null;
+        ClientClasses.ClassInfo after = showcase ? showcaseNeighbour(1) : null;
+        if (before != null && after != null) {
+            // a showcase is a look at any origin: the arrows on the stage's sides turn to the
+            // next one's skins (the row under the stage belongs to the quick slots)
+            int arrowY = bodyTop + (stageBottom - 18 - bodyTop) / 2 - 11;
+            prevOriginBtn = YggButton.ghost(stageX + 5, arrowY, 22, 22, Component.empty(), b -> turnShowcase(-1));
+            prevOriginBtn.icon(GuiIcons::arrowLeft, 9);
+            prevOriginBtn.setTooltip(Tooltip.create(Component.translatable(
+                "gui.yggdrasil_origins.customise.showcase.prev_origin", before.name())));
+            addRenderableWidget(prevOriginBtn);
+            nextOriginBtn = YggButton.ghost(stageX + stageW - 27, arrowY, 22, 22, Component.empty(), b -> turnShowcase(1));
+            nextOriginBtn.icon(GuiIcons::arrowRight, 9);
+            nextOriginBtn.setTooltip(Tooltip.create(Component.translatable(
+                "gui.yggdrasil_origins.customise.showcase.next_origin", after.name())));
+            addRenderableWidget(nextOriginBtn);
+        }
 
         backBtn = null;
         if (onboarding) {
@@ -1778,6 +1860,8 @@ public final class CustomiseScreen extends YggContainerScreen {
         if (applyBtn != null) applyBtn.fade(in);
         if (revertBtn != null) revertBtn.fade(in);
         if (closeBtn != null) closeBtn.fade(in);
+        if (prevOriginBtn != null) prevOriginBtn.fade(in);
+        if (nextOriginBtn != null) nextOriginBtn.fade(in);
 
         super.render(graphics, mouseX, mouseY, partialTick);
         renderScrollMenu(graphics, mouseX, mouseY);
@@ -3683,6 +3767,8 @@ public final class CustomiseScreen extends YggContainerScreen {
                 dragScrollbar(mouseY);
                 return true;
             }
+            // the showcase arrows sit on the stage: they take the click before it turns the model
+            if (overShowcaseArrow(mouseX, mouseY)) return dispatchWidgetMouseClicked(mouseX, mouseY, button);
             if (inStage(mouseX, mouseY)) {
                 long now = Util.getMillis();
                 if (now - lastStageClickAt <= 280L) {

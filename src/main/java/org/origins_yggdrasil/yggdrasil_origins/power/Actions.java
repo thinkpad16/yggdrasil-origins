@@ -78,6 +78,44 @@ public final class Actions {
                     if (owner.getRandom().nextFloat() < chance) action.accept(owner, target);
                 };
             }
+            case "if_else": {
+                // one of two actions, by a condition on the one the action runs on (the owner
+                // when that is not a player): a counter that either grows or fires, in one step
+                java.util.function.Predicate<ServerPlayer> condition = Conditions.entity(json.get("condition"));
+                if (condition == null) return null;
+                Action yes = parse(json.get("if_action"));
+                if (yes == null) return null;
+                Action no = json.has("else_action") ? parse(json.get("else_action")) : (owner, target) -> { };
+                if (no == null) return null;
+                return (owner, target) -> {
+                    ServerPlayer asked = target instanceof ServerPlayer player ? player : owner;
+                    if (condition.test(asked)) yes.accept(owner, target);
+                    else no.accept(owner, target);
+                };
+            }
+            case "area_of_effect": {
+                // the action on everyone around the target the owner may hurt (never the owner,
+                // their pets, their team or a player out of PvP); "hostile_only" spares the farm
+                double radius = json.has("radius") ? Math.max(0.5D, Math.min(16.0D, json.get("radius").getAsDouble())) : 3.0D;
+                boolean hostileOnly = !json.has("hostile_only") || json.get("hostile_only").getAsBoolean();
+                Action each = parse(json.has("bientity_action") ? json.get("bientity_action") : json.get("action"));
+                if (each == null) return null;
+                return (owner, target) -> {
+                    if (!(target.level() instanceof ServerLevel level)) return;
+                    net.minecraft.world.phys.AABB box = target.getBoundingBox().inflate(radius);
+                    double reach = radius * radius;
+                    for (LivingEntity other : level.getEntitiesOfClass(LivingEntity.class, box)) {
+                        if (other.distanceToSqr(target) > reach) continue;
+                        if (!Breath.mayBurn(owner, other)) continue;
+                        if (hostileOnly && !hostileTo(owner, other)) continue;
+                        each.accept(owner, other);
+                    }
+                };
+            }
+            case "raise_minion": {
+                // a creature with a share of the owner's health and damage; see Minions
+                return Minions.parse(json);
+            }
             case "target_action", "actor_action": {
                 // in our code the action already arrives with the right target
                 Action action = parse(json.get("action"));
@@ -87,9 +125,11 @@ public final class Actions {
                 float amount = json.has("amount") ? json.get("amount").getAsFloat() : 0.0F;
                 // a share of the damage the hit just dealt, for lifesteal that only some hits get
                 float ofDamage = fraction(json, "fraction_of_damage");
+                // a share of the healed one's own max health, so regeneration scales with the body
+                float ofMaxHealth = fraction(json, "fraction_of_max_health");
                 return (owner, target) -> {
-                    float heal = amount + ofDamage * hitDamage;
-                    if (heal > 0.0F) target.heal(heal);
+                    float heal = amount + ofDamage * hitDamage + ofMaxHealth * target.getMaxHealth();
+                    if (heal > 0.0F && target.isAlive()) target.heal(heal);
                 };
             }
             case "damage": {
@@ -166,10 +206,9 @@ public final class Actions {
                 float amount = json.has("amount") ? json.get("amount").getAsFloat() : 0.0F;
                 float ofMaxHealth = fraction(json, "fraction_of_max_health");
                 return (owner, target) -> {
-                    float gain = amount + ofMaxHealth * target.getMaxHealth();
-                    if (gain <= 0.0F) return;
-                    // never stacks with a shield already standing - the larger one wins
-                    target.setAbsorptionAmount(Math.max(target.getAbsorptionAmount(), gain));
+                    // never stacks with a shield already standing - the larger one wins; the
+                    // shield makes room for itself in Max Absorption (see Shields)
+                    Shields.grant(target, amount + ofMaxHealth * target.getMaxHealth());
                 };
             }
             case "apply_effect": {
@@ -318,6 +357,14 @@ public final class Actions {
                 return custom == null ? null : custom::accept;
             }
         }
+    }
+
+    /** An enemy of the owner: a monster, a player, or a creature that is after the owner. */
+    private static boolean hostileTo(ServerPlayer owner, LivingEntity other) {
+        if (other instanceof net.minecraft.world.entity.monster.Enemy) return true;
+        if (other instanceof net.minecraft.world.entity.player.Player) return true;
+        if (other == owner.getLastHurtByMob() || other == owner.getLastHurtMob()) return true;
+        return other instanceof net.minecraft.world.entity.Mob mob && mob.getTarget() == owner;
     }
 
     /** Damage types found missing, said once each rather than on every hit. */

@@ -2,6 +2,45 @@
 
 All notable changes to Yggdrasil Origins. Dates are the release date, newest first.
 
+## 1.9.0 — 2026-12-07
+
+### Origins rebalanced: health in percent, every ability passive, the Lich
+
+- **Health is a percentage now.** Every origin's and path's health bonus or cost scales the
+  player's own health, gear included (+40%, -15%, ...), instead of a flat few points that meant
+  nothing next to RPG armour. An origin and its path together never take more than 30%. Heals and
+  shields from powers are shares of max health too.
+- **No more active abilities.** Plague Breath, Frost Breath and Moon Howl now burst out on a melee
+  hit; Sanctuary, Clam Up and Spirit Step rise on their own when you are hit at low health. Each
+  keeps its cooldown bar.
+- **Nothing asks you to stand on a block.** The Lisovyk's quiet step, Green Whisper, Rootbound and
+  the Stonecaller work everywhere. Green Whisper gained a regeneration when badly hurt, Rootbound
+  roots that slow melee attackers.
+- **New Undead path: the Lich.** Spell vampirism +18% and all spell power +5%, for no weapon
+  lifesteal, -20% healing received and -10% movement speed.
+- **The Undead minion** has 10% of its owner's health and hits for half the owner's damage,
+  physical or spell power, whichever is stronger. It fights only the owner's foes, never the owner
+  or their allies, and crumbles when its foe or owner is gone.
+- **Paths reworked:** Fireblood burns everyone around the attacker (mobs up to 1300 HP);
+  Pyromancer and Emberguard work without being on fire (the Blazing are fire-immune and never
+  were); Levy needs another Human nearby, and its alone penalty is halved; Adept's opening spell
+  is twice as strong, for -10% speed and -50% warrior weapon damage; Survivor regenerates 3% a
+  second when fed; the Runesmith's runes count every third hit reliably and give 14% of max
+  health as a shield; Venomstring pays in speed; Woodwise gained speed out of combat and stronger
+  arrows. Reaper heals for 7% of the damage.
+- **Lighter tuning** of the Orc, Dragonborn, Tiefling, Werewolf pack, Sylph storm (now any rain)
+  and Undine pearl (rain counts as water) paths.
+- **The Gnome is called the Dwarf** in Ukrainian too.
+- **Wardrobe showcase:** arrows on the stage turn to the previous or next origin's skins.
+
+### Fixes
+
+- **Absorption shields from powers work again.** Since Minecraft 1.20.2 absorption is capped by
+  Max Absorption, which is 0 without the Absorption effect, so the Half-Giant's Second Wind,
+  the Runesmith's runes and Sanctuary gave nothing. A shield now makes room for itself and gives
+  it back as it is used up.
+- A power whose flat bonus became a percentage is updated on players already online.
+
 ## 1.8.0 — 2026-12-06
 
 ### Wardrobe Scrolls: opened, written, previewed, guarded

@@ -10,7 +10,7 @@
     {
       "id": "yggdrasil_origins:path_human_adept_focus_generic",
       "attribute": "spell_power:generic",
-      "amount": 0.12,
+      "amount": 1.0,
       "operation": "add_multiplied_base"
     }
   ]

@@ -1,0 +1,11 @@
+{
+  "icon": {
+    "id": "minecraft:soul_lantern"
+  },
+  "order": 4,
+  "impact": 1,
+  "powers": [
+    "yggdrasil_origins:path_undead_lich_phylactery",
+    "yggdrasil_origins:path_undead_lich_cold"
+  ]
+}

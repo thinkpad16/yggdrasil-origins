@@ -4,8 +4,8 @@
     {
       "id": "yggdrasil_origins:ferrine_deep_reserves_max_health",
       "attribute": "minecraft:generic.max_health",
-      "amount": 9.0,
-      "operation": "add_value"
+      "amount": 0.45,
+      "operation": "add_multiplied_base"
     }
   ]
 }

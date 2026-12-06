@@ -2,7 +2,7 @@
   "type": "apoli:conditioned_attribute",
   "tick_rate": 20,
   "condition": {
-    "type": "apoli:in_thunderstorm"
+    "type": "apoli:in_rain"
   },
   "modifiers": [
     {

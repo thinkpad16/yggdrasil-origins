@@ -6,6 +6,7 @@
   "impact": 1,
   "powers": [
     "yggdrasil_origins:path_lisovyk_greenwhisper_grove",
-    "yggdrasil_origins:path_lisovyk_greenwhisper_open"
+    "yggdrasil_origins:path_lisovyk_greenwhisper_open",
+    "yggdrasil_origins:path_lisovyk_greenwhisper_bloom"
   ]
 }

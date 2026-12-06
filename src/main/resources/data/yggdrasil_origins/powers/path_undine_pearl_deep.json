@@ -2,8 +2,16 @@
   "type": "apoli:conditioned_attribute",
   "tick_rate": 5,
   "condition": {
-    "type": "apoli:submerged_in",
-    "fluid": "minecraft:water"
+    "type": "apoli:any_of",
+    "conditions": [
+      {
+        "type": "apoli:submerged_in",
+        "fluid": "minecraft:water"
+      },
+      {
+        "type": "apoli:in_rain"
+      }
+    ]
   },
   "modifiers": [
     {

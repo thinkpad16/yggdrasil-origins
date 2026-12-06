@@ -1,28 +1,10 @@
 {
-  "type": "apoli:conditioned_attribute",
-  "tick_rate": 20,
-  "condition": {
-    "type": "apoli:block_in_radius",
-    "radius": 6,
-    "comparison": ">=",
-    "compare_to": 4,
-    "block_condition": {
-      "type": "apoli:in_tag",
-      "tag": "minecraft:leaves"
-    },
-    "inverted": true
-  },
+  "type": "apoli:attribute",
   "modifiers": [
-    {
-      "id": "yggdrasil_origins:path_lisovyk_greenwhisper_open_damage_reduction",
-      "attribute": "eden_ld:damage_reduction",
-      "amount": -2.0,
-      "operation": "add_value"
-    },
     {
       "id": "yggdrasil_origins:path_lisovyk_greenwhisper_open_taken",
       "attribute": "spell_engine:damage_taken",
-      "amount": 0.05,
+      "amount": 0.04,
       "operation": "add_multiplied_base"
     },
     {

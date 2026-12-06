@@ -1,0 +1,17 @@
+{
+  "type": "apoli:attribute",
+  "modifiers": [
+    {
+      "id": "yggdrasil_origins:path_undead_lich_phylactery_spell_vampire",
+      "attribute": "mrpg_lib:spell_vampire",
+      "amount": 0.18,
+      "operation": "add_multiplied_base"
+    },
+    {
+      "id": "yggdrasil_origins:path_undead_lich_phylactery_generic",
+      "attribute": "spell_power:generic",
+      "amount": 0.05,
+      "operation": "add_multiplied_base"
+    }
+  ]
+}

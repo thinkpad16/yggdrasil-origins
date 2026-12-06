@@ -4,8 +4,8 @@
     {
       "id": "yggdrasil_origins:path_undead_reaper_dull_max_health",
       "attribute": "minecraft:generic.max_health",
-      "amount": -6.0,
-      "operation": "add_value"
+      "amount": -0.15,
+      "operation": "add_multiplied_base"
     }
   ]
 }

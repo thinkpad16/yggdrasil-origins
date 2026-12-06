@@ -1,35 +1,46 @@
 {
-  "type": "apoli:active_self",
+  "type": "apoli:action_when_hit",
   "cooldown": 900,
   "hud_render": {
     "should_render": true
   },
-  "entity_action": {
-    "type": "apoli:sequence",
-    "actions": [
-      {
-        "type": "apoli:apply_effect",
-        "effects": [
-          {
-            "id": "minecraft:resistance",
-            "effect": "minecraft:resistance",
-            "duration": 80,
-            "amplifier": 1
-          },
-          {
-            "id": "minecraft:slowness",
-            "effect": "minecraft:slowness",
-            "duration": 80,
-            "amplifier": 1
-          }
-        ]
-      },
-      {
-        "type": "apoli:play_sound",
-        "sound": "minecraft:item.armor.equip_turtle",
-        "volume": 1.0,
-        "pitch": 0.8
-      }
-    ]
+  "damage_condition": {
+    "type": "apoli:attacker"
+  },
+  "condition": {
+    "type": "apoli:relative_health",
+    "comparison": "<",
+    "compare_to": 0.5
+  },
+  "bientity_action": {
+    "type": "apoli:target_action",
+    "action": {
+      "type": "apoli:sequence",
+      "actions": [
+        {
+          "type": "apoli:apply_effect",
+          "effects": [
+            {
+              "id": "minecraft:resistance",
+              "effect": "minecraft:resistance",
+              "duration": 80,
+              "amplifier": 1
+            },
+            {
+              "id": "minecraft:slowness",
+              "effect": "minecraft:slowness",
+              "duration": 80,
+              "amplifier": 1
+            }
+          ]
+        },
+        {
+          "type": "apoli:play_sound",
+          "sound": "minecraft:item.armor.equip_turtle",
+          "volume": 1.0,
+          "pitch": 0.8
+        }
+      ]
+    }
   }
 }

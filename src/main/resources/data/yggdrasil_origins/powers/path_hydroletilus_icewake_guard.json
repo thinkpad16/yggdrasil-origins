@@ -1,5 +1,9 @@
 {
-  "type": "apoli:active_self",
+  "type": "apoli:self_action_on_hit",
+  "damage_condition": {
+    "type": "apoli:type",
+    "damage_type": "minecraft:player_attack"
+  },
   "cooldown": 320,
   "hud_render": {
     "should_render": true

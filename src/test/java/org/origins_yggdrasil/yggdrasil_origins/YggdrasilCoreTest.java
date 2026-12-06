@@ -550,7 +550,7 @@ class YggdrasilCoreTest {
                 checked++;
             }
         }
-        assertEquals(83, checked, "Expected 83 shipped origin/path definitions");
+        assertEquals(84, checked, "Expected 84 shipped origin/path definitions");
     }
 
     @Test
@@ -1637,6 +1637,113 @@ class YggdrasilCoreTest {
             }
         }
         assertTrue(found.isEmpty(), () -> "vanilla armor instead of eden_ld:damage_reduction: " + found);
+    }
+
+    /**
+     * Health comes in percent: a flat +4 means nothing next to a set of armour that adds forty, so
+     * every max-health bonus or cost scales the player's own health, gear included. The percentages
+     * add up (add_multiplied_base), so +50% and +25% are +75%, as the texts say.
+     */
+    @Test
+    void healthBonusesAndCostsAreAlwaysInPercent() throws Exception {
+        List<String> flat = new ArrayList<>();
+        for (String power : allPowers()) {
+            List<JsonObject> modifiers = new ArrayList<>();
+            modifiersOf(power(power), "minecraft:generic.max_health", modifiers);
+            for (JsonObject modifier : modifiers) {
+                if (!"add_multiplied_base".equals(modifier.get("operation").getAsString())) flat.add(power);
+            }
+        }
+        assertTrue(flat.isEmpty(), () -> "max health not in percent (add_multiplied_base): " + flat);
+    }
+
+    /** No origin with its path takes more than 30% of a player's health, every condition counted at once. */
+    @Test
+    void anOriginAndItsPathTakeAtMostThirtyPercentHealth() throws Exception {
+        Map<String, List<String>> powersOf = powersOfOrigins();
+        List<String> over = new ArrayList<>();
+        for (List<String> combo : builds(powersOf)) {
+            double lost = 0;
+            for (String id : combo) {
+                for (String power : powersOf.get(id)) {
+                    List<Double> amounts = new ArrayList<>();
+                    amountsOf(power(power), "minecraft:generic.max_health", amounts);
+                    for (double amount : amounts) if (amount < 0) lost -= amount;
+                }
+            }
+            if (lost > 0.30 + 1e-9) over.add(String.join("+", combo) + ": -" + Math.round(lost * 100) + "%");
+        }
+        assertTrue(over.isEmpty(), () -> "more than 30% of health taken:\n  " + String.join("\n  ", over));
+    }
+
+    /**
+     * Nothing asks a player to stand on a certain block or among certain blocks to work: on a
+     * server of bases and roads that is a power nobody can use. Sensing ore nearby is fine.
+     */
+    @Test
+    void noPowerAsksToStandOnSomething() throws Exception {
+        List<String> found = new ArrayList<>();
+        for (String power : allPowers()) {
+            List<JsonObject> conditions = new ArrayList<>();
+            objectsOfType(power(power), conditions);
+            for (JsonObject condition : conditions) {
+                String type = condition.get("type").getAsString();
+                if (type.endsWith(":on_block")) found.add(power + " (" + type + ")");
+                if (type.endsWith(":block_in_radius") && !condition.toString().contains("ores")) {
+                    found.add(power + " (" + type + ")");
+                }
+            }
+        }
+        assertTrue(found.isEmpty(), () -> "powers that need the right ground: " + found);
+    }
+
+    /** Every ability is passive: nothing waits for a key press. */
+    @Test
+    void noPowerWaitsForTheActiveKey() throws Exception {
+        List<String> found = new ArrayList<>();
+        for (String power : allPowers()) {
+            List<JsonObject> objects = new ArrayList<>();
+            objectsOfType(power(power), objects);
+            for (JsonObject object : objects) {
+                if (object.get("type").getAsString().endsWith(":active_self")) found.add(power);
+            }
+        }
+        assertTrue(found.isEmpty(), () -> "active abilities left: " + found);
+    }
+
+    private static List<String> allPowers() throws Exception {
+        try (var files = Files.list(DATA.resolve("powers"))) {
+            return files.map(f -> f.getFileName().toString())
+                .filter(name -> name.endsWith(".json"))
+                .map(name -> name.replace(".json", ""))
+                .sorted()
+                .toList();
+        }
+    }
+
+    /** Every attribute modifier for one attribute in a power's JSON, at any depth. */
+    private static void modifiersOf(com.google.gson.JsonElement element, String attribute, List<JsonObject> out) {
+        if (element.isJsonObject()) {
+            JsonObject object = element.getAsJsonObject();
+            if (object.has("attribute") && object.get("attribute").isJsonPrimitive()
+                && attribute.equals(object.get("attribute").getAsString()) && object.has("operation")) {
+                out.add(object);
+            }
+            object.entrySet().forEach(e -> modifiersOf(e.getValue(), attribute, out));
+        } else if (element.isJsonArray()) {
+            element.getAsJsonArray().forEach(e -> modifiersOf(e, attribute, out));
+        }
+    }
+
+    /** Every object with a "type" in a power's JSON, at any depth: the power, its conditions and actions. */
+    private static void objectsOfType(com.google.gson.JsonElement element, List<JsonObject> out) {
+        if (element.isJsonObject()) {
+            JsonObject object = element.getAsJsonObject();
+            if (object.has("type") && object.get("type").isJsonPrimitive()) out.add(object);
+            object.entrySet().forEach(e -> objectsOfType(e.getValue(), out));
+        } else if (element.isJsonArray()) {
+            element.getAsJsonArray().forEach(e -> objectsOfType(e, out));
+        }
     }
 
     /** Every amount a power's JSON gives to one attribute, at any depth. */

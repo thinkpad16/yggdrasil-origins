@@ -1,0 +1,43 @@
+{
+  "type": "apoli:attacker_action_when_hit",
+  "cooldown": 160,
+  "hud_render": {
+    "should_render": true
+  },
+  "damage_condition": {
+    "type": "apoli:any_of",
+    "conditions": [
+      {
+        "type": "apoli:type",
+        "damage_type": "minecraft:mob_attack"
+      },
+      {
+        "type": "apoli:type",
+        "damage_type": "minecraft:player_attack"
+      }
+    ]
+  },
+  "entity_action": {
+    "type": "apoli:sequence",
+    "actions": [
+      {
+        "type": "apoli:apply_effect",
+        "effects": [
+          {
+            "id": "minecraft:slowness",
+            "effect": "minecraft:slowness",
+            "duration": 30,
+            "amplifier": 2
+          }
+        ]
+      },
+      {
+        "type": "apoli:spawn_particles",
+        "particle": "minecraft:composter",
+        "count": 12,
+        "speed": 0.02,
+        "spread": 0.4
+      }
+    ]
+  }
+}

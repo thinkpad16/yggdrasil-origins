@@ -7,6 +7,6 @@
   },
   "entity_action": {
     "type": "apoli:heal",
-    "amount": 1.0
+    "fraction_of_max_health": 0.05
   }
 }

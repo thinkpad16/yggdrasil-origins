@@ -1,24 +1,40 @@
 {
   "type": "apoli:attacker_action_when_hit",
   "cooldown": 120,
-  "target_condition": {
-    "type": "apoli:any_of",
-    "conditions": [
-      {
-        "type": "apoli:entity_type",
-        "entity_type": "minecraft:player"
-      },
-      {
-        "type": "apoli:max_health",
-        "comparison": "<=",
-        "compare_to": 300.0
-      }
-    ]
+  "hud_render": {
+    "should_render": true
   },
   "entity_action": {
-    "type": "apoli:damage",
-    "damage_type": "minecraft:on_fire",
-    "fraction_of_max_health": 0.03,
-    "max_mob_health": 300.0
+    "type": "apoli:sequence",
+    "actions": [
+      {
+        "type": "yggdrasil_origins:area_of_effect",
+        "radius": 4.0,
+        "bientity_action": {
+          "type": "apoli:sequence",
+          "actions": [
+            {
+              "type": "apoli:damage",
+              "damage_type": "minecraft:on_fire",
+              "fraction_of_max_health": 0.03,
+              "max_mob_health": 1300.0
+            },
+            {
+              "type": "apoli:spawn_particles",
+              "particle": "minecraft:flame",
+              "count": 10,
+              "speed": 0.03,
+              "spread": 0.4
+            }
+          ]
+        }
+      },
+      {
+        "type": "apoli:play_sound",
+        "sound": "minecraft:item.firecharge.use",
+        "volume": 0.8,
+        "pitch": 1.2
+      }
+    ]
   }
 }

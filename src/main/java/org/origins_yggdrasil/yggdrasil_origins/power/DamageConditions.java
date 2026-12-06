@@ -79,6 +79,9 @@ public final class DamageConditions {
                 return source -> source.is(DamageTypeTags.IS_FALL);
             case "bypasses_armor":
                 return source -> source.is(DamageTypeTags.BYPASSES_ARMOR);
+            case "attacker":
+                // a hit someone dealt (a blow, an arrow, a spell), not fire, a fall or a cactus
+                return source -> source.getEntity() instanceof LivingEntity;
             case "attacker_enchantment": {
                 // "Smite against the undead": a hit from a weapon with a given enchantment.
                 // The level comes from the world registry: in 1.21 enchantments are a dynamic

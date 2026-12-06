@@ -10,8 +10,8 @@
     {
       "id": "yggdrasil_origins:path_dragonborn_furnace_crack_max_health",
       "attribute": "minecraft:generic.max_health",
-      "amount": -1.0,
-      "operation": "add_value"
+      "amount": -0.05,
+      "operation": "add_multiplied_base"
     }
   ]
 }

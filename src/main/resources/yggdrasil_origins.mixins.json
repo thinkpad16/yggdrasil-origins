@@ -17,6 +17,7 @@
     "GameModeSyncMixin",
     "LiquidBlockMixin",
     "LivingEntityDamageMixin",
+    "MobGoalsAccessor",
     "PlayerDimensionsMixin",
     "PlayerMiscMixin",
     "ServerPlayerAttributesMixin",

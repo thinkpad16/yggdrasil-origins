@@ -1,0 +1,33 @@
+{
+  "type": "apoli:attacker_action_when_hit",
+  "cooldown": 60,
+  "damage_condition": {
+    "type": "apoli:any_of",
+    "conditions": [
+      {
+        "type": "apoli:type",
+        "damage_type": "minecraft:mob_attack"
+      },
+      {
+        "type": "apoli:type",
+        "damage_type": "minecraft:player_attack"
+      }
+    ]
+  },
+  "entity_action": {
+    "type": "apoli:sequence",
+    "actions": [
+      {
+        "type": "apoli:set_on_fire",
+        "duration": 4
+      },
+      {
+        "type": "apoli:spawn_particles",
+        "particle": "minecraft:flame",
+        "count": 8,
+        "speed": 0.02,
+        "spread": 0.3
+      }
+    ]
+  }
+}

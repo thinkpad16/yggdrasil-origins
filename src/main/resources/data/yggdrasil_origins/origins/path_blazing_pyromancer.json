@@ -6,6 +6,7 @@
   "impact": 1,
   "powers": [
     "yggdrasil_origins:path_blazing_pyromancer_whitehot",
+    "yggdrasil_origins:path_blazing_pyromancer_ignite",
     "yggdrasil_origins:path_blazing_pyromancer_kindling"
   ]
 }

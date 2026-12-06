@@ -13,7 +13,7 @@
       },
       {
         "type": "apoli:heal",
-        "amount": 3.0
+        "fraction_of_max_health": 0.15
       },
       {
         "type": "apoli:apply_effect",
