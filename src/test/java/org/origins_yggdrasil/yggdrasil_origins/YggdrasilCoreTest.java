@@ -1580,6 +1580,51 @@ class YggdrasilCoreTest {
         assertTrue(over.isEmpty(), () -> "more than 5% damage reduction:\n  " + String.join("\n  ", over));
     }
 
+    /**
+     * Whatever a shield gives an origin and its path together stays at +5% at most: the Shield
+     * Bonus attribute (extra damage while a shield is held) plus every bonus of a power that only
+     * works with a shield in hand, counted as if every condition held at once.
+     */
+    @Test
+    void anOriginAndItsPathGetAtMostFivePercentFromAShield() throws Exception {
+        Map<String, List<String>> powersOf = powersOfOrigins();
+        List<String> over = new ArrayList<>();
+        for (List<String> combo : builds(powersOf)) {
+            double total = 0;
+            for (String id : combo) {
+                for (String power : powersOf.get(id)) {
+                    JsonObject json = power(power);
+                    List<Double> amounts = new ArrayList<>();
+                    if (json.has("condition") && needsAShield(json.get("condition").toString())) {
+                        JsonObject rest = json.deepCopy();
+                        rest.remove("condition");
+                        allAmounts(rest, amounts);
+                    } else {
+                        amountsOf(json, "attributes_ld:shield_bonus", amounts);
+                    }
+                    for (double amount : amounts) if (amount > 0) total += amount;
+                }
+            }
+            if (total > 0.05 + 1e-9) over.add(String.join("+", combo) + ": " + total);
+        }
+        assertTrue(over.isEmpty(), () -> "more than +5% from a shield:\n  " + String.join("\n  ", over));
+    }
+
+    private static boolean needsAShield(String condition) {
+        return condition.contains("defense_weapon") || condition.contains("shield");
+    }
+
+    /** Every attribute modifier amount in a power's JSON, at any depth. */
+    private static void allAmounts(com.google.gson.JsonElement element, List<Double> out) {
+        if (element.isJsonObject()) {
+            JsonObject object = element.getAsJsonObject();
+            if (object.has("attribute") && object.has("amount")) out.add(object.get("amount").getAsDouble());
+            object.entrySet().forEach(e -> allAmounts(e.getValue(), out));
+        } else if (element.isJsonArray()) {
+            element.getAsJsonArray().forEach(e -> allAmounts(e, out));
+        }
+    }
+
     @Test
     void noPowerGivesVanillaArmor() throws Exception {
         List<String> found = new ArrayList<>();

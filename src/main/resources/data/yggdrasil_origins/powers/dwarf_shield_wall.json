@@ -15,7 +15,7 @@
     {
       "id": "yggdrasil_origins:dwarf_shield_wall_weapon",
       "attribute": "attributes_ld:axe_damage",
-      "amount": 0.08,
+      "amount": 0.05,
       "operation": "add_multiplied_base"
     }
   ]

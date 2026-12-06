@@ -2,6 +2,24 @@
 
 All notable changes to Yggdrasil Origins. Dates are the release date, newest first.
 
+## 1.7.1 — 2026-12-06
+
+### Shield bonuses at +5% at most
+
+- **A shield now gives an origin and its path +5% at most, together.** That counts the Shield
+  Bonus attribute (extra damage while a shield is held) and everything that only works with a
+  shield in hand. Before this, a Berehynia Shieldguard got +50% from a shield, a Zaliznyak +45%
+  and an Amberborn of the Wall +43%. A new test fails the build if any pair goes over.
+- The big shield bonuses on base powers are gone: Zaliznyak's Iron Hide (+35%), Berehynia's Oath
+  (+24%), Amberborn's Amber Plate (+20%) and Vodianyk's Polearms (+15%). Their other bonuses
+  stay.
+- **Shield Wall** gives +5% weapon damage with a shield to Orc, Dwarf, Horyn, Half-Giant,
+  Zaliznyak and Dragonborn (was +5–10%). Berehynia, Amberborn and Vodianyk get +3% from it,
+  because their shield paths add the other +2%.
+- Shield paths: The Wall, Deep Shell and Guard's Shield give shield bonus +2% (was +15%, +15%
+  and +10%). Guard's Shield keeps its tenacity +8% as a new power of its own, **Unyielding**,
+  which works without a shield too.
+
 ## 1.7.0 — 2026-12-06
 
 ### Damage reduction instead of armour

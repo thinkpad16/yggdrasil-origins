@@ -12,12 +12,6 @@
       "attribute": "minecraft:generic.knockback_resistance",
       "amount": 0.3,
       "operation": "add_value"
-    },
-    {
-      "id": "yggdrasil_origins:amberborn_amber_plate_shield",
-      "attribute": "attributes_ld:shield_bonus",
-      "amount": 0.2,
-      "operation": "add_multiplied_base"
     }
   ]
 }

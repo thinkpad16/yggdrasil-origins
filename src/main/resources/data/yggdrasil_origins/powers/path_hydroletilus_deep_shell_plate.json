@@ -10,7 +10,7 @@
     {
       "id": "yggdrasil_origins:path_hydroletilus_deep_shell_plate_shield_bonus",
       "attribute": "attributes_ld:shield_bonus",
-      "amount": 0.15,
+      "amount": 0.02,
       "operation": "add_multiplied_base"
     }
   ]

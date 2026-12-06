@@ -15,13 +15,7 @@
     {
       "id": "yggdrasil_origins:path_aurelite_shieldguard_wall_shield",
       "attribute": "attributes_ld:shield_bonus",
-      "amount": 0.1,
-      "operation": "add_multiplied_base"
-    },
-    {
-      "id": "yggdrasil_origins:path_aurelite_shieldguard_wall_tenacity",
-      "attribute": "mrpg_lib:tenacity",
-      "amount": 0.08,
+      "amount": 0.02,
       "operation": "add_multiplied_base"
     }
   ]

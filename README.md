@@ -40,12 +40,13 @@ All mixins target **vanilla Minecraft classes only**, never third-party mods. Co
 
 ## Feature Overview
 
-### 1. 25 Built-In Origins & 58 Specialization Paths (83 Total Definitions, 379 Powers)
+### 1. 25 Built-In Origins & 58 Specialization Paths (83 Total Definitions, 380 Powers)
 - **Two layered selection steps** (`yggdrasil_origins:origin` -> `yggdrasil_origins:path`, plus optional Step 3 Wardrobe):
   - **Human** is a pure vanilla baseline (0 powers, 0 hitbox/visual changes).
   - **24 fantasy & folklore origins** spanning Impact Tiers `0` (None), `1` (Low), `2` (Medium), and `3` (High), including **Tiefling** (now with crisp lava walking, 3D lava swimming, lava immunity, and lava sight), **Blazing**, **Elf**, **Dwarf**, **Werewolf**, **Undead**, **Angel-Blooded**, **Vodianyk**, **Mavka**, **Rusalka**, **Horyn**, **Povitrulia**, **Berehynia**, **Zaliznyak**, **Kharakternyk**, **Molfar**, **Orc**, **Halfling**, **Dragonborn**, **Half-Giant**, **Serpentfolk**, **Amberborn**, **Lisovyk**, and **Mara**.
   - **58 specialization paths** tied to their parent origins via `"requires"`, plus neutral **No Path** (`yggdrasil_origins:path_free`). Each path is built around a mechanic of its own: stacking Tempo or Rage bars, runes that flare into a shield, retorts on whoever hits you, ambush strikes, breaths and other abilities on the active key.
   - **Damage reduction instead of armour:** origins and paths give Eden's `eden_ld:damage_reduction` (the server's RPG armour gives up to 80%), never vanilla armour points. An origin and its path together add at most 5%, and a test keeps it that way.
+  - **Shield bonuses are capped too:** whatever a shield gives an origin and its path together (the `attributes_ld:shield_bonus` attribute plus anything that only works with a shield in hand) stays at +5% at most, also checked by a test.
 - **Automatic Condition Badges in Picker & My Origin (`I`):**
   - Every ability card displays its polarity badge (`+` gain, `-` cost, `~` mixed/trade-off) alongside an automatically detected **condition pill** (e.g., `When: Night`, `When: Sunlight`, `When: In water`, `When: Allies nearby`, `When: Alone`, `When: Low HP`, `When: Offhand shield`, etc.) parsed straight from the power's Apoli condition JSON — working automatically for datapack powers too.
   - In **My Origin (`I`)**, conditional powers currently active on your character also display a live pulsing **`ACTIVE`** badge.
@@ -538,7 +539,7 @@ repositories {
 }
 
 dependencies {
-    modImplementation "org.origins_yggdrasil:yggdrasil-origins:1.7.0"
+    modImplementation "org.origins_yggdrasil:yggdrasil-origins:1.7.1"
     // Or soft-depend with modCompileOnly if Yggdrasil Origins is optional
 }
 ```
@@ -702,7 +703,7 @@ Every power shipped with the mod is checked by the tests against this engine, so
 ## Localization & Translation
 
 Every player-facing string is a translation key in `assets/yggdrasil_origins/lang/`:
-- Ships complete **English (`en_us.json`)** and **Ukrainian (`uk_ua.json`)** translations (**1,936 keys each**, enforced at 100% parity by `checkOrigins`).
+- Ships complete **English (`en_us.json`)** and **Ukrainian (`uk_ua.json`)** translations (**1,938 keys each**, enforced at 100% parity by `checkOrigins`).
 - Custom datapack namespaces resolve automatically:
   - `origin.<namespace>.<id>.name` / `.description` / `.gives` / `.pays`
   - `power.<namespace>.<id>.name` / `.description`

@@ -15,7 +15,7 @@
     {
       "id": "yggdrasil_origins:ferrine_shield_wall_weapon",
       "attribute": "attributes_ld:warrior_weapon_damage",
-      "amount": 0.1,
+      "amount": 0.05,
       "operation": "add_multiplied_base"
     }
   ]

@@ -15,7 +15,7 @@
     {
       "id": "yggdrasil_origins:aurelite_shield_wall_weapon",
       "attribute": "attributes_ld:paladin_weapon_damage",
-      "amount": 0.08,
+      "amount": 0.03,
       "operation": "add_multiplied_base"
     }
   ]
