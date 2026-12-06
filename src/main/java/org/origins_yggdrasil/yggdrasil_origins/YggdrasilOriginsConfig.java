@@ -60,6 +60,18 @@ public class YggdrasilOriginsConfig {
         "require_confirm_for_bulk_skin_revoke: require /ygg skin confirm (30s) before mass/all skin wipes,",
         "  and capture an automatic pre-wipe backup + /ygg skin undo snapshot.",
         "",
+        "=== WARDROBE SCROLLS & DUPE GUARD ===",
+        "enable_player_scroll_writing: players may right-click a blank Wardrobe Scroll and write one of their own",
+        "  skins (or one piece) onto it. The skin leaves their wardrobe and whoever reads the scroll gets it.",
+        "scroll_guard: seal every scroll the server makes and keep a ledger of them (yggdrasil_skins/scrolls/),",
+        "  so a batch of scrolls can never be read more often than it was made, copies are seen and admins told.",
+        "  Off: scrolls work as before, without any of that (and players cannot write scrolls).",
+        "scroll_guard_scan_seconds: how often every scroll online is counted at once (2..600, 0 = only when a",
+        "  scroll lands in someone's inventory and on /ygg scrolls scan).",
+        "scroll_guard_freeze_duplicates: when more copies of a batch exist than can be read, freeze the whole batch",
+        "  until an admin looks (/ygg scrolls info, unfreeze, void). Off (default): the extra copies just cannot be read.",
+        "scroll_guard_notify_admins: tell online admins about dupes and forged seals in chat.",
+        "",
         "=== PHYSICS & POWER SUBSYSTEMS (server-authoritative, synced to clients) ===",
         "enable_lava_walking: crisp surface collision for apoli:walk_on_fluid (lava & water).",
         "enable_lava_swimming: 3D water-like swimming & lava immunity for apoli:lava_born.",
@@ -121,6 +133,13 @@ public class YggdrasilOriginsConfig {
     public boolean enableSkinAuditLog = true;
     public boolean enableDatapackSkins = true;
     public boolean requireConfirmForBulkSkinRevoke = true;
+
+    // --- Wardrobe scrolls & dupe guard ---
+    public boolean enablePlayerScrollWriting = true;
+    public boolean scrollGuard = true;
+    public int scrollGuardScanSeconds = 10;
+    public boolean scrollGuardFreezeDuplicates = false;
+    public boolean scrollGuardNotifyAdmins = true;
 
     // --- Physics & power subsystems ---
     public boolean enableLavaWalking = true;
@@ -213,6 +232,8 @@ public class YggdrasilOriginsConfig {
         config.survivalSkinRewards = normalizeScope(config.survivalSkinRewards);
         config.freeOriginChange = normalizeScope(config.freeOriginChange);
         config.graceSeconds = Math.max(0, Math.min(600, config.graceSeconds));
+        config.scrollGuardScanSeconds = config.scrollGuardScanSeconds <= 0 ? 0
+            : Math.max(2, Math.min(600, config.scrollGuardScanSeconds));
         config.adminPermissionLevel = Math.max(0, Math.min(4, config.adminPermissionLevel));
         config.hideArmor = org.origins_yggdrasil.yggdrasil_origins.visual.HiddenArmor.parse(config.hideArmor).key();
         config.readme = README;

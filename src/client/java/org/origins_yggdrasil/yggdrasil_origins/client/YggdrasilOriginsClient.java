@@ -56,6 +56,11 @@ public class YggdrasilOriginsClient implements ClientModInitializer {
                     return net.minecraft.client.Minecraft.getInstance().isSameThread()
                         ? ClientClasses.currentOriginPath() : null;
                 }
+
+                @Override
+                public boolean previewKeyBound() {
+                    return ScrollPreviewKey.bound();
+                }
             };
 
         MenuScreens.<org.origins_yggdrasil.yggdrasil_origins.menu.YggMenu, ClassSelectScreen>register(
@@ -121,6 +126,11 @@ public class YggdrasilOriginsClient implements ClientModInitializer {
                 org.origins_yggdrasil.yggdrasil_origins.power.ClientFlags.reset();
             });
 
+        // a blank Wardrobe Scroll was used: the player picks which of their skins to write onto it
+        ClientPlayNetworking.registerGlobalReceiver(YggPackets.OpenScrollWriter.TYPE, (payload, context) ->
+            onMain(context.client(), () -> org.origins_yggdrasil.yggdrasil_origins.client.gui.ScrollWriterScreen
+                .open(payload.hand(), payload.tokens())));
+
         // Hint packet preceding ClientboundOpenScreenPacket for yggdrasil_origins:customise.
         ClientPlayNetworking.registerGlobalReceiver(YggPackets.Customise.TYPE, (payload, context) ->
             onMain(context.client(), () -> {
@@ -145,6 +155,7 @@ public class YggdrasilOriginsClient implements ClientModInitializer {
         ClassScreenKey.register();
         ActiveAbilityKey.register();
         PreviewCommands.register();
+        ScrollPreviewKey.register();
         org.origins_yggdrasil.yggdrasil_origins.client.compat.OverlayCompat.register();
         org.origins_yggdrasil.yggdrasil_origins.client.compat.AnimationModCompat.register();
         // Wardrobe Scroll look follows what it gives: piece, whole skin, random skin, ... (see its item model)

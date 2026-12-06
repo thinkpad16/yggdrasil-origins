@@ -16,6 +16,7 @@ import net.minecraft.world.item.CreativeModeTabs;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import org.origins_yggdrasil.yggdrasil_origins.YggdrasilOrigins;
+import org.origins_yggdrasil.yggdrasil_origins.scroll.ScrollSeal;
 import org.origins_yggdrasil.yggdrasil_origins.visual.SkinGrant;
 import org.origins_yggdrasil.yggdrasil_origins.visual.SkinGrantData;
 
@@ -26,6 +27,8 @@ public final class YggItems {
     public static final ResourceLocation SKIN_SCROLL_ID = id("skin_scroll");
     /** Item component (and the old name of the loot function): which skins a scroll gives. */
     public static final ResourceLocation SKIN_GRANT_ID = id("skin_grant");
+    /** Item component: the seal of a scroll, which batch it belongs to (see {@link ScrollSeal}). */
+    public static final ResourceLocation SCROLL_SEAL_ID = id("scroll_seal");
     /** The loot function that writes a scroll's grant, or gives it straight away. */
     public static final ResourceLocation SET_SKIN_GRANT_ID = id("set_skin_grant");
     /** The creative tab with a scroll for every skin (see {@link SkinGrant#creativeTabGrants}). */
@@ -46,6 +49,15 @@ public final class YggItems {
         .networkSynchronized(ByteBufCodecs.fromCodec(SkinGrantData.CODEC))
         .build();
 
+    /**
+     * The seal every scroll the server makes carries: its serial in the {@code ScrollLedger}, so a
+     * copied scroll can be told from the scroll it was copied from. Players never write it.
+     */
+    public static final DataComponentType<ScrollSeal> SCROLL_SEAL = DataComponentType.<ScrollSeal>builder()
+        .persistent(ScrollSeal.CODEC)
+        .networkSynchronized(ByteBufCodecs.fromCodec(ScrollSeal.CODEC))
+        .build();
+
     public static final Item SKIN_SCROLL = new SkinScrollItem(new Item.Properties()
         .stacksTo(16)
         .rarity(net.minecraft.world.item.Rarity.EPIC)
@@ -55,6 +67,16 @@ public final class YggItems {
 
     private static ResourceLocation id(String path) {
         return ResourceLocation.fromNamespaceAndPath(YggdrasilOrigins.MOD_ID, path);
+    }
+
+    /** A blank Wardrobe Scroll: a player writes one of their own skins onto it. */
+    public static ItemStack blankScroll() {
+        return new ItemStack(SKIN_SCROLL);
+    }
+
+    /** Whether {@code stack} is a blank Wardrobe Scroll (no grant written on it yet). */
+    public static boolean isBlankScroll(ItemStack stack) {
+        return stack.is(SKIN_SCROLL) && !stack.has(SKIN_GRANT);
     }
 
     /** A Wardrobe Scroll that gives {@code grant}. */
@@ -71,6 +93,7 @@ public final class YggItems {
 
     public static void register() {
         Registry.register(BuiltInRegistries.DATA_COMPONENT_TYPE, SKIN_GRANT_ID, SKIN_GRANT);
+        Registry.register(BuiltInRegistries.DATA_COMPONENT_TYPE, SCROLL_SEAL_ID, SCROLL_SEAL);
         Registry.register(BuiltInRegistries.LOOT_FUNCTION_TYPE, SET_SKIN_GRANT_ID, SkinGrantFunction.TYPE);
         // the name the function had before: loot tables written for it keep working
         Registry.register(BuiltInRegistries.LOOT_FUNCTION_TYPE, SKIN_GRANT_ID, SkinGrantFunction.LEGACY_TYPE);
@@ -78,6 +101,7 @@ public final class YggItems {
         Registry.register(BuiltInRegistries.ITEM, SKIN_SCROLL_ID, SKIN_SCROLL);
         ItemGroupEvents.modifyEntriesEvent(CreativeModeTabs.INGREDIENTS).register(entries -> {
             entries.accept(CLASS_ORB);
+            entries.accept(blankScroll());
             entries.accept(skinScroll("current random_piece"));
             entries.accept(skinScroll("current random_set"));
             entries.accept(skinScroll(SkinGrant.RANDOM_PIECE));
@@ -91,6 +115,7 @@ public final class YggItems {
             .icon(() -> skinScroll(SkinGrant.RANDOM_SET))
             .displayItems((parameters, output) -> {
                 output.accept(CLASS_ORB);
+                output.accept(blankScroll());
                 for (String grant : SkinGrant.creativeTabGrants()) output.accept(skinScroll(grant));
             })
             .build());

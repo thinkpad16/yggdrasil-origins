@@ -161,6 +161,9 @@ public final class SkinGrantFunction extends LootItemConditionalFunction {
         scroll.set(YggItems.SKIN_GRANT, written);
         name.ifPresent(custom -> scroll.set(DataComponents.ITEM_NAME, custom));
         if (!lore.isEmpty()) scroll.set(DataComponents.LORE, new ItemLore(lore));
+        // sealed as it drops: a copy of it from now on is a copy, not another scroll
+        org.origins_yggdrasil.yggdrasil_origins.scroll.ScrollGuard.sealNew(scroll, "loot",
+            player == null ? "loot" : "loot for " + player.getGameProfile().getName());
         SkinStorage.logEvent("GRANT_LOOT_DROP", "scroll x" + scroll.getCount() + " "
             + written.summary() + " for " + (player == null ? "nobody yet" : player.getGameProfile().getName())
             + (resolveOnDrop ? " (resolved on drop)" : ""), false);

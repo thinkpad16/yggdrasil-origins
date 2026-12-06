@@ -13,8 +13,26 @@ public final class ClientMenuState {
     /** The look the wardrobe step of a selection starts from (JSON), or empty. */
     private static String pendingCustomiseStart = "";
     private static ResourceLocation pendingLayer;
+    /** The skin the next standalone wardrobe opens on (a scroll's preview, a chat link), or null. */
+    private static WardrobeFocus pendingFocus;
+    /** A focus older than this was for a wardrobe that never came: it is not put on a later one. */
+    private static final long FOCUS_TTL_MS = 8000L;
+
+    /** A skin to open the wardrobe on: the whole set ({@code slot} null) or one piece of it. */
+    public record WardrobeFocus(String skinId, org.origins_yggdrasil.yggdrasil_origins.visual.CosmeticSlot slot, long at) {
+    }
 
     private ClientMenuState() { }
+
+    public static void setWardrobeFocus(String skinId, org.origins_yggdrasil.yggdrasil_origins.visual.CosmeticSlot slot) {
+        pendingFocus = skinId == null ? null : new WardrobeFocus(skinId, slot, net.minecraft.Util.getMillis());
+    }
+
+    public static WardrobeFocus consumeWardrobeFocus() {
+        WardrobeFocus value = pendingFocus;
+        pendingFocus = null;
+        return value != null && net.minecraft.Util.getMillis() - value.at() <= FOCUS_TTL_MS ? value : null;
+    }
 
     public static void setPendingCustomiseOnboarding(boolean onboarding) {
         pendingCustomiseOnboarding = onboarding;
@@ -50,5 +68,6 @@ public final class ClientMenuState {
         pendingCustomiseOnboarding = false;
         pendingCustomiseStart = "";
         pendingLayer = null;
+        pendingFocus = null;
     }
 }

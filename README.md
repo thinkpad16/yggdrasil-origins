@@ -80,6 +80,10 @@ All mixins target **vanilla Minecraft classes only**, never third-party mods. Co
 ### 5. Built-In Items
 - **Orb of Origins (`yggdrasil_origins:class_orb`):** Opens the selection screen to choose origin and path again. Nothing changes until "Start Playing" in the last step (the wardrobe; or the last choice when the wardrobe is off): the new choice is written then and the Orb is used up only if something actually changed. Esc at any step, the wardrobe included, keeps the old origin and the Orb. Default recipe: 4 Gold Ingots + 1 Eye of Ender (override or disable via datapack or `enable_class_orb: false`).
 - **Wardrobe Scroll (`yggdrasil_origins:skin_scroll`):** Unlocks skins on use; used up only when it unlocked something. What it gives is the `yggdrasil_origins:skin_grant` component, written like the arguments of `/ygg skin give <players> ...`: `/give @p yggdrasil_origins:skin_scroll[yggdrasil_origins:skin_grant="current random_piece"]`. Its name takes the colour of its rarity; a scroll for one set names the set and the piece (`Wardrobe Scroll: Moon Silver — Head`, `... — whole set`, `... — next piece`, `... — random piece`); a `current <n>` scroll names the set of the reader's own origin. The tooltip first says whether it is random (picked when it is read) or always gives the same, then what it gives in detail: for one set `Set: <name>` with its origin and rarity and `Piece: ...` (the whole set with every piece, one piece, the next missing one or the pieces a random one is drawn from); for a random grant or a collection how many sets or pieces it picks from and which, each set with its pieces (Shift shows the whole list), and how many are still new for the reader. Pieces the reader already has are ticked. Then the pool chances, filters, fallback and owner. In loot tables use the `yggdrasil_origins:set_skin_grant` function, see [Skin Rewards in Loot Tables](#6-skin-rewards-in-loot-tables-yggdrasil_originsset_skin_grant).
+  - **A random scroll is opened, not read:** using it rolls what it holds and turns it into the scroll of exactly that skin or piece (`The scroll held: ...` in chat, with a **[Show skin]** link). That scroll can be read, kept or traded. A roll that names many skins at once (more than 9) is read at once instead.
+  - **Blank scrolls and player scrolls:** a blank scroll (2 paper, an ink sac and a gold nugget, shapeless) opens a writer on right-click: every skin the player owns, by origin, with a search, a turning 3D preview and the choice of the whole set or one piece. The skin **leaves the player's wardrobe** and lives on the scroll, named `Scroll from <player>: <set> — <piece>`, with the author and the date in the tooltip; whoever reads it gets the skin. Survival only; `enable_player_scroll_writing` turns it off.
+  - **Preview before reading:** hold **`H`** over a scroll in any inventory or chest, or with one in hand. A skin of your origin opens your wardrobe on it (owned, it is worn there and Done keeps it); any other opens the wardrobe as a look-only showcase of that origin, and Esc goes back to the chest. Unlock messages in chat link to the very skin that was unlocked, not to the wardrobe.
+  - **Seals:** every scroll carries a seal (`Seal: A1B2-C3D4`) recorded in the server's scroll ledger, see [Scroll Guard](#scroll-guard-dupe-detection-for-wardrobe-scrolls).
 - **Ward Gem (`yggdrasil_origins:ward_gem`)** & **Warding Draught (`yggdrasil_origins:warding_draught`):** Carry the gem or drink the draught (8 min `yggdrasil_origins:warded` effect) to suppress racial environmental curses (sunburn, rust, Nether drying, etc.). Intentionally uncraftable by default so servers control distribution.
 
 ### 6. Dedicated Server Production Readiness & Public Java API
@@ -102,6 +106,7 @@ All mixins target **vanilla Minecraft classes only**, never third-party mods. Co
 | *None* | Toggle `[When: ...]` ability condition badges in Picker & My Origin | `/yggbadges [on\|off]` |
 | *None* | Toggle overhead origin crest icons before player nicknames | `/yggnameplates [on\|off]` |
 | *None* | Live-preview any Blockbench `visual_parts/*.json` model (`F3+T` reloads) | `/yggpreview <id\|list\|clear>` |
+| **`H`** (hold) | Preview the skin of the Wardrobe Scroll under the mouse (any inventory or chest) or in hand | `/yggpreview skin <id> [piece]` |
 
 Inside **Picker / My Origin**: `↑↓` select, `Home` / `End` first / last, `Enter` / double-click confirm, `Backspace` previous layer, `F` flip 3D portrait, `R` random pick, `Ctrl+F` search, `Esc` close. Typing goes to the search box while it is focused; a click anywhere else hands the keys back to the screen.  
 Inside **Wardrobe**: `1`–`7` switch category, `Tab` compare with saved look, `A` cycle armor preview, `F` flip front/back, `Space` pause/spin, `R` reset camera, `Ctrl+Z` / `Ctrl+Y` undo/redo, `Ctrl+F` search (`Enter` finishes it), right-click slot to reset to Standard. With unsaved changes, `Esc` warns first; a second `Esc` discards, `Enter` saves.
@@ -176,6 +181,16 @@ All admin subcommands respect `admin_permission_level` from `config/yggdrasil_or
          /ygg skin scroll @a random current legendary piece 2
 # Any grant, written like the arguments of "give"; suggested set numbers show the set's name
 /ygg skin scroll <players> [count] <grant>  e.g. /ygg skin scroll @p 1 current random_piece
+
+# Scroll Guard — Admin (see "Scroll Guard" below); a serial may be the code on the scroll (A1B2-C3D4)
+/ygg scrolls                       # stats: batches, readings, alerts, last scan, ledger folder
+/ygg scrolls info <serial>         # what a batch gives, who made it, every reading and what it became
+/ygg scrolls check [player]        # every scroll in a player's inventory and ender chest, with its state
+/ygg scrolls alerts [count]        # the last alerts (also in yggdrasil_skins/scrolls/alerts.log)
+/ygg scrolls suspects              # suspicion scores (halve every day)
+/ygg scrolls scan                  # count every scroll online right now
+/ygg scrolls void <serial> [reason]   /ygg scrolls freeze|unfreeze <serial>
+/ygg scrolls template              # the scroll stack in hand loses its seal: for shop, kit and quest templates
 
 # Equip — Admin
 /ygg skin equip <players> standard
@@ -254,6 +269,11 @@ Created automatically on first launch with inline documentation. Every server-au
 | `grace_seconds` | `30` | Temporary `warded` grace duration (`0`..`600` seconds) after choosing an origin or respawning (`0` = off). |
 | `auto_assign_origin` | `""` | Optional origin ID (e.g., `"yggdrasil_origins:human"`) quietly assigned on first join. |
 | `admin_permission_level` | `2` | OP permission level (`0`..`4`) required for admin `/ygg` and `/ygg skin` commands. |
+| `enable_player_scroll_writing` | `true` | Players may write their own skins onto blank Wardrobe Scrolls (needs `scroll_guard`). |
+| `scroll_guard` | `true` | Seal every Wardrobe Scroll and keep the scroll ledger: no batch is read more often than it was made, copies are reported. |
+| `scroll_guard_scan_seconds` | `10` | How often every scroll online is counted (`2`..`600`; `0` = only on inventory changes and `/ygg scrolls scan`). |
+| `scroll_guard_freeze_duplicates` | `false` | Freeze a whole batch when more copies of it exist than can be read, until an admin looks. |
+| `scroll_guard_notify_admins` | `true` | Tell online admins about dupes and forged seals in chat. |
 
 ### Modder & Modpack Author Controls
 
@@ -300,6 +320,26 @@ Player cosmetic progression is stored outside `world/` so seasonal map resets ne
   - Run `/ygg reload` after modifying datapack JSON files (`powers/`, `origins/`, `selection/`, `skins/`).
 - **Web-Store / Tebex / Discord Bot Offline Grants:** Use `/ygg skin offline give <username_or_uuid> <skin_id> [full|<slot>]` from the server console. If the player is online, it unlocks and notifies them immediately; if offline, it writes atomically to `yggdrasil_skins/players/<uuid>.json` and restores automatically when they next log in.
 - **Pre-Launch Health Check:** Run `/ygg doctor` after every modpack update. It validates missing soft-dependency attributes, unrecognized power types, runtime-broken powers, typos in `disabled_origins` / `disabled_layers` / `disabled_powers` / `auto_assign_origin`, skin catalog counts, `yggdrasil_skins/` profile health, and loaded third-party Java API extensions.
+
+### Scroll Guard (dupe detection for Wardrobe Scrolls)
+Every Wardrobe Scroll the server makes - loot, commands, the wardrobe, a random scroll opened, a player writing one - gets a **seal**: a serial, the size of its batch and a signature (HMAC-SHA256 with `secret.key`, never sent to anyone). The **ledger** (`yggdrasil_skins/scrolls/`, or `<world>/data/yggdrasil_scrolls/` without external skin storage) records every batch and every reading.
+```text
+yggdrasil_skins/scrolls/
+  ledger.json       # snapshot: every batch, its readings and what they became
+  journal.log       # every change since the snapshot, one JSON line each (folded in at stop and when > 4 MB)
+  secret.key        # the signing key: back it up with the rest, never share it
+  running.lock      # exists while the server runs: found at start = the last run crashed
+  alerts.log        # every alert, merge, adoption and admin action (2 MB -> alerts.log.old)
+```
+- **The hard rule:** a batch of N scrolls gives a skin at most N times, whatever copies exist. A copy beyond that says *already read*, shows its seal code for the player to give an admin, and is not used up; admins see who read the batch before (`OVERREAD`).
+- **Copies are seen before they are read:** whenever a scroll lands in an inventory, and every `scroll_guard_scan_seconds` for everything online (inventories, ender chests, open chests, shulker boxes and bundles inside them, the cursor, items on the ground), copies of a batch are counted against what it has left (`DUPLICATE`). Merged stacks are checked together with the stacks they came from. Shop and auction menus of other mods and display items that never despawn are not counted.
+- **Forged seals** (changed grant, size or author, or a made-up serial) cannot be read (`FORGED`). A real seal the ledger lost (a deleted ledger) is taken back by its signature (`RECOVERED`). A seal made before the `secret.key` in use (the key was lost or replaced) cannot be checked and is taken back in as well, so losing the folder never locks honest scrolls.
+- **Stacking:** scrolls of one batch stack as usual. Stacks of the same scroll from different batches in one survival inventory are merged into one stack with a new seal; the ledger moves their units to it, so the old copies cannot read them again.
+- **Trading and storage (the price of the seal):** to Minecraft and every other mod, scrolls of different batches are different items. They do not stack together in chests, hoppers or storage mods until a player carries them (then they merge), and shops that compare items exactly (e.g. Economy_LD) take only the same batch for one listing or buy order; a merge gives a new seal, so restock a listing from the stack you listed. Moving scrolls - trades, chests, auctions, mail - is never a problem.
+- **Crashes:** with external skin storage a reading is final at once; if the server dies before the world is saved, the scroll comes back with the world but only says it was read (`GHOST`; a random scroll gives back the very scroll it turned into). A scroll written just before a crash gives the skin back to its author on the next start; if the scroll survived, reading it takes the skin from the author again. Without external storage the ledger goes back to the last world save with everything else.
+- **Old scrolls** (from before 1.8.0, `/give`, creative, shop or quest mods) have no seal: they are sealed as a new batch the first time a survival player holds or reads them.
+- **Templates:** a quest, kit or shop that hands out copies of one item (FTB Quests rewards, an admin shop with unlimited stock) must be given an **unsealed** scroll, or every copy it gives shares one serial: the first reader gets the skin and everyone after is refused. Hold the scroll and run `/ygg scrolls template` before you save it as a reward (scrolls from the creative tab or `/give` are unsealed already); creative middle-click copies are sealed copies too.
+- Alerts go to the log, `alerts.log`, `/ygg scrolls alerts` and to online admins (the same alert at most once per 5 minutes, with a `[details]` link). Each alert adds suspicion points to the players in it (`/ygg scrolls suspects`). Nothing is taken from anyone automatically; `scroll_guard_freeze_duplicates` only stops a batch from being read until `/ygg scrolls unfreeze`.
 
 ### Updating Skins on a Live Server (texture & model fixes)
 - **Where a skin lives:** the server knows a skin by its **id**, origin, slots and rarity (`skins_catalog.json`); its look - the Blockbench model in `assets/yggdrasil_origins/visual_parts/<id>.json` and its textures - comes from each **player's own copy of the mod**. A fixed texture therefore reaches a player only once they update the jar too. Anyone still on the old jar simply sees the old texture; nothing breaks.

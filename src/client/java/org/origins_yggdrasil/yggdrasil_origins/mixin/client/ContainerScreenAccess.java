@@ -13,4 +13,8 @@ public interface ContainerScreenAccess {
 
     @Accessor("topPos")
     int yggdrasil$topPos();
+
+    /** The slot under the mouse: a Wardrobe Scroll there can be previewed with its key. */
+    @Accessor("hoveredSlot")
+    net.minecraft.world.inventory.Slot yggdrasil$hoveredSlot();
 }

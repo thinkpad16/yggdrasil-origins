@@ -3,6 +3,7 @@ package org.origins_yggdrasil.yggdrasil_origins.item;
 import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
+import org.origins_yggdrasil.yggdrasil_origins.scroll.ScrollSeal;
 import org.origins_yggdrasil.yggdrasil_origins.visual.CosmeticSlot;
 import org.origins_yggdrasil.yggdrasil_origins.visual.SkinCatalog;
 import org.origins_yggdrasil.yggdrasil_origins.visual.SkinCommands;
@@ -46,7 +47,15 @@ public final class SkinScrollTooltip {
          * drawn for the reader (off the client's own thread: the integrated server, for instance).
          */
         String originForName();
+
+        /** Whether the preview key (H by default) is bound, so the tooltip can offer it. */
+        default boolean previewKeyBound() {
+            return false;
+        }
     }
+
+    /** The key the preview is opened with, as the client names it. */
+    public static final String PREVIEW_KEY = "key.yggdrasil_origins.scroll_preview";
 
     public static volatile Reader reader;
 
@@ -59,6 +68,39 @@ public final class SkinScrollTooltip {
     private SkinScrollTooltip() {
     }
 
+    /** A blank scroll: what it is for and how. */
+    public static void appendBlank(List<Component> tooltip) {
+        tooltip.add(Component.translatable(KEY + "blank").withStyle(ChatFormatting.GRAY));
+        tooltip.add(Component.translatable(KEY + "blank_use").withStyle(ChatFormatting.YELLOW));
+        tooltip.add(Component.translatable(KEY + "blank_note").withStyle(ChatFormatting.DARK_GRAY));
+    }
+
+    /** A scroll a player wrote: by whom and when, before everything else. */
+    public static void appendAuthor(ScrollSeal seal, List<Component> tooltip) {
+        tooltip.add(Component.translatable(KEY + "by_player", seal.authorName().orElse("?"))
+            .withStyle(ChatFormatting.AQUA));
+        if (seal.made() > 0L) {
+            String day = java.time.format.DateTimeFormatter.ofPattern("yyyy-MM-dd", java.util.Locale.ROOT)
+                .withZone(java.time.ZoneId.systemDefault()).format(java.time.Instant.ofEpochMilli(seal.made()));
+            tooltip.add(Component.literal(INDENT).append(Component.translatable(KEY + "written_on", day))
+                .withStyle(ChatFormatting.DARK_AQUA));
+        }
+        tooltip.add(Component.literal(INDENT).append(Component.translatable(KEY + "player_note"))
+            .withStyle(ChatFormatting.DARK_AQUA));
+    }
+
+    /**
+     * "Hold H to see it in the wardrobe", under a scroll that names one skin the reader can be
+     * shown - not random ones (they become such a scroll when opened) and not collections.
+     */
+    public static void appendPreviewHint(SkinGrantData data, List<Component> tooltip) {
+        Reader who = reader;
+        if (who == null || !who.previewKeyBound() || data.grant().isEmpty()) return;
+        if (SkinGrant.namedSkin(data.grant().get(), who.originPath()).isEmpty()) return;
+        tooltip.add(Component.translatable(KEY + "preview_hint", Component.keybind(PREVIEW_KEY)
+            .withStyle(ChatFormatting.WHITE)).withStyle(ChatFormatting.DARK_GREEN));
+    }
+
     public static void append(SkinGrantData data, List<Component> tooltip) {
         Reader who = reader;
         String origin = who == null ? null : who.originPath();
@@ -68,7 +110,7 @@ public final class SkinScrollTooltip {
 
         tooltip.add(Component.translatable(KEY + (data.isRandom() ? "random" : "fixed"))
             .withStyle(data.isRandom() ? ChatFormatting.LIGHT_PURPLE : ChatFormatting.GREEN));
-        tooltip.add(Component.translatable(KEY + "use").withStyle(ChatFormatting.GRAY));
+        tooltip.add(Component.translatable(KEY + (data.isRandom() ? "use_random" : "use")).withStyle(ChatFormatting.GRAY));
         if (data.grant().isPresent()) {
             String grant = data.grant().get();
             // one named skin is spelled out as "Set: ..." and "Piece: ..." instead of the short line

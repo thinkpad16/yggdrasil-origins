@@ -138,6 +138,18 @@ public final class SkinGrantService {
         return options.get(options.size() - 1);
     }
 
+    /**
+     * What opening a random scroll turns it into: like {@link #plan}, but a plain random grant
+     * ("random_set", "lisovyk random_piece", ...) is rolled here too, so every result names one
+     * skin or one piece of it. null and empty mean what they mean for {@link #plan}.
+     */
+    public static List<String> reveal(ServerPlayer player, SkinGrantData data, RandomSource random) {
+        if (data.grant().isEmpty()) return plan(player, data, random);
+        Set<String> owned = player == null ? null : StyleManager.unlockedSkins(player);
+        String origin = player == null ? null : StyleManager.currentOriginPath(player);
+        return concrete(origin, owned, data.grant().get(), data.filter(), data.onlyMissing(), random);
+    }
+
     private static List<String> concrete(String origin, Set<String> owned, String grant,
                                          SkinGrantData.Filter filter, boolean onlyMissing, RandomSource random) {
         Selection selection = select(origin, grant);

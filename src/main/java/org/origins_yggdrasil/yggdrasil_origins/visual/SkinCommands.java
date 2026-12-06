@@ -900,7 +900,7 @@ public final class SkinCommands {
     private static int giveScrollData(CommandSourceStack source, Collection<ServerPlayer> targets, int count,
                                       SkinGrantData data) {
         for (ServerPlayer player : targets) {
-            handOver(player, data, count);
+            handOver(player, data, count, "command", source.getTextName() + " -> " + player.getGameProfile().getName());
             SkinStorage.logEvent("SCROLL_GIVE", source.getTextName() + " gave " + count + " scroll(s) "
                 + data.summary() + " to " + player.getGameProfile().getName(), false);
         }
@@ -918,13 +918,17 @@ public final class SkinCommands {
         return targets.size();
     }
 
-    /** Puts {@code count} scrolls giving {@code data} into the player's inventory, or at their feet. */
-    private static void handOver(ServerPlayer player, SkinGrantData data, int count) {
+    /**
+     * Puts {@code count} scrolls giving {@code data} into the player's inventory (or at their feet),
+     * each stack sealed as made by {@code source}.
+     */
+    private static void handOver(ServerPlayer player, SkinGrantData data, int count, String source, String madeBy) {
         int left = count;
         while (left > 0) {
             ItemStack scroll = YggItems.skinScroll(data);
             int batch = Math.min(left, scroll.getMaxStackSize());
             scroll.setCount(batch);
+            org.origins_yggdrasil.yggdrasil_origins.scroll.ScrollGuard.sealNew(scroll, source, madeBy);
             left -= batch;
             boolean added = player.getInventory().add(scroll);
             if (!added || !scroll.isEmpty()) {
@@ -953,7 +957,7 @@ public final class SkinCommands {
         String grant = SkinGrant.normalize(rawGrant);
         if (grant.isEmpty() || SkinGrant.check(grant) != null) return;
         SkinGrantData data = SkinGrantData.of(grant);
-        handOver(player, data, 1);
+        handOver(player, data, 1, "wardrobe", player.getGameProfile().getName());
         SkinStorage.logEvent("SCROLL_TAKE", player.getGameProfile().getName() + " took a scroll "
             + data.summary() + " in the wardrobe", false);
         player.displayClientMessage(Component.translatable("message.yggdrasil_origins.scroll_taken",
@@ -2154,7 +2158,8 @@ public final class SkinCommands {
                 Component.translatable(entry.translationKey()),
                 originName(entry.origin()))
                 .withStyle(entry.isLegendary() ? ChatFormatting.GOLD : ChatFormatting.YELLOW));
-        sendUnlockMessage(player, body, entry.isLegendary());
+        sendUnlockMessage(player, body, entry.isLegendary(),
+            org.origins_yggdrasil.yggdrasil_origins.scroll.ScrollService.previewLink(entry.id()));
     }
 
     static void notifyPieceUnlock(ServerPlayer player, SkinCatalog.Entry entry,
@@ -2177,7 +2182,9 @@ public final class SkinCommands {
                     Component.translatable(entry.translationKey()))
                     .withStyle(ChatFormatting.GREEN, ChatFormatting.BOLD));
         }
-        sendUnlockMessage(player, body, res.completedFullSet() && entry.isLegendary());
+        sendUnlockMessage(player, body, res.completedFullSet() && entry.isLegendary(),
+            org.origins_yggdrasil.yggdrasil_origins.scroll.ScrollService.previewLink(
+                res.completedFullSet() ? entry.id() : entry.id() + " " + res.slot().key()));
     }
 
     public static MutableComponent originName(String originPath) {
@@ -2213,11 +2220,16 @@ public final class SkinCommands {
     }
 
     static void sendUnlockMessage(ServerPlayer player, MutableComponent text, boolean legendary) {
+        sendUnlockMessage(player, text, legendary, wardrobeOpenButton());
+    }
+
+    /** The unlock line with {@code link} after it: the wardrobe, or the one skin that was unlocked. */
+    static void sendUnlockMessage(ServerPlayer player, MutableComponent text, boolean legendary, Component link) {
         MutableComponent full = Component.literal(legendary ? "★ " : "✦ ")
             .withStyle(ChatFormatting.GOLD, ChatFormatting.BOLD)
             .append(text)
             .append(Component.literal(" "))
-            .append(wardrobeOpenButton());
+            .append(link);
         player.sendSystemMessage(full);
         player.playNotifySound(
             legendary ? SoundEvents.UI_TOAST_CHALLENGE_COMPLETE : SoundEvents.PLAYER_LEVELUP,

@@ -332,6 +332,12 @@ public final class CustomiseScreen extends YggContainerScreen {
                                            String startStyle) {
         boolean resolved = menu.syncedOnboarding().orElse(onboarding);
         CustomiseScreen screen = new CustomiseScreen(menu, inv, title, resolved);
+        // a scroll's preview or a chat link asked for this wardrobe: it opens on that skin
+        var focus = org.origins_yggdrasil.yggdrasil_origins.client.ClientMenuState.consumeWardrobeFocus();
+        if (focus != null && !resolved) {
+            screen.focusSkin = focus.skinId();
+            screen.focusSlot = focus.slot();
+        }
         if (resolved && startStyle != null && !startStyle.isEmpty()) {
             try {
                 var json = com.google.gson.JsonParser.parseString(startStyle);
@@ -348,6 +354,156 @@ public final class CustomiseScreen extends YggContainerScreen {
      * picked (not the player's yet), the look starts from this, and leaving discards the selection.
      */
     private VisualStyle selectionStart;
+
+    // ---------------------------------------------------------------- showcase & focus
+
+    /** The container id of a showcase's menu: never one the server hands out. */
+    private static final int SHOWCASE_CONTAINER_ID = -7301;
+
+    /** A look-only wardrobe built on the client (a scroll's preview): nothing in it is saved or sent. */
+    private boolean showcase;
+    /** The origin a showcase shows when it is not the player's own: its skins and its body; else null. */
+    private String showcaseOrigin;
+    /** Where a showcase goes back to: the inventory or chest it was opened from, or null for the world. */
+    private net.minecraft.client.gui.screens.Screen returnTo;
+    /** What a showcase was opened on, for its "open in the wardrobe" button. */
+    private String shownSkin;
+    private CosmeticSlot shownSlot;
+    /** The skin (and its piece, or null for the whole set) to put on as soon as the wardrobe is built. */
+    private String focusSkin;
+    private CosmeticSlot focusSlot;
+    /** The card the grid scrolls to once it is drawn. */
+    private String focusScrollTo;
+    /** The look right after the focus was put on: leaving it as it is needs no warning. */
+    private VisualStyle focusBaseline;
+
+    /**
+     * A wardrobe that only shows, opened on the client on any origin's skin ({@code slot}: one
+     * piece of it, or null for the whole set). Nothing in it is saved or sent; Esc goes back to
+     * {@code parent}. null when there is no player or the catalog does not know the skin.
+     */
+    public static CustomiseScreen showcase(String skinId, CosmeticSlot slot, net.minecraft.client.gui.screens.Screen parent) {
+        var mc = net.minecraft.client.Minecraft.getInstance();
+        if (mc.player == null || skinId == null) return null;
+        var entry = SkinCatalog.byId(skinId);
+        if (entry.isEmpty()) return null;
+        YggMenu menu = org.origins_yggdrasil.yggdrasil_origins.menu.YggMenus.CUSTOMISE
+            .create(SHOWCASE_CONTAINER_ID, mc.player.getInventory());
+        CustomiseScreen screen = new CustomiseScreen(menu, mc.player.getInventory(),
+            Component.translatable("gui.yggdrasil_origins.customise.showcase.title"), false);
+        screen.showcase = true;
+        String own = ClientClasses.currentOriginPath();
+        screen.showcaseOrigin = entry.get().origin().equals(own) ? null : entry.get().origin();
+        screen.returnTo = parent;
+        screen.shownSkin = skinId;
+        screen.shownSlot = slot;
+        screen.focusSkin = skinId;
+        screen.focusSlot = slot;
+        return screen;
+    }
+
+    /** Whether this wardrobe is a look-only showcase (see {@link #showcase}). */
+    public boolean isShowcase() {
+        return showcase;
+    }
+
+    /** The origin a showcase of another origin shows, as the pickers know it; null for the player's own. */
+    private ClientClasses.ClassInfo showcaseInfo() {
+        if (showcaseOrigin == null) return null;
+        for (var layer : ClientClasses.layers()) {
+            for (var info : layer.classes()) {
+                if (info.id().getPath().equals(showcaseOrigin)) return info;
+            }
+        }
+        for (var layer : ClientClasses.layers()) {
+            for (var info : layer.classes()) {
+                if (SkinCatalog.originPathOf(info.id().getPath()).equals(showcaseOrigin)) return info;
+            }
+        }
+        return null;
+    }
+
+    /** A showcase of the player's own origin can hand over to the real wardrobe, on the same skin. */
+    private boolean showcaseCanOpenWardrobe() {
+        return showcase && showcaseOrigin == null && VisualStyle.EDITABLE
+            && org.origins_yggdrasil.yggdrasil_origins.power.ClientFlags.wardrobeEnabled
+            && !ClientClasses.currentOriginPath().isEmpty()
+            && ClientPlayNetworking.canSend(YggPackets.RequestMenu.TYPE);
+    }
+
+    /** Leaves a showcase: back where it was opened, or on to the real wardrobe on the same skin. */
+    private void leaveShowcase(boolean toWardrobe) {
+        ClientVisuals.preview(null);
+        ClientVisuals.previewStyle(null);
+        if (minecraft == null) return;
+        if (toWardrobe && showcaseCanOpenWardrobe()) {
+            org.origins_yggdrasil.yggdrasil_origins.client.ClientMenuState.setWardrobeFocus(shownSkin, shownSlot);
+            org.origins_yggdrasil.yggdrasil_origins.client.ClassScreenKey.requestWardrobe(minecraft);
+            return;
+        }
+        UiSounds.back();
+        net.minecraft.client.gui.screens.Screen back = returnTo;
+        // the chest it came from may have been closed meanwhile: then back to the world
+        if (back instanceof net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?> container
+                && !(back instanceof net.minecraft.client.gui.screens.inventory.CreativeModeInventoryScreen)
+                && (minecraft.player == null || minecraft.player.containerMenu != container.getMenu())) {
+            back = null;
+        }
+        minecraft.setScreen(back);
+    }
+
+    /**
+     * Puts the focused skin on: a skin the player owns is worn as a click on its card would wear
+     * it (Done keeps it), any other is tried on. The grid opens on its tab and scrolls to its card.
+     */
+    private void applyFocus() {
+        String id = focusSkin;
+        CosmeticSlot slot = focusSlot;
+        focusSkin = null;
+        focusSlot = null;
+        if (id == null) return;
+        boolean known = false;
+        for (SkinCatalog.Entry entry : originSkins) {
+            if (entry.id().equals(id)) {
+                known = true;
+                break;
+            }
+        }
+        if (!known) return;
+        filterOwned = true;
+        filterLocked = true;
+        filterLegendaryOnly = false;
+        filterGlowOnly = false;
+        searchQuery = "";
+        if (skinSearch != null) skinSearch.setValue("");
+        gridScroll = 0f;
+        gridScrollTarget = 0f;
+        boolean whole = slot == null || ClientClasses.isWholeSetOnly(id);
+        if (whole) {
+            activeCategory = Category.FULL_SETS;
+            if (ClientClasses.hasSkinUnlocked(id)) selectCard(Category.FULL_SETS, id);
+            else previewFullSet(id);
+        } else {
+            Category cat = Category.FULL_SETS;
+            for (Category one : Category.values()) {
+                if (one.slot == slot) cat = one;
+            }
+            activeCategory = cat;
+            if (ClientClasses.hasSkinSlotUnlocked(id, slot) && !isWholeSetLocked(effectivePreviewStyle())) {
+                selectCard(cat, id);
+            } else {
+                lockedPreview.put(slot, id);
+                pushPreview();
+                CustomVisualModels.CustomPart part = CustomVisualModels.INSTANCE.get(id);
+                glideCameraTo(part != null ? part.preferredPreviewYaw(slot) : defaultYawForSlot(slot));
+                updateDockButtons();
+            }
+        }
+        ensureValidSelectedPart();
+        focusScrollTo = id;
+        focusBaseline = style;
+        relayout = true;
+    }
 
     @Override
     protected void containerTick() {
@@ -394,7 +550,7 @@ public final class CustomiseScreen extends YggContainerScreen {
     private void reloadData(boolean resetStyleFromServer) {
         parts.clear();
         originSkins.clear();
-        originPath = ClientClasses.currentOriginPath();
+        originPath = showcaseOrigin != null ? showcaseOrigin : ClientClasses.currentOriginPath();
         if (!originPath.isEmpty()) {
             originSkins.addAll(SkinCatalog.forOrigin(originPath));
         }
@@ -405,8 +561,9 @@ public final class CustomiseScreen extends YggContainerScreen {
         looks = originProfile.looks();
 
         if (resetStyleFromServer && minecraft != null && minecraft.player != null) {
-            VisualStyle worn = selectionStart != null
-                ? selectionStart : ClientVisuals.storedStyleOf(minecraft.player.getUUID());
+            // a showcase of another origin starts bare: the player's own skins are not that origin's
+            VisualStyle worn = selectionStart != null ? selectionStart
+                : showcaseOrigin != null ? VisualStyle.EMPTY : ClientVisuals.storedStyleOf(minecraft.player.getUUID());
             VisualStyle clean = sanitizeClientStyle(worn == null ? VisualStyle.EMPTY : worn);
             savedStyle = clean;
             style = clean;
@@ -466,6 +623,10 @@ public final class CustomiseScreen extends YggContainerScreen {
     }
 
     private VisualProfile resolveOriginProfile() {
+        if (showcaseOrigin != null) {
+            ClientClasses.ClassInfo info = showcaseInfo();
+            return info == null ? VisualProfile.NONE : info.visual();
+        }
         // in a selection the server still sends the old origin's looks: build the picked one here
         if (selectionStart == null && minecraft != null && minecraft.player != null) {
             VisualProfile synced = ClientVisuals.raw(minecraft.player.getUUID());
@@ -961,6 +1122,7 @@ public final class CustomiseScreen extends YggContainerScreen {
         }
 
         updateDockButtons();
+        if (focusSkin != null) applyFocus();
     }
 
     private void updateDockButtons() {
@@ -981,6 +1143,16 @@ public final class CustomiseScreen extends YggContainerScreen {
                 || ownedCountFor(Category.FULL_SETS) > 1;
             randomBtn.setTooltip(Tooltip.create(
                 Component.translatable("gui.yggdrasil_origins.customise.random_hint")));
+        }
+        if (showcase && applyBtn != null) {
+            // a showcase saves nothing: Done goes on to the real wardrobe, or just closes
+            boolean onward = showcaseCanOpenWardrobe();
+            applyBtn.active = true;
+            applyBtn.setMessage(Component.translatable(onward
+                ? "gui.yggdrasil_origins.customise.showcase.open" : "gui.yggdrasil_origins.customise.showcase.close"));
+            applyBtn.setTooltip(Tooltip.create(Component.translatable(onward
+                ? "gui.yggdrasil_origins.customise.showcase.open_hint"
+                : "gui.yggdrasil_origins.customise.showcase.close_hint")));
         }
     }
 
@@ -1468,6 +1640,10 @@ public final class CustomiseScreen extends YggContainerScreen {
     }
 
     private void confirm() {
+        if (showcase) {
+            leaveShowcase(true);
+            return;
+        }
         if (isPreviewingLocked()) return;
         boolean changed = !style.equals(savedStyle);
         JsonObject json = style.toJson();
@@ -1493,10 +1669,16 @@ public final class CustomiseScreen extends YggContainerScreen {
 
     @Override
     public void onClose() {
+        if (showcase) {
+            leaveShowcase(false);
+            return;
+        }
         // try-ons of locked skins are free to drop; a changed look is not, so the first press only warns.
         // As the last step of a selection, leaving throws the whole selection away: always warn first.
+        // A skin a scroll's preview put on and nothing else is dropped without a warning too.
         long now = Util.getMillis();
-        boolean worthWarning = selectionStart != null || !style.equals(savedStyle);
+        boolean worthWarning = selectionStart != null
+            || (!style.equals(savedStyle) && (focusBaseline == null || !style.equals(focusBaseline)));
         if (worthWarning && (discardArmedAt == 0L || now - discardArmedAt > DISCARD_WINDOW_MS)) {
             discardArmedAt = now;
             UiSounds.locked();
@@ -1757,6 +1939,16 @@ public final class CustomiseScreen extends YggContainerScreen {
         int pillsRight = width - margin - 28;
         if (onboarding) {
             renderOnboardingSteps(graphics, tx + font.width(clippedCat) + 10, pillsRight, in, mouseX, mouseY);
+        } else if (showcase) {
+            Component badge = Component.translatable(showcaseOrigin != null
+                ? "gui.yggdrasil_origins.customise.showcase.badge_other" : "gui.yggdrasil_origins.customise.showcase.badge");
+            int bw = font.width(badge) + 14;
+            int bx = pillsRight - bw;
+            if (bx > tx + font.width(clippedCat) + 8) {
+                rounded(graphics, bx, 10, bx + bw, 26, withAlpha(RGB_CARD, 0.9f * in));
+                frame(graphics, bx, 10, bx + bw, 26, withAlpha(RGB_ACCENT2, 0.75f * in));
+                graphics.drawString(font, badge, bx + 7, 14, withAlpha(RGB_ACCENT2, in), false);
+            }
         } else if (!originSkins.isEmpty()) {
             Set<String> tokens = ClientClasses.unlockedSkins();
             int completedSets = SkinUnlocks.countCompletedSets(tokens, originSkins);
@@ -2045,6 +2237,10 @@ public final class CustomiseScreen extends YggContainerScreen {
         if (isPreviewingLocked()) {
             statusComp = Component.translatable("gui.yggdrasil_origins.customise.previewing");
             statusColor = RGB_LOCK;
+        } else if (showcase) {
+            // a showcase saves nothing, so "not saved" would only worry the player
+            statusComp = Component.translatable("gui.yggdrasil_origins.customise.previewing");
+            statusColor = RGB_ACCENT2;
         } else if (!style.equals(savedStyle)) {
             statusComp = Component.translatable("gui.yggdrasil_origins.customise.modified");
             statusColor = RGB_ACCENT2;
@@ -2543,6 +2739,17 @@ public final class CustomiseScreen extends YggContainerScreen {
         gridScrollMax = Math.max(0f, totalH - viewH);
         gridScrollTarget = Mth.clamp(gridScrollTarget, 0f, gridScrollMax);
         gridScroll = Mth.clamp(gridScroll, 0f, gridScrollMax);
+        if (focusScrollTo != null) {
+            for (int i = 0; i < items.size(); i++) {
+                SkinCardItem item = items.get(i);
+                if (!item.standard() && item.entry() != null && item.entry().id().equals(focusScrollTo)) {
+                    float want = (i / cols) * (cardH + cardGap) - (viewH - cardH) / 2f;
+                    gridScrollTarget = Mth.clamp(want, 0f, gridScrollMax);
+                    break;
+                }
+            }
+            focusScrollTo = null;
+        }
 
         cardStand = PreviewStudio.ensureMannequin(cardStand);
         if (cardStand != null) {
@@ -3769,6 +3976,11 @@ public final class CustomiseScreen extends YggContainerScreen {
     }
 
     private Component originName() {
+        if (showcaseOrigin != null) {
+            ClientClasses.ClassInfo shown = showcaseInfo();
+            return shown != null ? shown.name()
+                : Component.translatable("origin.yggdrasil_origins." + showcaseOrigin + ".name");
+        }
         for (var layer : ClientClasses.layers()) {
             var chosen = ClientClasses.chosen(layer.id());
             if (chosen.isEmpty()) continue;
@@ -3783,6 +3995,7 @@ public final class CustomiseScreen extends YggContainerScreen {
     }
 
     private Component pathName() {
+        if (showcaseOrigin != null) return null;
         List<ClientClasses.LayerInfo> layers = ClientClasses.layers();
         for (int i = 1; i < layers.size(); i++) {
             var layer = layers.get(i);
@@ -3796,6 +4009,10 @@ public final class CustomiseScreen extends YggContainerScreen {
     }
 
     private ItemStack originIcon() {
+        if (showcaseOrigin != null) {
+            ClientClasses.ClassInfo shown = showcaseInfo();
+            return shown != null ? shown.icon() : ItemStack.EMPTY;
+        }
         for (var layer : ClientClasses.layers()) {
             var chosen = ClientClasses.chosen(layer.id());
             if (chosen.isEmpty()) continue;

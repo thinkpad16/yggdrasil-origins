@@ -88,6 +88,8 @@ public final class ClassManager {
         PayloadTypeRegistry.playC2S().register(YggPackets.RequestMenu.TYPE, YggPackets.RequestMenu.CODEC);
         PayloadTypeRegistry.playC2S().register(YggPackets.TakeScroll.TYPE, YggPackets.TakeScroll.CODEC);
         PayloadTypeRegistry.playS2C().register(YggPackets.Customise.TYPE, YggPackets.Customise.CODEC);
+        PayloadTypeRegistry.playS2C().register(YggPackets.OpenScrollWriter.TYPE, YggPackets.OpenScrollWriter.CODEC);
+        PayloadTypeRegistry.playC2S().register(YggPackets.WriteScroll.TYPE, YggPackets.WriteScroll.CODEC);
     }
 
     private record PacketMark(String key, long timeMs) { }
@@ -353,6 +355,14 @@ public final class ClassManager {
 
         ServerPlayNetworking.registerGlobalReceiver(YggPackets.Activate.TYPE, (payload, context) ->
             onServerThread(context.server(), () -> activate(context.player())));
+
+        ServerPlayNetworking.registerGlobalReceiver(YggPackets.WriteScroll.TYPE, (payload, context) ->
+            onServerThread(context.server(), () -> {
+                ServerPlayer player = context.player();
+                if (tooOften(player, "write_scroll", 400L)) return;
+                org.origins_yggdrasil.yggdrasil_origins.scroll.ScrollService.write(
+                    player, payload.hand(), payload.skin(), payload.piece());
+            }));
 
         ServerPlayNetworking.registerGlobalReceiver(YggPackets.TakeScroll.TYPE, (payload, context) ->
             onServerThread(context.server(), () -> {

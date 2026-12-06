@@ -196,6 +196,47 @@ public final class YggPackets {
         }
     }
 
+    /** Longest list of skins sent to the scroll writer: every token a player can own, with room to spare. */
+    public static final int MAX_WRITER_TOKENS = 8192;
+
+    /**
+     * Server -> client: the player right-clicked a blank Wardrobe Scroll held in {@code hand}
+     * (0 main, 1 off hand); {@code tokens} are the skins and pieces they own themselves and may
+     * write down ({@code id} or {@code id@slot}).
+     */
+    public record OpenScrollWriter(int hand, java.util.List<String> tokens) implements CustomPacketPayload {
+
+        public static final Type<OpenScrollWriter> TYPE = new Type<>(id("open_scroll_writer"));
+        public static final StreamCodec<FriendlyByteBuf, OpenScrollWriter> CODEC = StreamCodec.composite(
+            ByteBufCodecs.VAR_INT, OpenScrollWriter::hand,
+            ByteBufCodecs.stringUtf8(MAX_ID_CHARS).apply(ByteBufCodecs.list(MAX_WRITER_TOKENS)), OpenScrollWriter::tokens,
+            OpenScrollWriter::new);
+
+        @Override
+        public Type<? extends CustomPacketPayload> type() {
+            return TYPE;
+        }
+    }
+
+    /**
+     * Client -> server: write {@code skin} onto the blank scroll in {@code hand}; {@code piece} is
+     * {@code full} for the whole set or a slot key. The server checks everything again.
+     */
+    public record WriteScroll(int hand, String skin, String piece) implements CustomPacketPayload {
+
+        public static final Type<WriteScroll> TYPE = new Type<>(id("write_scroll"));
+        public static final StreamCodec<FriendlyByteBuf, WriteScroll> CODEC = StreamCodec.composite(
+            ByteBufCodecs.VAR_INT, WriteScroll::hand,
+            ByteBufCodecs.stringUtf8(MAX_ID_CHARS), WriteScroll::skin,
+            ByteBufCodecs.stringUtf8(32), WriteScroll::piece,
+            WriteScroll::new);
+
+        @Override
+        public Type<? extends CustomPacketPayload> type() {
+            return TYPE;
+        }
+    }
+
     public record Choose(String layer, String clazz) implements CustomPacketPayload {
 
         public static final Type<Choose> TYPE = new Type<>(id("choose"));

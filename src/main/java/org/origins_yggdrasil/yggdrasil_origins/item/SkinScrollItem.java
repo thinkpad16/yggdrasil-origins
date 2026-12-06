@@ -4,9 +4,6 @@ import net.minecraft.ChatFormatting;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.server.level.ServerPlayer;
-import net.minecraft.sounds.SoundEvents;
-import net.minecraft.sounds.SoundSource;
-import net.minecraft.stats.Stats;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResultHolder;
 import net.minecraft.world.entity.player.Player;
@@ -14,25 +11,27 @@ import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.level.Level;
+import org.origins_yggdrasil.yggdrasil_origins.scroll.ScrollSeal;
+import org.origins_yggdrasil.yggdrasil_origins.scroll.ScrollService;
 import org.origins_yggdrasil.yggdrasil_origins.visual.CosmeticSlot;
 import org.origins_yggdrasil.yggdrasil_origins.visual.SkinCatalog;
 import org.origins_yggdrasil.yggdrasil_origins.visual.SkinCommands;
 import org.origins_yggdrasil.yggdrasil_origins.visual.SkinGrant;
 import org.origins_yggdrasil.yggdrasil_origins.visual.SkinGrantData;
-import org.origins_yggdrasil.yggdrasil_origins.visual.SkinGrantService;
 
 import java.util.List;
 import java.util.Optional;
 
 /**
- * Wardrobe Scroll: carries a skin grant ({@link YggItems#SKIN_GRANT}, see {@link SkinGrantData}) and
- * unlocks it for whoever reads it, through the same {@link SkinGrantService} as the loot function
- * and the commands. Loot tables fill it in with {@code yggdrasil_origins:set_skin_grant};
- * {@code /give} and {@code /ygg skin scroll} can write it directly.
+ * Wardrobe Scroll: carries a skin grant ({@link YggItems#SKIN_GRANT}, see {@link SkinGrantData}).
+ * Loot tables fill it in with {@code yggdrasil_origins:set_skin_grant}; {@code /give} and
+ * {@code /ygg skin scroll} can write it directly; a player writes one of their own skins onto a
+ * blank one. Every scroll the server makes carries a seal ({@link YggItems#SCROLL_SEAL}).
  * <p>
- * It is used up only when it actually unlocked something: a scroll whose skins the player already
- * owns, that cannot work yet (a "current" grant before an origin is chosen) or that is bound to
- * someone else stays in hand. Random choices are made when it is read, not when it is made.
+ * Using it ({@link ScrollService}): a blank scroll opens the writer; a random one turns into the
+ * scroll of the one skin or piece it picked; any other unlocks its skin. It is used up only when
+ * it did something: a scroll whose skins the player already owns, that cannot work yet (a
+ * "current" grant before an origin is chosen) or that is bound to someone else stays in hand.
  */
 public class SkinScrollItem extends Item {
 
@@ -40,41 +39,16 @@ public class SkinScrollItem extends Item {
         super(properties);
     }
 
+    /**
+     * Blank: opens the writer. Random: turns into the scroll of one concrete skin or piece. Any
+     * other: unlocks its skin. All of it on the server, through {@link ScrollService}.
+     */
     @Override
     public InteractionResultHolder<ItemStack> use(Level level, Player player, InteractionHand hand) {
         ItemStack stack = player.getItemInHand(hand);
-        SkinGrantData data = stack.get(YggItems.SKIN_GRANT);
-        if (level.isClientSide) {
-            return data == null ? InteractionResultHolder.pass(stack) : InteractionResultHolder.sidedSuccess(stack, true);
-        }
+        if (level.isClientSide) return InteractionResultHolder.sidedSuccess(stack, true);
         if (!(player instanceof ServerPlayer serverPlayer)) return InteractionResultHolder.pass(stack);
-        if (data == null) {
-            serverPlayer.displayClientMessage(Component.translatable("item.yggdrasil_origins.skin_scroll.empty")
-                .withStyle(ChatFormatting.GRAY), true);
-            return InteractionResultHolder.fail(stack);
-        }
-
-        SkinGrant.Result result = SkinGrantService.use(serverPlayer, data, "scroll");
-        if (result.problem() != null) {
-            serverPlayer.displayClientMessage(Component.translatable(
-                    "message.yggdrasil_origins.skin_scroll.broken", result.problem())
-                .withStyle(ChatFormatting.RED), false);
-            return InteractionResultHolder.fail(stack);
-        }
-        if (result.unlocked() <= 0) {
-            serverPlayer.displayClientMessage(Component.translatable(
-                    "message.yggdrasil_origins.skin_scroll.nothing_new")
-                .withStyle(ChatFormatting.GRAY), false);
-            return InteractionResultHolder.fail(stack);
-        }
-
-        serverPlayer.awardStat(Stats.ITEM_USED.get(this));
-        level.playSound(null, player.blockPosition(), SoundEvents.BOOK_PAGE_TURN, SoundSource.PLAYERS, 1.0F, 0.9F);
-        serverPlayer.getCooldowns().addCooldown(this, 10);
-        ItemStack remaining = player.hasInfiniteMaterials()
-            ? stack
-            : (stack.getCount() <= 1 ? ItemStack.EMPTY : stack.copyWithCount(stack.getCount() - 1));
-        return InteractionResultHolder.sidedSuccess(remaining, false);
+        return ScrollService.use(serverPlayer, hand, stack);
     }
 
     /**
@@ -86,6 +60,9 @@ public class SkinScrollItem extends Item {
     @Override
     public Component getName(ItemStack stack) {
         SkinGrantData data = stack.get(YggItems.SKIN_GRANT);
+        if (data == null) return Component.translatable(getDescriptionId() + ".blank_name");
+        ScrollSeal seal = stack.get(YggItems.SCROLL_SEAL);
+        String author = seal == null ? null : seal.authorName().orElse(null);
         if (data != null && data.grant().isPresent()) {
             // "current" grants name the reader's own set, and only where the reader is known (client)
             SkinScrollTooltip.Reader reader = SkinScrollTooltip.reader;
@@ -102,6 +79,13 @@ public class SkinScrollItem extends Item {
                         : Component.translatable(getDescriptionId() + ".named.slot", set,
                             Component.translatable("gui.yggdrasil_origins.customise.zone." + slot.key()));
                 };
+                // written by a player: their name in front, "Steve's Scroll: Moon Silver — Head"
+                if (author != null) {
+                    named = slot == null
+                        ? Component.translatable(getDescriptionId() + ".player.full", author, set)
+                        : Component.translatable(getDescriptionId() + ".player.slot", author, set,
+                            Component.translatable("gui.yggdrasil_origins.customise.zone." + slot.key()));
+                }
                 return named.withStyle(skin.get().rarity().chatColor());
             }
         }
@@ -143,12 +127,23 @@ public class SkinScrollItem extends Item {
     public void appendHoverText(ItemStack stack, TooltipContext context, List<Component> tooltip, TooltipFlag flag) {
         SkinGrantData data = stack.get(YggItems.SKIN_GRANT);
         if (data == null) {
-            tooltip.add(Component.translatable("item.yggdrasil_origins.skin_scroll.empty").withStyle(ChatFormatting.GRAY));
+            SkinScrollTooltip.appendBlank(tooltip);
             return;
         }
+        ScrollSeal seal = stack.get(YggItems.SCROLL_SEAL);
+        if (seal != null && seal.byPlayer()) SkinScrollTooltip.appendAuthor(seal, tooltip);
         SkinScrollTooltip.append(data, tooltip);
+        SkinScrollTooltip.appendPreviewHint(data, tooltip);
+        if (seal != null) {
+            tooltip.add(Component.translatable("item.yggdrasil_origins.skin_scroll.seal", seal.shortCode())
+                .withStyle(ChatFormatting.DARK_GRAY));
+        }
         if (flag.isAdvanced()) {
             tooltip.add(Component.literal(data.summary()).withStyle(ChatFormatting.DARK_GRAY));
+            if (seal != null) {
+                tooltip.add(Component.literal("seal " + seal.serial() + " x" + seal.size() + " " + seal.source())
+                    .withStyle(ChatFormatting.DARK_GRAY));
+            }
         }
     }
 }

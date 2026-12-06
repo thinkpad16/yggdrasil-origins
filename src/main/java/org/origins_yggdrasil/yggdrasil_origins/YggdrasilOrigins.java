@@ -166,6 +166,7 @@ public class YggdrasilOrigins implements ModInitializer {
 
         ServerPlayConnectionEvents.DISCONNECT.register((handler, server) -> {
             java.util.UUID uuid = handler.getPlayer().getUUID();
+            org.origins_yggdrasil.yggdrasil_origins.scroll.ScrollGuard.forget(uuid);
             PowerEngine.INSTANCE.forget(uuid);
             ClassManager.forgetSync(uuid);
             org.origins_yggdrasil.yggdrasil_origins.power.HudSync.forget(uuid);
@@ -183,6 +184,8 @@ public class YggdrasilOrigins implements ModInitializer {
             // a picker open at death (or on the way out of the End) is gone on the client, and the
             // new body never had it: the selection ends there with nothing changed
             ClassManager.dropSelection(newPlayer);
+            // a new body has a new inventory menu: watch that one for scrolls
+            org.origins_yggdrasil.yggdrasil_origins.scroll.ScrollGuard.watch(newPlayer);
             ClassManager.apply(newPlayer);
             ClassManager.syncNow(newPlayer);
             ClassManager.pushAttributes(newPlayer);
@@ -205,10 +208,30 @@ public class YggdrasilOrigins implements ModInitializer {
                 ClassManager.pushAttributes(player);
             });
 
-        ServerLifecycleEvents.SERVER_STARTED.register(server ->
-            org.origins_yggdrasil.yggdrasil_origins.visual.SkinStorage.init(server.getServerDirectory()));
+        ServerLifecycleEvents.SERVER_STARTED.register(server -> {
+            org.origins_yggdrasil.yggdrasil_origins.visual.SkinStorage.init(server.getServerDirectory());
+            // after the skin storage: the scroll ledger lives next to it
+            org.origins_yggdrasil.yggdrasil_origins.scroll.ScrollGuard.bind(server);
+            if (config().scrollGuard) org.origins_yggdrasil.yggdrasil_origins.scroll.ScrollLedger.start(server);
+        });
+
+        // the scroll ledger knows what the world has saved: what came before a finished save
+        // needs no care after a crash (see ScrollLedger)
+        ServerLifecycleEvents.BEFORE_SAVE.register((server, flush, force) ->
+            org.origins_yggdrasil.yggdrasil_origins.scroll.ScrollLedger.beforeSave());
+        ServerLifecycleEvents.AFTER_SAVE.register((server, flush, force) ->
+            org.origins_yggdrasil.yggdrasil_origins.scroll.ScrollLedger.afterSave());
+        ServerTickEvents.END_SERVER_TICK.register(
+            org.origins_yggdrasil.yggdrasil_origins.scroll.ScrollGuard::tick);
+        ServerPlayConnectionEvents.JOIN.register((handler, sender, server) -> server.execute(() -> {
+            org.origins_yggdrasil.yggdrasil_origins.scroll.ScrollGuard.watch(handler.getPlayer());
+            org.origins_yggdrasil.yggdrasil_origins.scroll.ScrollService.onJoin(handler.getPlayer());
+        }));
 
         ServerLifecycleEvents.SERVER_STOPPED.register(server -> {
+            // everything is saved by now: the ledger can fold its journal and drop the crash mark
+            org.origins_yggdrasil.yggdrasil_origins.scroll.ScrollLedger.stop();
+            org.origins_yggdrasil.yggdrasil_origins.scroll.ScrollGuard.clear();
             PowerEngine.INSTANCE.clearRuntimeState();
             ClassManager.clearServerState();
             org.origins_yggdrasil.yggdrasil_origins.visual.Visuals.clear();
@@ -449,6 +472,7 @@ public class YggdrasilOrigins implements ModInitializer {
                     .executes(context -> openStandaloneCustomise(context.getSource(),
                         EntityArgument.getPlayers(context, "targets")))))
             .then(org.origins_yggdrasil.yggdrasil_origins.visual.SkinCommands.branch())
+            .then(org.origins_yggdrasil.yggdrasil_origins.scroll.ScrollCommands.branch())
             .then(Commands.literal("reload")
                 .requires(YggdrasilOrigins::isAdmin)
                 .executes(context -> {

@@ -176,6 +176,12 @@ public record SkinGrantData(Optional<String> grant, List<Weighted> pool, Filter 
             fallback, boundTo, boundName);
     }
 
+    /** The same scroll for one concrete grant, with nothing random or optional left: what a reveal writes. */
+    public SkinGrantData revealed(String concrete) {
+        return new SkinGrantData(Optional.of(SkinGrant.normalize(concrete)), List.of(), Filter.NONE, true,
+            Optional.empty(), boundTo, boundName);
+    }
+
     public SkinGrantData boundTo(UUID player, String name) {
         return new SkinGrantData(grant, pool, filter, onlyMissing, fallback, Optional.of(player), Optional.of(name));
     }
@@ -234,6 +240,32 @@ public record SkinGrantData(Optional<String> grant, List<Weighted> pool, Filter 
         if (!onlyMissing) out.append(" only_missing=false");
         fallback.ifPresent(f -> out.append(" fallback=\"").append(f).append('"'));
         boundName.ifPresent(name -> out.append(" bound_to=").append(name));
+        return out.toString();
+    }
+
+    /**
+     * Everything that decides what the scroll gives, in one fixed spelling: scroll seals sign it
+     * ({@code ScrollLedger}). Never change this format - every seal made so far would stop
+     * matching its scroll. A new field gets appended only when it is set.
+     */
+    public String canonical() {
+        StringBuilder out = new StringBuilder();
+        out.append("g=").append(grant.orElse("-"));
+        out.append("|p=");
+        for (int i = 0; i < pool.size(); i++) {
+            if (i > 0) out.append(',');
+            out.append(pool.get(i).grant()).append('*').append(pool.get(i).weight());
+        }
+        out.append("|r=").append(filter.rarity().map(SkinCatalog.Rarity::key).orElse("-"));
+        out.append("|lo=").append(filter.minRarity().map(SkinCatalog.Rarity::key).orElse("-"));
+        out.append("|hi=").append(filter.maxRarity().map(SkinCatalog.Rarity::key).orElse("-"));
+        out.append("|o=").append(String.join(",", filter.origins()));
+        out.append("|x=").append(String.join(",", filter.exclude()));
+        out.append("|s=").append(String.join(",", filter.slots().stream().map(CosmeticSlot::key).toList()));
+        out.append("|w=").append(filter.wholeOnly().map(String::valueOf).orElse("-"));
+        out.append("|m=").append(onlyMissing ? '1' : '0');
+        out.append("|f=").append(fallback.orElse("-"));
+        out.append("|b=").append(boundTo.map(UUID::toString).orElse("-"));
         return out.toString();
     }
 

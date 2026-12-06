@@ -2,6 +2,36 @@
 
 All notable changes to Yggdrasil Origins. Dates are the release date, newest first.
 
+## 1.8.0 — 2026-12-06
+
+### Wardrobe Scrolls: opened, written, previewed, guarded
+
+- **A random scroll is opened, not read.** Using it rolls what it holds and turns it into the
+  scroll of exactly that skin or piece, which can be read, kept or traded. Chat says what it held,
+  with a **[Show skin]** link.
+- **Players write their own skins onto scrolls.** A blank scroll (2 paper, an ink sac, a gold
+  nugget) opens a writer: every skin you own, by origin, with a search, a turning preview and the
+  choice of the whole set or one piece. The skin leaves your wardrobe and lives on the scroll,
+  which says who wrote it and when. Pressing Write twice is needed; survival only.
+- **Preview before reading:** hold `H` over a scroll in any inventory or chest, or with one in
+  hand. A skin of your origin opens your wardrobe on it; any other opens a look-only showcase of
+  that origin's wardrobe, and Esc goes back to the chest.
+- **Unlock messages link to the skin**, not to the wardrobe: the link opens the wardrobe on the
+  set or piece that was just unlocked.
+- **Scroll Guard.** Every scroll gets a signed seal and the server keeps a ledger of them
+  (`yggdrasil_skins/scrolls/`): a batch never gives a skin more often than it was made, copies are
+  counted while they sit in inventories, forged seals cannot be read, and crashes neither repeat a
+  reading nor eat a written skin. Stacks of the same scroll from different batches merge into one.
+  Admins get alerts in chat and `/ygg scrolls` (info, check, alerts, suspects, scan, void, freeze,
+  template). A refused scroll shows its seal code for the player to give an admin, and losing
+  `secret.key` never locks honest scrolls. See the README, "Scroll Guard".
+- **Mind the seal when trading:** scrolls of different batches are different items to other mods:
+  they do not stack in chests or storage until a player carries them, and exact-matching shops
+  (Economy_LD) take one batch per listing. Quest rewards and unlimited admin-shop offers need an
+  unsealed scroll (`/ygg scrolls template`).
+- **Shoulder Roots and Deer Antlers (Lisovyk):** the roots sat inside the body and could hardly be
+  seen. They now lie over the shoulders, hang down the chest and back and curl over the arms.
+
 ## 1.7.1 — 2026-12-06
 
 ### Shield bonuses at +5% at most
